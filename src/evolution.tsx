@@ -69,6 +69,28 @@ type ImpactReport = {
   coverage: Report;
   consumers: Consumer[];
 };
+type Prediction =
+  | { reason: string }
+  | {
+      revision: string;
+      snapshot: number;
+      anchor: string;
+      model: {
+        id: string;
+        feature_schema: string;
+        held_out_mrr: number;
+        frequency_mrr: number;
+      };
+      eligible_candidates: number;
+      eligible_history_commits: number;
+      truncated: boolean;
+      candidates: {
+        file: number;
+        path: string;
+        score: number;
+        features: Record<string, number | null>;
+      }[];
+    };
 type FileEvidence = { file: number; path: string };
 type Symbol = { file: FileEvidence; symbol: NonNullable<Hit["symbol"]> };
 type Limited<T> = { items: T[]; total: number; truncated: boolean };
@@ -294,6 +316,11 @@ export function Impact({
   const snapshot = selected || (worktree?.toString() ?? "");
   const result = useRequest<ImpactReport>(repo, "impact", submitted ?? null);
   const data = result.value;
+  const prediction = useRequest<Prediction>(
+    repo,
+    "predict",
+    data ? { snapshot: data.snapshot, path: data.target, limit: 20 } : null,
+  );
   const history = useRequest<History | null>(
     repo,
     "history",
@@ -453,9 +480,71 @@ export function Impact({
             )}
             {history.value && <Associations history={history.value} />}
           </section>
+          <section className="evidence-group">
+            <h2>Experimental co-change ranking</h2>
+            <Status
+              request={prediction}
+              label="Checking model and snapshot compatibility…"
+            />
+            {prediction.value && (
+              <PredictionResults repo={repo} value={prediction.value} />
+            )}
+          </section>
         </>
       )}
     </section>
+  );
+}
+
+function PredictionResults({
+  repo,
+  value,
+}: {
+  repo: string;
+  value: Prediction;
+}) {
+  if ("reason" in value) return <p>{value.reason}.</p>;
+  return (
+    <>
+      <p>
+        Candidate files predicted to change with <strong>{value.anchor}</strong>{" "}
+        in the next commit.
+      </p>
+      <p className="muted">
+        Model <code title={value.model.id}>{value.model.id.slice(0, 12)}</code>{" "}
+        · {value.model.feature_schema} · {value.eligible_candidates} candidates
+        · {value.eligible_history_commits} prior commits
+      </p>
+      <p className="muted">
+        Held-out MRR {value.model.held_out_mrr.toFixed(3)} · Frequency baseline{" "}
+        {value.model.frequency_mrr.toFixed(3)}
+      </p>
+      {value.model.held_out_mrr < value.model.frequency_mrr && (
+        <p className="limit">This experiment ranked below its baseline.</p>
+      )}
+      {value.candidates.map((candidate) => (
+        <details key={candidate.path}>
+          <summary>
+            <strong>{candidate.path}</strong>
+            <span>Ranking score {candidate.score.toFixed(3)}</span>
+          </summary>
+          <div className="metric-changes">
+            {Object.entries(candidate.features).map(([name, feature]) => (
+              <span key={name}>
+                {name.replaceAll("_", " ")} {feature ?? "N/A"}
+              </span>
+            ))}
+          </div>
+          <SourceLink repo={repo} snapshot={value.snapshot} hit={candidate} />
+        </details>
+      ))}
+      {value.truncated && (
+        <p>
+          Showing {value.candidates.length} of {value.eligible_candidates}{" "}
+          candidates.
+        </p>
+      )}
+    </>
   );
 }
 
