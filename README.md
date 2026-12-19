@@ -2,7 +2,7 @@
 
 StratiGraph is a local desktop workbench for exploring Rust source. Index a folder, search for a declaration and inspect its exact source range without running the project.
 
-**M1 Windows preview** · [Acceptance results](docs/M1_RESULTS.md) · [Known limits](docs/CAPABILITIES.md)
+**M2 Windows preview** · [Structural acceptance](docs/M2_RESULTS.md) · [M1 baseline](docs/M1_RESULTS.md) · [Known limits](docs/CAPABILITIES.md)
 
 ## Run on Windows
 
@@ -22,7 +22,7 @@ npm.cmd run tauri build -- --no-bundle
 .\target\release\stratigraph.exe
 ```
 
-The executable embeds the frontend. It needs no development server, API key or Git repository. The Windows CI workflow saves an unsigned preview executable under its run artifacts after a successful build.
+The executable embeds the frontend. It needs no development server, API key or Git repository. The Windows CI workflow saves unsigned desktop and CLI executables under its run artifacts after a successful build.
 
 ## Explore a project
 
@@ -31,7 +31,10 @@ The executable embeds the frontend. It needs no development server, API key or G
 3. Open **Explorer**. Search by relative path or qualified name, such as `Store::source` in this repository. Select a result to see its source and byte range.
 4. After editing source externally, use **Rescan**. Cancelling leaves the previous snapshot searchable. Reopen the same folder after restart to load its index.
 
-Indexes live under `%LOCALAPPDATA%\app.stratigraph.desktop\indexes`. Settings → **Remove index** deletes that project's snapshot records while retaining settings and source. The database can retain allocated space. For test commands see [Contributing](CONTRIBUTING.md).
+5. Select **File graph** from a result or open **Architecture**. Choose a node, adjust direction and link type, then expand. Use the relationship list and open evidence or a definition. Fan counts refer to imports across the snapshot.
+6. Open **Analysis** to inspect cycle paths and unresolved calls. Filter by path, rule, severity or certainty. Confirm the finding scope and enter a reason to suppress it. Choose **Include suppressed** to restore it. Suppressions expire on rescan.
+
+Reopening an M1 index preserves search. Rescan to create structural data. Indexes live under `%LOCALAPPDATA%\app.stratigraph.desktop\indexes`. Settings → **Remove index** deletes that project's snapshot records while retaining settings and source. The database can retain allocated space. For test commands see [Contributing](CONTRIBUTING.md).
 
 ## Windows CLI
 
@@ -50,9 +53,9 @@ Success writes schema 1 JSON to stdout and exits 0. Errors go to stderr. Exit 2 
 
 ## From source to evidence
 
-Suppose two modules define `parse`. The explorer should show both definitions with their paths. Later graph analysis can trace a caller to one definition when scope and imports support that link. If the call remains ambiguous, the graph must preserve that uncertainty.
+Suppose two modules define `parse`. The explorer should show both definitions with their paths. The graph can trace a caller to one definition when scope and imports support that link. If the call remains ambiguous, the graph must preserve that uncertainty.
 
-Later milestones add a CLI, graph queries, more languages and Git history. Research features will compare local models against simpler baselines. Core analysis must work without an account, API key or network connection.
+Later milestones add incremental updates, more languages and Git history. Research features will compare local models against simpler baselines. Core analysis must work without an account, API key or network connection.
 
 ## Documentation
 

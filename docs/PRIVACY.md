@@ -21,6 +21,7 @@ These are design requirements for the planned application. Treat the selected re
 | Paths, hashes, symbols, spans and diagnostics | SQLite snapshots for search and evidence | Rescan or remove the local index |
 | Source text | Read on demand within the selected root | Exclude paths and verify the indexed hash |
 | Datasets, embeddings and models | Separate private artifacts with provenance | Inspect, disable or delete separately |
+| Structural data | Reference names, candidates, hashes, metrics and local suppression reasons in SQLite | Rescan or remove the index. Avoid sensitive text in reasons. |
 | Exported reports | User-selected destination | Preview included fields and redact sensitive content |
 
 Explain which artifacts will remain before deleting an index. Never delete source files. User-created exports may outlive the index.

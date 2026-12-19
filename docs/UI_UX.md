@@ -32,6 +32,12 @@ Show only Overview, Explorer and Settings in M1. Collapse the inspector first on
 | Source changed | Stale warning in place of an unreliable highlight | Rescan |
 | Remove index | Repository name and local data affected | Confirm removal or return safely |
 
+## M2 structural views
+
+Explorer opens the containing file’s graph. Architecture groups files by estimated package in a parallel list. Select a node to see file metrics. Center changes the starting file, and Expand adds a traversal level up to five. Scope the graph by path, package, direction and link type. Up to 80 files and 150 links can appear. Limited view indicates omitted neighbors, edges or package choices. Drag or focus the map and use arrow keys to pan. Zoom with the plus and minus buttons.
+
+Parallel links share a curve. Select it repeatedly to cycle through sites, or use Up and Down on the relationship list. Tab to evidence and press Enter. Escape closes the source dialog. Analysis pages ten findings at a time with ten witness steps per group. Derived and unresolved are evidence statuses. A suppression affects the named finding in the displayed snapshot. Review hidden findings with Include suppressed.
+
 ## Interaction and appearance
 
 - Support Tab navigation, visible focus, arrow keys in trees, Enter to open and Escape to dismiss. Return focus to the invoking control. Announce job transitions without reading every progress event.

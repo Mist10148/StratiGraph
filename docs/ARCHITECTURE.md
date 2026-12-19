@@ -24,6 +24,12 @@ CLI (M2+) ------------------------------------------> Rust runtime
 
 Treat all webview inputs as untrusted. Validate IDs, page sizes and repository ownership in Rust. Render repository text as text. Keep provider credentials out of the frontend.
 
+## M2 implementation
+
+SQLite schema 2 adds measurements, structures, sites and suppressions in the per-project index. A site ID doubles as its evidence ID. Non-null targets identify resolved edges. Composite foreign keys bind both file endpoints to the snapshot. Candidate declarations remain embedded in site JSON and have no independent graph edges. File rows supply paths and BLAKE3 fingerprints. The single writer resolves the collected metadata before replacing the active snapshot. Syntax trees and source buffers are temporary.
+
+Both clients call Store operations. Analysis reads one SQLite transaction, reconstructs the resolved import projection and computes iterative SCCs, distinct neighbors and cycle witnesses. Each view query constructs a new snapshot and filter projection. No graph cache survives publication. Tauri dispatches reads off the event loop, returns a bounded neighborhood or a page of findings, and validates the scope of suppression changes. The desktop checks for replacement on focus. The CLI reads the latest published snapshot. See the [JSON contract](../README.md#windows-cli).
+
 ## Proposed modules
 
 Start with modules in one stable Rust crate if useful. Split packages as responsibilities grow. Use Tree-sitter grammars for syntax, ignore rules for discovery, BLAKE3 for fingerprints and rusqlite with FTS5 for search. Later candidates include clap, petgraph and git2. Verify dependencies in small builds before pinning versions.

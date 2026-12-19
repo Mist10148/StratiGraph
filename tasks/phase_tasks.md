@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Requirements](../PRD.md) · [Roadmap](../docs/ROADMAP.md) · [Contributing](../CONTRIBUTING.md)
 
-**Starting point** — The repository contains design documents. All implementation tasks below start unchecked. Begin with **M1.01**. The first useful result is a desktop application that can reopen a real Rust project and navigate to the correct declaration offline.
+**Progress** — See [M1 explorer results](../docs/M1_RESULTS.md) and [M2 structural results](../docs/M2_RESULTS.md) for verified scope, measurements and remaining limits.
 
 | Phase | Outcome | Start when |
 |---|---|---|

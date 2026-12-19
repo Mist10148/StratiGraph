@@ -24,7 +24,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-Run `npm run tauri build -- --no-bundle` and exercise the [desktop acceptance flow](docs/M1_RESULTS.md) separately. Use `cargo test -p strata` for the Rust engine alone.
+Run `cargo build --locked --release -p strata --bin strata` and `npm run tauri build -- --no-bundle` and exercise the [explorer](docs/M1_RESULTS.md) and [structural acceptance](docs/M2_RESULTS.md) flows separately. Use `cargo test -p strata` for the Rust engine alone.
 
 ## Evidence for review
 
