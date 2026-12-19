@@ -94,6 +94,11 @@ fn history_command(store: &Store, args: &[String], mut output: impl Write) -> Re
             };
             serde_json::to_writer(&mut output, &store.compare(base, head, limit)?)?;
         }
+        "study" => {
+            let snapshot = resolve_snapshot(store, args.get(2).map_or("worktree", String::as_str))?;
+            let seed = args.get(3).map(|s| s.parse()).transpose()?.unwrap_or(73);
+            serde_json::to_writer(&mut output, &store.structural_study(snapshot, seed)?)?;
+        }
         _ => return Ok(false),
     }
     writeln!(output)?;
@@ -101,6 +106,15 @@ fn history_command(store: &Store, args: &[String], mut output: impl Write) -> Re
 }
 
 fn run(args: &[String]) -> Result<()> {
+    if args[0] == "model-replay" {
+        let artifact = strata::models::read_report(PathBuf::from(&args[1]).as_path())?;
+        let dataset = load_dataset(&args[2])?;
+        let evaluation = artifact.replay(&dataset.dataset)?;
+        let mut output = io::stdout().lock();
+        serde_json::to_writer(&mut output, &evaluation)?;
+        writeln!(output)?;
+        return Ok(());
+    }
     if args[0] == "experiment" {
         let input = load_dataset(&args[1])?;
         let seed = args[2].parse().context("Invalid experiment seed")?;
@@ -126,7 +140,9 @@ fn run(args: &[String]) -> Result<()> {
             Ok(())
         })?;
         let mut output = io::stdout().lock();
-        serde_json::to_writer(&mut output, &experiment)?;
+        let mut report = serde_json::to_value(&experiment)?;
+        report["artifact"] = serde_json::to_value(experiment.portable()?)?;
+        serde_json::to_writer(&mut output, &report)?;
         writeln!(output)?;
         return Ok(());
     }
@@ -242,10 +258,12 @@ fn main() -> ExitCode {
             | (Some("dataset"), 7)
             | (Some("dataset-transfer"), 6..=11)
             | (Some("experiment"), 3)
+            | (Some("model-replay"), 3)
+            | (Some("study"), 2..=4)
     ) || (args.first().is_some_and(|op| op == "search")
         && args.get(3).is_some_and(|s| s.parse::<usize>().is_err()))
     {
-        eprintln!("Usage: strata scan ROOT | refresh ROOT | search ROOT QUERY [PAGE] | analyze ROOT | export ROOT NEW_FILE\n       strata history ROOT [REV [COMMITS [PATH]]]\n       strata impact ROOT PATH [DEPTH [RESULTS [SELECTOR]]]\n       strata diff ROOT BASE HEAD [RESULTS]\n       strata dataset ROOT REV COMMITS SOURCE_URL LINEAGE LICENSE\n       strata dataset-transfer VALIDATION_LINEAGE TEST_LINEAGE FILE FILE FILE [FILE...]\n       strata experiment DATASET_FILE SEED\n       SELECTOR, BASE and HEAD accept HEAD, a full commit ID, snapshot:ID or worktree.");
+        eprintln!("Usage: strata scan ROOT | refresh ROOT | search ROOT QUERY [PAGE] | analyze ROOT | export ROOT NEW_FILE\n       strata history ROOT [REV [COMMITS [PATH]]]\n       strata impact ROOT PATH [DEPTH [RESULTS [SELECTOR]]]\n       strata diff ROOT BASE HEAD [RESULTS]\n       strata dataset ROOT REV COMMITS SOURCE_URL LINEAGE LICENSE\n       strata dataset-transfer VALIDATION_LINEAGE TEST_LINEAGE FILE FILE FILE [FILE...]\n       strata experiment DATASET_FILE SEED\n       strata model-replay EXPERIMENT_FILE DATASET_FILE\n       strata study ROOT [SELECTOR [SEED]]\n       SELECTOR, BASE and HEAD accept HEAD, a full commit ID, snapshot:ID or worktree.");
         return ExitCode::from(2);
     }
     if let Err(e) = run(&args) {

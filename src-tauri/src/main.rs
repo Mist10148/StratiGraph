@@ -7,6 +7,7 @@ use tauri::Manager;
 
 struct Desktop {
     data: PathBuf,
+    models: PathBuf,
     selected: Mutex<Option<Store>>,
     jobs: Jobs,
 }
@@ -14,6 +15,9 @@ struct Desktop {
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
     Status,
+    Models {
+        action: ModelRequest,
+    },
     Structure {
         snapshot: SnapshotId,
         filter: Box<strata::view::Filter>,
@@ -47,6 +51,15 @@ enum Request {
         path: String,
         limits: strata::impact::Limits,
     },
+    Predict {
+        snapshot: SnapshotId,
+        path: String,
+        limit: usize,
+    },
+    Study {
+        snapshot: SnapshotId,
+        seed: u64,
+    },
     Cancel {
         job: JobId,
     },
@@ -65,8 +78,42 @@ enum Request {
         file: FileId,
     },
 }
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum ModelRequest {
+    List,
+    Import,
+    Select { id: String },
+    Disable,
+    Remove { id: String },
+}
+
 impl Desktop {
+    fn models(&self, request: ModelRequest) -> anyhow::Result<Value> {
+        let registry = strata::models::Registry::open(&self.models)?;
+        match request {
+            ModelRequest::List => {}
+            ModelRequest::Import => {
+                if let Some(path) = rfd::FileDialog::new()
+                    .set_title("Import a trusted StratiGraph experiment report")
+                    .add_filter("JSON report", &["json"])
+                    .pick_file()
+                {
+                    registry.import(&strata::models::read_report(&path)?)?;
+                }
+            }
+            ModelRequest::Select { id } => registry.select(Some(&id))?,
+            ModelRequest::Disable => registry.select(None)?,
+            ModelRequest::Remove { id } => registry.remove(&id)?,
+        }
+        Ok(json!(registry.list()?))
+    }
+
     fn handle(&self, request: Request, repo: Option<RepoId>) -> anyhow::Result<Value> {
+        if let Request::Models { action } = request {
+            return self.models(action);
+        }
         let picked = if matches!(request, Request::Pick) {
             rfd::FileDialog::new()
                 .set_title("Open a local source project")
@@ -88,6 +135,7 @@ impl Desktop {
             anyhow::ensure!(repo.as_ref() == Some(&store.repo), "Project changed");
         }
         match request {
+            Request::Models { .. } => unreachable!("model registry requests handled above"),
             Request::Status | Request::Pick => {}
             Request::Refresh => return Ok(json!(self.jobs.refresh(store.clone())?)),
             Request::Start => return Ok(json!(self.jobs.start(store.clone())?)),
@@ -127,6 +175,21 @@ impl Desktop {
                 let s = store.clone();
                 drop(selected);
                 return Ok(json!(s.impact(snapshot, &path, limits)?));
+            }
+            Request::Predict {
+                snapshot,
+                path,
+                limit,
+            } => {
+                let s = store.clone();
+                drop(selected);
+                let registry = strata::models::Registry::open(&self.models)?;
+                return Ok(json!(registry.rank(&s, snapshot, &path, limit)?));
+            }
+            Request::Study { snapshot, seed } => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.structural_study(snapshot, seed)?));
             }
             Request::Cancel { job } => self.jobs.cancel(store.repo.clone(), job)?,
             Request::Save { config } => {
@@ -196,7 +259,8 @@ async fn request(
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
-            let data = app.path().app_local_data_dir()?.join("indexes");
+            let local = app.path().app_local_data_dir()?;
+            let data = local.join("indexes");
             let selected = std::env::args_os()
                 .nth(1)
                 .map(PathBuf::from)
@@ -204,6 +268,7 @@ fn main() {
                 .and_then(|p| Store::open(&p, &data).ok());
             app.manage(Desktop {
                 data,
+                models: local.join("models"),
                 selected: Mutex::new(selected),
                 jobs: Jobs::default(),
             });
@@ -224,6 +289,7 @@ mod tests {
         let id = store.repo.clone();
         let desktop = Desktop {
             data: data.path().to_owned(),
+            models: data.path().join("models"),
             selected: Mutex::new(Some(store)),
             jobs: Jobs::default(),
         };
