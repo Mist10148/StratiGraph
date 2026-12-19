@@ -20,9 +20,12 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: npm run tauri build -- --no-bundle
+      - run: cargo build --release --locked -p strata --bin strata
       - name: Save Windows preview
         uses: actions/upload-artifact@v4
         with:
           name: StratiGraph-Windows-${{ github.sha }}
-          path: target/release/stratigraph.exe
+          path: |
+            target/release/stratigraph.exe
+            target/release/strata.exe
           if-no-files-found: error
