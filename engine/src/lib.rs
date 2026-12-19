@@ -1,5 +1,6 @@
 pub mod analysis;
 mod domain;
+pub mod view;
 pub use domain::*;
 mod parser;
 pub mod resolver;

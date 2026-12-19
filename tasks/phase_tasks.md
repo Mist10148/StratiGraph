@@ -107,7 +107,7 @@
 - [x] Extend Rust extraction with scopes, imports and reference sites. Record the rule version, source span and candidate set for each site.
 - [x] Resolve only supported unique lexical or import matches. Keep ambiguous names, macro-generated targets, external calls and dynamic dispatch unresolved with reasons. Test positive and negative cases independently.
 - [x] Migrate storage to typed, directed edges with snapshot-scoped endpoints and evidence IDs. Reject dangling or cross-snapshot edges. Keep candidate links separate from resolved dependencies.
-- [ ] Build graph projections keyed by snapshot and filters. Invalidate cached views on publication. Verify dependency direction runs from consumer to provider.
+- [x] Build graph projections keyed by snapshot and filters. Invalidate cached views on publication. Verify dependency direction runs from consumer to provider.
 
 ### M2.02 Metrics and cycles
 

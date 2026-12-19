@@ -44,3 +44,52 @@ fn restart_and_suppress() -> Result<()> {
     assert!(read()?.findings.iter().all(|f| f.suppression.is_none()));
     Ok(())
 }
+
+#[test]
+fn filtered_snapshot_projection() -> Result<()> {
+    use strata::{view::Filter, Kind};
+    let dir = tempfile::tempdir()?;
+    let data = tempfile::tempdir()?;
+    fixture(dir.path())?;
+    let s = Store::open(dir.path(), data.path())?;
+    let scan = || s.index(|_| Ok(()), |t| Ok(t.commit()?));
+    scan()?;
+    let a = s.analyze(SnapshotId(1))?;
+    let filter = || Filter {
+        center: Some(1),
+        direction: "out".into(),
+        depth: 1,
+        nodes: 2,
+        edges: 2,
+        kind: Some(Kind::Imports),
+        ..Default::default()
+    };
+    let v = a.view(filter())?;
+    assert_eq!(v["edges"][0]["target"], 2);
+    assert_eq!(v["edges"].as_array().unwrap().len(), 1);
+    assert_eq!(v["truncated"], true);
+    let v = a.view(Filter {
+        direction: "in".into(),
+        edges: 5,
+        nodes: 5,
+        ..filter()
+    })?;
+    assert_eq!(v["edges"].as_array().unwrap().len(), 3);
+    assert!(a
+        .view(Filter {
+            depth: 6,
+            ..filter()
+        })
+        .is_err());
+    assert_eq!(
+        a.view(Filter {
+            scope: "b.rs".into(),
+            ..Default::default()
+        })?["count"],
+        1
+    );
+    scan()?;
+    assert!(s.analyze(SnapshotId(1)).is_err());
+    assert!(s.analyze(SnapshotId(2))?.view(filter()).is_err());
+    Ok(())
+}
