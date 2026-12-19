@@ -16,7 +16,7 @@ pub fn root(path: &Path) -> Result<PathBuf> {
     fs::read_dir(&p).context("Folder is not readable")?;
     Ok(p)
 }
-fn link(m: &fs::Metadata) -> bool {
+pub(crate) fn link(m: &fs::Metadata) -> bool {
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;

@@ -173,9 +173,9 @@ Deferred. No external index format is supported in this preview. Revisit when a 
 
 ### M4.01 Read-only Git history
 
-- [ ] Read local commits, trees and diffs without checkout, hooks or network access. Bound revision windows and bytes. Keep non-Git folders usable and flag shallow history.
-- [ ] Define handling for merges, renames, binary files, submodules and bulk changes. Build a small fixture with known commits for each case. Verify HEAD, index and working files remain unchanged.
-- [ ] Compute additions, deletions, change counts and pair support over a named window. Record the denominator for normalized association and explain excluded commits.
+- [x] Read local commits, trees and diffs without checkout, hooks or network access. Bound revision windows and bytes. Keep non-Git folders usable and flag shallow history.
+- [x] Define handling for merges, renames, binary files, submodules and bulk changes. Build a small fixture with known commits for each case. Verify HEAD, index and working files remain unchanged.
+- [x] Compute additions, deletions, change counts and pair support over a named window. Record the denominator for normalized association and explain excluded commits.
 
 ### M4.02 Impact paths
 

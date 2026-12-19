@@ -13,5 +13,6 @@ pub mod scan;
 mod store;
 pub use store::Store;
 pub mod graph;
+pub mod history;
 mod jobs;
 pub use jobs::{Event, Jobs};
