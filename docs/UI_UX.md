@@ -1,0 +1,58 @@
+# Desktop interface
+
+[StratiGraph](../README.md) / [Product requirements](../PRD.md)
+
+Design for a developer following a symbol from a search result to its source. Keep the current repository, snapshot and job visible while the user changes views. React and TypeScript own presentation state. Tauri connects the controls to the [Rust runtime](ARCHITECTURE.md).
+
+## Explorer at M1
+
+Illustrative layout for an indexed project during a rescan.
+
+```text
+ demo / snapshot 12           [ Find symbol or path ]   [ Rescan ]
+ ─────────────────────────────────────────────────────────────────
+ Overview    │ Files            │ src/lib.rs          │ Inspector
+ Explorer    │ ▾ src            │  7                  │ parse
+ Settings    │   lib.rs         │  8 pub fn parse() { │ Function
+             │   main.rs        │  9     // …         │ Lines 8–10
+             │                  │ 10 }                │ Observed
+ ─────────────────────────────────────────────────────────────────
+ Scanning • 42 files parsed • 2 skipped       [ Details ] [ Cancel ]
+```
+
+Show only Overview, Explorer and Settings in M1. Collapse the inspector first on narrow windows. Keep selection and scroll position when moving between results and source. Display line numbers starting at one.
+
+| State | What the developer sees | Available action |
+|---|---|---|
+| No project | Local folder prompt and read-only scope | Choose a folder |
+| First scan | Counts, skipped reasons and any known total | Cancel or inspect diagnostics |
+| Rescan | Previous complete snapshot labeled with its age | Browse it or cancel the new job |
+| Cancelled or failed | Reason and last usable snapshot, if any | Retry or change limits |
+| No matches | Query, active filters and coverage | Clear filters or inspect skipped files |
+| Source changed | Stale warning in place of an unreliable highlight | Rescan |
+| Remove index | Repository name and local data affected | Confirm removal or return safely |
+
+## Interaction and appearance
+
+- Support Tab navigation, visible focus, arrow keys in trees, Enter to open and Escape to dismiss. Return focus to the invoking control. Announce job transitions without reading every progress event.
+- Use a compact navigation rail, resizable panes and a persistent status strip. Paginate large results. Display diagnostics and source as plain text.
+- Use the Forge dark palette as a starting point. Base `#09090B`, panels `#111113`, inputs `#18181B`, primary text `#FAFAFA`, secondary text `#A1A1AA` and violet accent `#8B5CF6`. Verify contrast in light and dark themes, including focus, selection and disabled states.
+- Use Inter or a system sans serif for controls and a monospace face for code. Scale text without hiding essential actions. Pair every status color with text or an icon.
+
+## Views by milestone
+
+| View | Required actions | Gate |
+|---|---|---|
+| Overview | See source scope, snapshot/hash, index age, scan status, counters, coverage, important observed findings | M1, expand M2 |
+| Explorer | Browse tree, filter/search, jump to file and symbol, inspect byte-accurate source | M1 |
+| Settings | Exclude paths, choose scan limits, remove local caches, inspect capabilities | M1 |
+| Architecture | Pan/zoom, select, expand neighbors, group by package/module, filter typed and inferred edges, inspect evidence | M2 |
+| Analysis | Sort/filter findings, evidence links, metric definitions, suppress with reason, compare later | M2–M3 |
+| Impact | Select target, direct/transitive dependents and paths, optional bounded ranks | M4–M5 |
+| Evolution | Commit selector, churn/hotspots, co-change, graph diff and coverage deltas | M4 |
+| ML Lab | Feature schema, train/import/cancel, metrics, artifact cards, prediction rationale and unavailable states | M5–M6 |
+| Evidence Assistant | Evidence search and deterministic summaries. Optional local LLM or explicit approved hosted fallback, cited claims and abstention | M6 |
+
+Use real data from the engine. Do not add decorative placeholder charts, invented health percentages, fake graphs or mock predictions. A health index, if added, is a documented configurable composite with its inputs visible and not a measure of intrinsic code quality.
+
+Test the full M1 flow with the keyboard alone, including cancellation and reopening. Resize the window and increase text size with a long path selected. Confirm the selected symbol, source and inspector still agree.
