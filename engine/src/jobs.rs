@@ -33,6 +33,12 @@ impl Jobs {
         self.0.lock().unwrap().clone()
     }
     pub fn start(&self, store: Store) -> Result<Event> {
+        self.spawn(store, false)
+    }
+    pub fn refresh(&self, store: Store) -> Result<Event> {
+        self.spawn(store, true)
+    }
+    fn spawn(&self, store: Store, reuse: bool) -> Result<Event> {
         static NEXT: AtomicI64 = AtomicI64::new(1);
         let mut guard = self.0.lock().unwrap();
         ensure!(
@@ -51,7 +57,7 @@ impl Jobs {
         if let Err(e) = std::thread::Builder::new()
             .name("index".into())
             .stack_size(8 * 1024 * 1024)
-            .spawn(move || jobs.run(store))
+            .spawn(move || jobs.run(store, reuse))
         {
             *guard = None;
             return Err(e.into());
@@ -67,9 +73,10 @@ impl Jobs {
         }
         Ok(())
     }
-    fn run(&self, store: Store) {
+    fn run(&self, store: Store, reuse: bool) {
         let mut last = Instant::now();
-        let result = store.index(
+        let result = store.build(
+            reuse,
             |report| {
                 let mut g = self.0.lock().unwrap();
                 let e = g.as_mut().unwrap();
@@ -140,6 +147,10 @@ mod tests {
         jobs.cancel(next.repo, next.job)?;
         assert_eq!(wait().state, "completed");
         assert_eq!(store.snapshot()?.unwrap().report.indexed, 100);
+        jobs.refresh(store.clone())?;
+        let updated = wait();
+        assert_eq!(updated.state, "completed");
+        assert_eq!(updated.report.refresh.unwrap().reused, 100);
         Ok(())
     }
 }

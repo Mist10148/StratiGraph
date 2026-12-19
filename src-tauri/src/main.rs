@@ -26,6 +26,7 @@ enum Request {
     },
     Pick,
     Start,
+    Refresh,
     Cancel {
         job: JobId,
     },
@@ -68,6 +69,7 @@ impl Desktop {
         }
         match request {
             Request::Status | Request::Pick => {}
+            Request::Refresh => return Ok(json!(self.jobs.refresh(store.clone())?)),
             Request::Start => return Ok(json!(self.jobs.start(store.clone())?)),
             Request::Cancel { job } => self.jobs.cancel(store.repo.clone(), job)?,
             Request::Save { config } => {

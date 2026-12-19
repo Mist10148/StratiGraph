@@ -122,7 +122,7 @@ impl Store {
     ) -> Result<Report> {
         self.build(true, progress, publish)
     }
-    fn build(
+    pub(crate) fn build(
         &self,
         reuse: bool,
         mut progress: impl FnMut(&Report) -> Result<()>,
