@@ -56,9 +56,9 @@
 
 ### M1.04 Discovery and limits
 
-- [ ] Respect ignore files and user exclusions. Skip VCS internals and generated output by default. Record separate reasons for ignored, binary, oversized, unsupported, unreadable and invalidly encoded files.
-- [ ] Start with the [proposed limits](../docs/EVALUATION.md) of 2 MiB per source file, 50,000 candidates and at most four parser workers. Choose and document cumulative byte and queue limits. Test exactly at and just above each cap.
-- [ ] Hash original bytes before parsing. Detect changes during reads, avoid unbounded allocations and return stable relative paths. Reconcile discovered counts with indexed, skipped and failed files.
+- [x] Respect ignore files and user exclusions. Skip VCS internals and generated output by default. Record separate reasons for ignored, binary, oversized, unsupported, unreadable and invalidly encoded files.
+- [x] Start with the [proposed limits](../docs/EVALUATION.md) of 2 MiB per source file, 50,000 candidates and at most four parser workers. Choose and document cumulative byte and queue limits. Test exactly at and just above each cap.
+- [x] Hash original bytes before parsing. Detect changes during reads, avoid unbounded allocations and return stable relative paths. Reconcile discovered counts with indexed, skipped and failed files.
 
 ### M1.05 Background runtime and cancellation
 
