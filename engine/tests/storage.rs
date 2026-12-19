@@ -74,3 +74,41 @@ fn stable_pages() -> Result<()> {
     assert_ne!(first[24].file, second[0].file);
     Ok(())
 }
+
+#[test]
+fn upgrade_and_graph_ownership() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let data = tempfile::tempdir()?;
+    fs::write(dir.path().join("lib.rs"), "fn a(){a();}")?;
+    let open = || Store::open(dir.path(), data.path());
+    let s = open()?;
+    s.index(|_| Ok(()), |tx| Ok(tx.commit()?))?;
+    let db = rusqlite::Connection::open(data.path().join(format!("{}.sqlite", s.repo.0)))?;
+    db.execute_batch("PRAGMA foreign_keys=ON; DROP TABLE measurements; DROP TABLE sites; DROP TABLE suppressions; DROP TABLE structures; PRAGMA user_version=1;")?;
+    let s = open()?;
+    assert_eq!(s.search(SnapshotId(1), "a", 0, false)?.len(), 1);
+    s.index(|_| Ok(()), |tx| Ok(tx.commit()?))?;
+    db.execute_batch("INSERT INTO snapshots(id) VALUES(3); INSERT INTO files(id,snapshot,path,hash) VALUES(99,3,'other','hash');")?;
+    for id in [99, 100] {
+        assert!(db
+            .execute(
+                "UPDATE sites SET target=?1,evidence=json_set(evidence,'$.target',?1)",
+                [id]
+            )
+            .is_err());
+    }
+    assert_eq!(
+        db.query_row(
+            "SELECT count(*) FROM sites WHERE source=target AND snapshot=2",
+            [],
+            |r| r.get::<_, i64>(0)
+        )?,
+        1
+    );
+    s.remove()?;
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM sites", [], |r| r.get::<_, i64>(0))?,
+        0
+    );
+    Ok(())
+}

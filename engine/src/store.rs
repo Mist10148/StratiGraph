@@ -44,16 +44,21 @@ impl Store {
         let store = Self { root, repo, db };
         let mut c = store.connect()?;
         let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        ensure!(v <= 1, "Index needs a newer version of StratiGraph");
+        ensure!(v <= 2, "Index needs a newer version of StratiGraph");
         if v == 0 {
             c.pragma_update(None, "journal_mode", "WAL")?;
             let tx = c.transaction()?;
             tx.execute_batch(SCHEMA)?;
             tx.commit()?;
         }
+        if v < 2 {
+            let tx = c.transaction()?;
+            tx.execute_batch(include_str!("structure.sql"))?;
+            tx.commit()?;
+        }
         Ok(store)
     }
-    fn connect(&self) -> Result<Connection> {
+    pub(crate) fn connect(&self) -> Result<Connection> {
         let c = Connection::open(&self.db)?;
         c.pragma_update(None, "foreign_keys", true)?;
         Ok(c)
@@ -112,17 +117,44 @@ impl Store {
             params![serde_json::to_string(&config)?, GRAMMAR],
         )?;
         let id = tx.last_insert_rowid();
+        let mut documents = vec![];
         let mut report = scan::scan(
             &self.root,
             &config,
             &mut Writer {
                 c: &tx,
+                documents: &mut documents,
+                sites: 0,
                 id,
                 check: &mut progress,
                 last: Report::default(),
             },
         )?;
         progress(&report)?;
+        {
+            let mut insert = tx.prepare(
+                "INSERT INTO sites(snapshot,id,source,target,kind,evidence) VALUES(?,?,?,?,?,?)",
+            )?;
+            crate::resolver::resolve(&documents, |s| {
+                if s.id % 64 == 0 {
+                    progress(&report)?
+                }
+                insert.execute(params![
+                    id,
+                    s.id,
+                    s.source,
+                    s.target,
+                    format!("{:?}", s.kind),
+                    serde_json::to_string(&s)?
+                ])?;
+                Ok(())
+            })?;
+        }
+        progress(&report)?;
+        tx.execute(
+            "INSERT INTO structures VALUES(?,?)",
+            params![id, crate::resolver::RULE],
+        )?;
         tx.execute("DELETE FROM snapshots WHERE id<>?", [id])?;
         report.elapsed_ms = start.elapsed().as_millis() as u64;
         tx.execute(
@@ -205,6 +237,8 @@ impl Store {
     }
 }
 struct Writer<'a> {
+    documents: &'a mut Vec<(i64, scan::Document)>,
+    sites: usize,
     c: &'a Connection,
     id: i64,
     check: &'a mut dyn FnMut(&Report) -> Result<()>,
@@ -225,7 +259,7 @@ impl scan::Sink for Writer<'_> {
             .c
             .prepare_cached("INSERT INTO hits(file,label,symbol) VALUES(?,?,?)")?;
         insert.execute(params![file, d.path.to_lowercase(), None::<String>])?;
-        for (i, s) in d.symbols.into_iter().enumerate() {
+        for (i, s) in d.symbols.iter().enumerate() {
             if i % 64 == 0 {
                 (self.check)(&self.last)?;
             }
@@ -235,6 +269,18 @@ impl scan::Sink for Writer<'_> {
                 serde_json::to_string(&s)?
             ])?;
         }
+        self.sites += d.facts.sites.len();
+        ensure!(self.sites <= 250000, "Snapshot reference limit reached");
+        self.c.execute(
+            "INSERT INTO measurements VALUES(?,?,?,?)",
+            params![
+                self.id,
+                file,
+                serde_json::to_string(&d.facts.metrics)?,
+                d.errors
+            ],
+        )?;
+        self.documents.push((file, d));
         Ok(())
     }
 }
