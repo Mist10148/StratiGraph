@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Requirements](../PRD.md) · [Roadmap](../docs/ROADMAP.md) · [Contributing](../CONTRIBUTING.md)
 
-**Progress** — See [M1 explorer results](../docs/M1_RESULTS.md) and [M2 structural results](../docs/M2_RESULTS.md) for verified scope, measurements and remaining limits.
+**Progress** — See [M1 explorer results](../docs/M1_RESULTS.md), [M2 structural results](../docs/M2_RESULTS.md) and [M3 refresh results](../docs/M3_RESULTS.md) for verified scope, measurements and remaining limits.
 
 | Phase | Outcome | Start when |
 |---|---|---|
@@ -151,6 +151,8 @@
 
 ### M3.03 Existing semantic indexes (optional)
 
+Deferred. No external index format is supported in this preview. Revisit when a producer, pinned format and matching revision fixtures are available for compatibility and rejection testing.
+
 - [ ] Accept a user-selected existing index such as SCIP without launching a project tool. Validate format, size, revision or file hash, path containment, encoding and ranges.
 - [ ] Preserve producer identity and distinguish imported facts from local inference. Test mismatched revisions, out-of-root paths, malformed records and disagreement with local resolution. Preserve local results on rejection.
 
@@ -162,8 +164,8 @@
 
 ### M3 exit
 
-- [ ] Run the clean-versus-incremental comparison for every supported adapter, including branch and configuration changes, missed events and recovery after cancellation.
-- [ ] Record refresh latency, invalidation scope and fallback reasons. Publish tested language levels and the decision on optional import support.
+- [x] Run the clean-versus-incremental comparison for every supported adapter, including branch and configuration changes, missed events and recovery after cancellation.
+- [x] Record refresh latency, invalidation scope and fallback reasons. Publish tested language levels and the decision on optional import support.
 
 ## M4 History and impact
 

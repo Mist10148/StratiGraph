@@ -2,7 +2,7 @@
 
 [StratiGraph](../README.md) / [Product requirements](../PRD.md)
 
-The [M1 acceptance record](M1_RESULTS.md) includes local scan and search measurements. Larger benchmarks and model experiments remain planned. Record the revision, platform, hardware, fixture hash, configuration and exact commands with each run.
+The [M1 acceptance record](M1_RESULTS.md) includes local scan and search measurements. See [M2 results](M2_RESULTS.md) for the graph oracle and [M3 results](M3_RESULTS.md) for refresh equivalence. Model experiments remain planned. Record the revision, platform, hardware, fixture hash, configuration and exact commands with each run.
 
 ## M1 acceptance exercise
 
