@@ -50,3 +50,132 @@ dialog::backdrop {
 dialog .viewer {
   height: 70vh;
 }
+
+.architecture {
+  flex: 1;
+  overflow: auto;
+  padding: 6px 20px 20px;
+}
+.mapgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 276px;
+  min-height: 420px;
+  height: 60vh;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.canvas {
+  position: relative;
+  min-height: 0;
+  background: radial-gradient(var(--border) 1px, transparent 1px) 0 0 / 18px
+    18px;
+}
+.network {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.network rect {
+  stroke: var(--border);
+  fill: var(--raised);
+  stroke-width: 2;
+}
+.network .chosen rect {
+  fill: var(--soft);
+  stroke: var(--accent);
+}
+.network text {
+  font:
+    600 13px Consolas,
+    monospace;
+  fill: var(--text);
+}
+.network .counts {
+  font: 12px Segoe UI;
+  fill: var(--sub);
+}
+.arc {
+  stroke-width: 3;
+  fill: none;
+}
+.arc:hover {
+  stroke-width: 6;
+}
+.node,
+.chosen,
+.arc {
+  cursor: pointer;
+}
+.zoom,
+.legend {
+  position: absolute;
+  left: 14px;
+}
+.legend {
+  bottom: 10px;
+  font-size: 12px;
+  background: var(--surface);
+  color: var(--sub);
+  padding: 6px;
+  border-radius: 6px;
+}
+.legend b {
+  color: var(--warn);
+}
+.detail {
+  overflow: auto;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  padding: 18px;
+  overflow-wrap: anywhere;
+}
+.detail h2 {
+  margin: 8px 0;
+}
+.detail p {
+  font-size: 13px;
+}
+.detail hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 14px 0;
+}
+.measures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
+  margin: 10px 0;
+  font-size: 13px;
+  color: var(--sub);
+}
+.measures strong {
+  float: right;
+  color: var(--text);
+}
+.relationships {
+  padding-top: 20px;
+}
+.linkrow {
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin: 4px 0;
+  text-align: left;
+}
+.linkrow span {
+  min-width: 105px;
+}
+@media (max-width: 980px) {
+  .mapgrid {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .canvas {
+    height: 360px;
+  }
+  .detail {
+    border-top: 1px solid var(--border);
+  }
+}

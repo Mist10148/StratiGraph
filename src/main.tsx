@@ -1,5 +1,6 @@
 import { Findings, Summary } from "./structure";
-import { ListChecks } from "lucide-react";
+import { Architecture } from "./architecture";
+import { Network, ListChecks } from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
@@ -83,8 +84,8 @@ export type Hit = {
     span: { line: number; column: number; start: number; end: number };
   };
 };
-const pages = ["Overview", "Explorer", "Analysis", "Settings"];
-const icons = [LayoutDashboard, Files, ListChecks, Settings2];
+const pages = ["Overview", "Explorer", "Architecture", "Analysis", "Settings"];
+const icons = [LayoutDashboard, Files, Network, ListChecks, Settings2];
 export function api<T>(
   repo: string | undefined,
   op: string,
@@ -98,6 +99,7 @@ function busy(job?: Job) {
 const fileName = (p: string) => p.split(/[\\/]/).pop();
 function App() {
   const [p, set] = useState<Project>();
+  const [anchor, focusFile] = useState<Hit>();
   const [page, go] = useState(0);
   const [light, theme] = useState(localStorage.theme === "light");
   const [error, warn] = useState("");
@@ -122,6 +124,8 @@ function App() {
       }
       const next = result as Project;
       if (op === "pick" && next.repo !== p?.repo) go(0);
+      if (next.repo !== p?.repo || next.snapshot?.id !== p?.snapshot?.id)
+        focusFile(undefined);
       set(next);
     } catch (e) {
       warn(String(e));
@@ -247,7 +251,15 @@ function App() {
             {page === 0 && <Overview p={p} scan={scan} explore={() => go(1)} />}
             <div className="holder" hidden={page !== 1}>
               {snap ? (
-                <Explorer key={snap.id} repo={p.repo} snapshot={snap.id} />
+                <Explorer
+                  graph={(h) => {
+                    focusFile(h);
+                    go(2);
+                  }}
+                  key={snap.id}
+                  repo={p.repo}
+                  snapshot={snap.id}
+                />
               ) : (
                 <section className="center">
                   <Files />
@@ -258,6 +270,20 @@ function App() {
             </div>
             {page === 2 &&
               (snap ? (
+                <Architecture
+                  key={snap.id}
+                  repo={p.repo}
+                  snapshot={snap.id}
+                  anchor={anchor}
+                />
+              ) : (
+                <section className="center">
+                  <h2>Scan to map dependencies</h2>
+                  {scan}
+                </section>
+              ))}
+            {page === 3 &&
+              (snap ? (
                 <Findings key={snap.id} repo={p.repo} snapshot={snap.id} />
               ) : (
                 <section className="center">
@@ -265,7 +291,7 @@ function App() {
                   {scan}
                 </section>
               ))}
-            {page === 3 && (
+            {page === 4 && (
               <Settings p={p} disabled={running || pending} act={act} />
             )}
           </React.Fragment>
@@ -497,7 +523,15 @@ function Settings({
     </section>
   );
 }
-function Explorer({ repo, snapshot }: { repo: string; snapshot: number }) {
+function Explorer({
+  repo,
+  snapshot,
+  graph,
+}: {
+  repo: string;
+  snapshot: number;
+  graph: (h: Hit) => void;
+}) {
   const [query, type] = useState(""),
     [page, move] = useState(0),
     [hits, show] = useState<Hit[]>(),
@@ -628,6 +662,10 @@ function Explorer({ repo, snapshot }: { repo: string; snapshot: number }) {
             <div className="path">
               <FileCode2 />
               <strong title={hit.path}>{hit.path}</strong>
+              <button onClick={() => graph(hit)}>
+                <Network />
+                File graph
+              </button>
               <button
                 aria-label="Toggle inspector"
                 aria-pressed={inspect}
