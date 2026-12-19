@@ -129,7 +129,7 @@
 ### M2 exit
 
 - [x] Cross-check desktop and CLI results on the same snapshot. Verify graph endpoints, expected cycles, metric values and suppression behavior after restart.
-- [ ] Record resolver precision, recall and unresolved counts against labeled cases. Update the supported construct matrix and publish a sanitized JSON example.
+- [x] Record resolver precision, recall and unresolved counts against labeled cases. Update the supported construct matrix and publish a sanitized JSON example.
 
 ## M3 Incremental and multilanguage indexing
 

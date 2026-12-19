@@ -2,7 +2,7 @@
 
 [StratiGraph](../README.md) / [Product requirements](../PRD.md)
 
-**Current coverage** — M1 uses Tree-sitter Rust 0.24.2. The [declaration fixture](../engine/tests/declarations.rs) checks these L1 cases.
+**Rust syntax** — M1 uses Tree-sitter Rust 0.24.2. The [declaration fixture](../engine/tests/declarations.rs) checks these L1 cases.
 
 | Construct | Verified behavior |
 |---|---|
@@ -12,13 +12,30 @@
 | Tests | A directly preceding `#[test]` identifies a test function |
 | Malformed files | A valid declaration before broken syntax remains visible with a diagnostic |
 
-Positions use half-open UTF-8 byte ranges with one-based lines and Unicode scalar columns. Qualified names use lexical scopes within each file. Files with the same declaration remain separate. The engine does not expand macros, evaluate conditional compilation, run build scripts, infer trait dispatch or resolve imports and external crates. Generated source is analyzed only if already present and included.
+Positions use half-open UTF-8 byte ranges with one-based lines and Unicode scalar columns. Qualified names use lexical scopes within each file. Files with the same declaration remain separate. The engine does not expand macros, evaluate conditional compilation, run build scripts, infer trait dispatch or resolve external crates. Generated source is analyzed only if already present and included.
 
 Search trims and lowercases the query and matches literal substrings of normalized paths or qualified names. The SQLite fallback uses parameterized `instr` queries, ordered by path and insertion order, with 25 displayed results and one lookahead. It scans labels and can slow down on large snapshots. No full-text query syntax is required.
 
 The single worker processes one file at a time with no pending file queue. Defaults are 2 MiB per file, 256 MiB cumulative and 50,000 Rust candidates. Discovery skips links, VCS directories, common build outputs and names excluded through settings, `.gitignore` or `.ignore`. Limits include 48 directory levels, 100,000 entries per directory, 20,000 declarations per file and 500,000 per snapshot. A hard failure preserves the previous snapshot. Overview lists up to 50 diagnostics.
 
-## Planned support
+## Structural coverage
+
+The [resolver fixture](../engine/tests/resolution.rs) and [graph fixture](../engine/tests/graph.rs) exercise a Rust syntax subset. This is a source graph, independent of Cargo builds.
+
+| Construct | rust.scope.v1 behavior |
+|---|---|
+| Local calls | Match a unique free function in the same lexical module. Retain scope, owner, byte range and up to eight candidates. Block potential parameter and local shadows conservatively across their owner. |
+| Modules | Inline modules and direct sibling files declared by a single lib.rs or main.rs in the same directory. No Cargo target discovery, custom paths, recursive file module loading or mod.rs mapping. |
+| Imports | Simple crate, self and single super paths, grouped leaves and aliases for functions, structs, traits and enums. Root-relative names require a supported local declaration. A grouped leaf span selects its binding, and the recorded name includes its prefix. |
+| Calls through imports | An explicit unique binding can resolve a free function. Constructors and dynamic method dispatch stay unresolved. |
+| Partial information | Unsupported syntax, ambiguous declarations, conditional targets, opaque macro scopes and uncertain visibility can prevent resolution. No type checking or inference of build configuration. Reference extraction covers imports, call targets and macro invocations. |
+| Projections | File endpoints, directed from consumer to provider. Distinct resolved imports alone count for fan-in, fan-out and cycles, including self-imports. Calls appear on the map. Unresolved sites appear in Analysis. Package labels approximate directories preceding src. |
+
+An SCC yields one witness, with evidence IDs in traversal order. Its first member by file ID anchors the finding. Import cycles are derived and medium severity. Unresolved sites are informational. Suppression applies to one finding, scope and snapshot, survives restart and ends on replacement. A rescan discards the previous snapshot.
+
+The scan accepts up to 20,000 sites per file, 250,000 per snapshot and 50,000 shadow entries per file. Site and declaration metadata are retained in memory during resolution. Queries rebuild the full analysis from SQLite before returning bounded results. Large snapshots can be slow and memory intensive.
+
+## Capability levels
 
 | Level | Capability |
 |---|---|
@@ -28,7 +45,7 @@ The single worker processes one file at a time with no pending file queue. Defau
 | L3 | Resolve supported symbol relationships with verified semantics |
 | L4 | Additional specialized language-specific analyses |
 
-Rust M1 = supported L1 constructs, not L3. Rust macro expansion, cfg-dependent declarations, trait dispatch, external crates and generated code must remain explicitly limited. Rust M2 adds selected L2/L3 constructs with fixture-backed rules. Python and JS/TS M3 have stated partial levels. Later Go, Java, C/C++, C#, PHP, others follow demand and tests. External packages, build configuration, generated code, macros, reflection and dynamic dispatch can limit precision/recall. Per-feature coverage is more informative than a single global language badge.
+Rust M1 = supported L1 constructs, not L3. Rust macro expansion, cfg-dependent declarations, trait dispatch, external crates and generated code must remain explicitly limited. Rust M2 supports the selected L2/L3 constructs above. Python and JS/TS M3 have stated partial levels. Later Go, Java, C/C++, C#, PHP, others follow demand and tests. External packages, build configuration, generated code, macros, reflection and dynamic dispatch can limit precision/recall. Per-feature coverage is more informative than a single global language badge.
 
 ## Reading a result
 
