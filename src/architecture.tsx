@@ -167,7 +167,7 @@ export function Architecture({ anchor, ...ctx }: Context & { anchor?: Hit }) {
                 ))}
               </div>
               <details>
-                <summary>Definitions & limits</summary>
+                <summary>Definitions &amp; limits</summary>
                 <p>
                   {r.projection}. {r.definitions}. {r.limitations}{" "}
                   {r.unresolved} unresolved sites excluded.

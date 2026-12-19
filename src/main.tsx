@@ -442,7 +442,7 @@ function Overview({
               <ArrowRight />
             </button>
           </article>
-          <h2>Coverage & diagnostics</h2>
+          <h2>Coverage &amp; diagnostics</h2>
           {Object.entries(r.languages ?? {}).map(([name, c]) => (
             <div key={name} className="item">
               <strong>{name}</strong>
