@@ -16,13 +16,16 @@ fn run(args: &[String]) -> Result<()> {
         .join("indexes");
     let store = Store::open(&PathBuf::from(&args[1]), &data)?;
     let op = args[0].as_str();
+    if op == "refresh" {
+        store.refresh(|_| Ok(()), |tx| Ok(tx.commit()?))?;
+    }
     if op == "scan" {
         store.index(|_| Ok(()), |t| Ok(t.commit()?))?;
     }
     let snap = store.snapshot()?.context("No snapshot. Run scan first.")?;
     let mut output = io::stdout().lock();
     match op {
-        "scan" => serde_json::to_writer(
+        "scan" | "refresh" => serde_json::to_writer(
             &mut output,
             &json!({"schema":1,"repo":store.repo,"snapshot":snap.id,"coverage":snap.report}),
         )?,
@@ -66,10 +69,10 @@ fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
     if !matches!(
         (args.first().map(String::as_str), args.len()),
-        (Some("scan" | "analyze"), 2) | (Some("search"), 3..=4) | (Some("export"), 3)
+        (Some("scan" | "analyze" | "refresh"), 2) | (Some("search"), 3..=4) | (Some("export"), 3)
     ) || args.get(3).is_some_and(|s| s.parse::<usize>().is_err())
     {
-        eprintln!("Usage: strata scan ROOT | search ROOT QUERY [PAGE] | analyze ROOT | export ROOT NEW_FILE");
+        eprintln!("Usage: strata scan ROOT | refresh ROOT | search ROOT QUERY [PAGE] | analyze ROOT | export ROOT NEW_FILE");
         return ExitCode::from(2);
     }
     if let Err(e) = run(&args) {

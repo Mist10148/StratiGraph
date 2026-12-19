@@ -41,5 +41,8 @@ fn command_contract() -> Result<()> {
     .status
     .success());
     assert!(!root.path().join("bad.json").exists());
+    let update = run(&["refresh", path]);
+    let report: Value = serde_json::from_slice(&update.stdout)?;
+    assert_eq!(report["coverage"]["refresh"]["reused"], 1);
     Ok(())
 }
