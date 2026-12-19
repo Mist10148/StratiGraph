@@ -1,1 +1,2 @@
-pub const MAX_FILE: usize = 2 * 1024 * 1024;
+mod domain;
+pub use domain::*;
