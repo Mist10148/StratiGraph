@@ -1,3 +1,4 @@
+pub mod analysis;
 mod domain;
 pub use domain::*;
 mod parser;

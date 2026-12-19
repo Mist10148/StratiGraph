@@ -1,0 +1,46 @@
+use anyhow::Result;
+use std::fs;
+use strata::{SnapshotId, Store};
+fn fixture(root: &std::path::Path) -> Result<()> {
+    for (path, text) in [
+        ("lib.rs", "mod a; mod b; mod c; mod d;"),
+        ("a.rs", "use crate::b::beta;\npub fn alpha(){beta();}"),
+        ("b.rs", "use crate::a::alpha;\npub fn beta(){alpha();}"),
+        (
+            "c.rs",
+            "use crate::a::alpha; use crate::a::alpha as again; fn f(){unknown();}",
+        ),
+        ("d.rs", "use crate::d::local as x; pub fn local(){}"),
+    ] {
+        fs::write(root.join(path), text)?;
+    }
+    Ok(())
+}
+#[test]
+fn restart_and_suppress() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let data = tempfile::tempdir()?;
+    fixture(dir.path())?;
+    let open = || Store::open(dir.path(), data.path());
+    let s = open()?;
+    s.index(|_| Ok(()), |tx| Ok(tx.commit()?))?;
+    let read = || open()?.analyze(SnapshotId(1));
+    let a = read()?;
+    assert_eq!(a.nodes[&1].fan_in, 2);
+    assert_eq!(a.nodes[&3].fan_out, 1);
+    assert_eq!(a.findings.len(), 3);
+    assert_eq!(a.unresolved, 1);
+    let f = a.findings.iter().find(|f| f.scope == "a.rs").unwrap();
+    assert_eq!(f.evidence, [1, 3]);
+    let change = |scope, reason| s.suppress(SnapshotId(1), &f.id, scope, reason);
+    assert!(change("b.rs", Some("reviewed")).is_err());
+    assert!(change("a.rs", Some(" ")).is_err());
+    change("a.rs", Some("reviewed"))?;
+    let b = read()?;
+    let saved = b.findings.iter().find(|g| g.id == f.id).unwrap();
+    assert_eq!(saved.suppression.as_deref(), Some("reviewed"));
+    assert_eq!(saved.evidence, f.evidence);
+    change("a.rs", None)?;
+    assert!(read()?.findings.iter().all(|f| f.suppression.is_none()));
+    Ok(())
+}
