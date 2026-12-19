@@ -99,7 +99,11 @@ impl Store {
                 rule: "imports.cycle.v1",
                 severity: "medium",
                 status: "derived",
-                summary: format!("Import cycle · {} files", cycle.members.len()),
+                summary: if cycle.members.len() == 1 {
+                    "Import cycle · self-loop".into()
+                } else {
+                    format!("Import cycle · {} files", cycle.members.len())
+                },
                 recommendation:
                     "Review the import path and consider separating shared declarations.",
                 members: cycle.members,
