@@ -1,0 +1,52 @@
+# Milestones and release criteria
+
+[StratiGraph](../README.md) / [Product requirements](../PRD.md)
+
+All milestones are planned. Advance when the preceding workflow passes its acceptance checks. The [PRD](../PRD.md) defines priorities. Some work spans multiple milestones.
+
+| Gate | Scope | Definition of done |
+|---|---|---|
+| M1 — Usable explorer | Rust scanner/adapter, persistence/search, GUI source reader, background job, config/coverage | Open actual fixture/real local repo. Correct spans and search. Cancellation and reopening pass |
+| M2 — Structural intelligence | Resolver, typed graph, cycle/coupling/complexity, Analysis, bounded graph, initial CLI/export | Fixture relationships and traversal correct. Unknown distinct. Real evidence navigation |
+| M3 — Efficient multi-language | Incremental invalidation, Python/JS/TS, candidate duplication, optional semantic import | Clean/incremental equivalence. Per-language contract tests and capability documentation |
+| M4 — Evolution and impact | Git snapshots/churn/co-change, reverse dependency paths, graph diffs | Deterministic known fixture outcomes. Evidence-backed comparisons |
+| M5 — Applied ML | Feature artifacts, datasets, baselines, candidate classical models, ML Lab, import/inference | Real evaluation with leakage controls. Valid artifact and unavailable behavior |
+| M6 — Neural/retrieval research and optional explanation | Small neural trial, optional encoder/graph/defect experiments, deterministic summary, optional local LLM and gated API fallback as separate sub-gates | Fair comparisons, real model cards and evidence-grounded explanation. No-key/offline and consent/error tests pass. No unsupported claims |
+
+## Delivery order
+
+| Milestone | Requirements introduced or extended |
+|---|---|
+| M1 | FR-01–07 |
+| M2 | FR-08–10, FR-15 and initial FR-19 |
+| M3 | FR-11–15 |
+| M4 | FR-16–19 |
+| M5 | FR-20–24 |
+| M6 | FR-25–30, subject to data and provider gates |
+| M7 | Regression and packaging checks across shipped features |
+
+## First week estimate
+
+This is a possible sequence for one developer. If integration or correctness takes longer, finish the explorer before starting graph work.
+
+| Day | Deliverable |
+|---|---|
+| 1 | Initialize Cargo workspace, domain/config, Tauri 2 shell with React and TypeScript, repo picker, fixtures and checks |
+| 2 | Safe discovery, hashing, scan worker/events and cancel |
+| 3 | Rust syntax extraction, exact spans, parser diagnostics and fixture tests |
+| 4 | SQLite schema, atomic snapshot publication, symbol/path search |
+| 5 | Real Explorer, Overview, source inspection, errors, reopen previous snapshot |
+| 6 | Fix correctness/performance gaps. If M1 passes, build small import graph and basic cycles |
+| 7 | End-to-end tests, real demo repository, actual benchmark notes, README/capability matrix and packaged dev build |
+
+## Research gates
+
+**M6 sub-gates:** M6A evaluate an actual small neural model and publish a model card. M6B optional local encoder and quality benchmark. M6C deterministic evidence summary and optional local explanation provider with citation/error tests. M6D optionally add a hosted fallback after the deterministic summary path and privacy gate have passed. Not having local LLM weights is a valid bounded fallback case. Remote features cannot block the core release. Graph and defect-risk experiments remain optional and depend on suitable evidence/data.
+
+## Release checklist
+
+An MVP build is ready when P0 tests and end-to-end flow pass, source remains unchanged, UI shows genuine persisted results and honest unsupported coverage, cancellation/error state is safe, actual commands and known limitations are documented, and a developer can reproduce the tested workflow from the README.
+
+A later research feature is ready only if its target, feature schema, evaluation, model artifact and evidence semantics are recorded and validated. Success is a useful, reproducible tool — not the number of available AI models.
+
+Attach [test evidence](EVALUATION.md), platform details, known limitations and reproduction steps to the release. Review [privacy controls](PRIVACY.md) and confirm distribution rights for dependencies and bundled assets.
