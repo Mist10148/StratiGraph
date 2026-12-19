@@ -6,5 +6,6 @@ pub use parser::parse;
 pub mod scan;
 mod store;
 pub use store::Store;
+pub mod graph;
 mod jobs;
 pub use jobs::{Event, Jobs};
