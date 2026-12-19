@@ -119,7 +119,7 @@
 
 - [ ] Add bounded neighborhood queries with depth, node and edge limits. Support package grouping, direction and type filters, expansion and visible truncation. Provide a keyboard-accessible list of the same relationships.
 - [x] Connect each selectable edge to its rule, status and source span. Check the stale-source path from the graph as well as Explorer.
-- [ ] Create findings with versioned rule IDs, scope, severity, evidence and recommendation. Filter by rule, scope and certainty. Require a reason and scope for suppression, retain original evidence and allow reversal.
+- [x] Create findings with versioned rule IDs, scope, severity, evidence and recommendation. Filter by rule, scope and certainty. Require a reason and scope for suppression, retain original evidence and allow reversal.
 
 ### M2.04 Initial CLI and export
 
@@ -128,7 +128,7 @@
 
 ### M2 exit
 
-- [ ] Cross-check desktop and CLI results on the same snapshot. Verify graph endpoints, expected cycles, metric values and suppression behavior after restart.
+- [x] Cross-check desktop and CLI results on the same snapshot. Verify graph endpoints, expected cycles, metric values and suppression behavior after restart.
 - [ ] Record resolver precision, recall and unresolved counts against labeled cases. Update the supported construct matrix and publish a sanitized JSON example.
 
 ## M3 Incremental and multilanguage indexing

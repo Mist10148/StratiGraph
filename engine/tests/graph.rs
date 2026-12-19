@@ -93,3 +93,77 @@ fn filtered_snapshot_projection() -> Result<()> {
     assert!(s.analyze(SnapshotId(2))?.view(filter()).is_err());
     Ok(())
 }
+
+#[test]
+fn package_paging_and_limits() -> Result<()> {
+    use strata::{view::Filter, Kind};
+    let dir = tempfile::tempdir()?;
+    let data = tempfile::tempdir()?;
+    for pkg in ["one", "two"] {
+        let src = dir.path().join(pkg).join("src");
+        fs::create_dir_all(&src)?;
+        fixture(&src)?;
+        fs::write(
+            src.join("extra.rs"),
+            format!("fn run(){{{}}}", "missing();".repeat(11)),
+        )?;
+    }
+    let s = Store::open(dir.path(), data.path())?;
+    s.index(|_| Ok(()), |t| Ok(t.commit()?))?;
+    let a = s.analyze(SnapshotId(1))?;
+    let map = || Filter {
+        package: "two".into(),
+        depth: 2,
+        nodes: 3,
+        edges: 1,
+        kind: Some(Kind::Calls),
+        direction: "both".into(),
+        ..Default::default()
+    };
+    let v = a.view(map())?;
+    assert_eq!(v["packages"], serde_json::json!(["one", "two"]));
+    assert_eq!(v["truncated"], true);
+    assert_eq!(v["edges"][0]["kind"], "Calls");
+    assert!(v["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|n| n["package"] == "two"));
+    assert_eq!(
+        a.view(Filter { nodes: 1, ..map() })?["nodes"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert!(a
+        .view(Filter {
+            edges: 151,
+            ..map()
+        })
+        .is_err());
+    let q = || Filter {
+        scope: "one/src".into(),
+        rule: "rust.unresolved.v1".into(),
+        severity: "informational".into(),
+        status: "unresolved".into(),
+        sort: "scope".into(),
+        ..Default::default()
+    };
+    assert_eq!(a.view(q())?["count"], 12);
+    assert_eq!(
+        a.view(Filter { page: 1, ..q() })?["findings"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(
+        a.view(Filter {
+            status: "derived".into(),
+            ..q()
+        })?["count"],
+        0
+    );
+    Ok(())
+}
