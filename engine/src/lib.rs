@@ -14,5 +14,6 @@ mod store;
 pub use store::Store;
 pub mod graph;
 pub mod history;
+pub mod impact;
 mod jobs;
 pub use jobs::{Event, Jobs};
