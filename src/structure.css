@@ -179,3 +179,12 @@ dialog .viewer {
     border-top: 1px solid var(--border);
   }
 }
+
+.relationship {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.relationship .linkrow {
+  min-width: 0;
+}

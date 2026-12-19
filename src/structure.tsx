@@ -71,8 +71,8 @@ export function Summary(props: Context) {
       {error ||
         (r ? (
           <>
-            {r.cycles} import cycles · {r.unresolved} unresolved of {r.total}{" "}
-            sites · Review in Analysis
+            {r.cycles} import {r.cycles === 1 ? "cycle" : "cycles"} ·{" "}
+            {r.unresolved} unresolved of {r.total} sites · Review in Analysis
           </>
         ) : (
           "Loading structure…"
@@ -246,7 +246,8 @@ export function Findings(ctx: Context) {
       {r ? (
         <>
           <p>
-            {r.count} findings · {r.unresolved} unresolved of {r.total} sites
+            {r.count} {r.count === 1 ? "finding" : "findings"} · {r.unresolved}{" "}
+            unresolved of {r.total} sites
           </p>
           <details>
             <summary>Metric definitions and coverage</summary>

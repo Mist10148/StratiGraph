@@ -124,11 +124,15 @@ export function Architecture({ anchor, ...ctx }: Context & { anchor?: Hit }) {
                 selected={current.id}
                 edge={site?.id}
                 select={show}
-                inspect={inspect}
+                inspect={(id) => {
+                  pick(r.edges.find((s) => s.id === id)?.source);
+                  inspect(id);
+                }}
               />
               <div className="legend">
-                {r.nodes.length} files · {r.edges.length} links · consumer →
-                provider {r.truncated && <b> · Limited view</b>}
+                {r.nodes.length} {r.nodes.length === 1 ? "file" : "files"} ·{" "}
+                {r.edges.length} {r.edges.length === 1 ? "link" : "links"} ·
+                consumer → provider {r.truncated && <b> · Limited view</b>}
               </div>
             </div>
             <div className="detail">
@@ -226,22 +230,46 @@ export function Architecture({ anchor, ...ctx }: Context & { anchor?: Hit }) {
                 {r.edges
                   .filter((s) => byId(s.source).package === pkg)
                   .map((s) => (
-                    <button
-                      className="linkrow"
-                      key={s.id}
-                      aria-pressed={s.id === site?.id}
-                      onClick={() => {
-                        pick(s.source);
-                        inspect(s.id);
-                      }}
-                    >
-                      <span>
-                        #{s.id} · {s.kind}
-                      </span>
-                      {byId(s.source).path}
-                      <ArrowRight />
-                      {byId(s.target!).path} · L{s.span.line}
-                    </button>
+                    <div className="relationship" key={s.id}>
+                      <button
+                        className="linkrow"
+                        onKeyDown={(e) => {
+                          if (e.key !== "ArrowUp" && e.key !== "ArrowDown")
+                            return;
+                          e.preventDefault();
+                          const rows = Array.from(
+                            e.currentTarget
+                              .closest(".relationships")!
+                              .querySelectorAll<HTMLButtonElement>(".linkrow"),
+                          );
+                          const next =
+                            rows[
+                              rows.indexOf(e.currentTarget) +
+                                (e.key === "ArrowDown" ? 1 : -1)
+                            ];
+                          next?.focus();
+                          next?.click();
+                        }}
+                        aria-pressed={s.id === site?.id}
+                        onClick={() => {
+                          pick(s.source);
+                          inspect(s.id);
+                        }}
+                      >
+                        <span>
+                          #{s.id} · {s.kind}
+                        </span>
+                        {byId(s.source).path}
+                        <ArrowRight />
+                        {byId(s.target!).path} · L{s.span.line}
+                      </button>
+                      <Evidence
+                        ctx={ctx}
+                        site={s}
+                        path={byId(s.source).path}
+                        label={"Evidence #" + s.id}
+                      />
+                    </div>
                   ))}
               </div>
             ))}
