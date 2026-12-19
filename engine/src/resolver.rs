@@ -44,9 +44,10 @@ fn key(module: &str, path: &str, import: bool) -> Option<String> {
     if let Some(p) = path.strip_prefix("super::") {
         return (!module.is_empty()).then(|| join(module.rsplit_once("::").map_or("", |x| x.0), p));
     }
-    (!import).then(|| join(module, path))
+    (!import || module.is_empty() && path.contains("::")).then(|| join(module, path))
 }
 struct Def {
+    function: bool,
     target: Target,
     public: bool,
     module: String,
@@ -95,7 +96,7 @@ pub fn resolve(docs: &[(i64, Document)], mut emit: impl FnMut(Site) -> Result<()
         let (krate, prefix, _) = location(d);
         let names = table.entry(krate).or_default();
         for s in &d.symbols {
-            if s.kind != "function" {
+            if !matches!(s.kind.as_str(), "function" | "struct" | "enum" | "trait") {
                 continue;
             }
             let qualified = join(&prefix, &s.qualified);
@@ -108,6 +109,7 @@ pub fn resolve(docs: &[(i64, Document)], mut emit: impl FnMut(Site) -> Result<()
                     .chain([s.qualified.as_str()])
                     .any(|q| d.facts.blocked.contains(q));
             names.entry(qualified).or_default().push(Def {
+                function: s.kind == "function",
                 module,
                 public: d.facts.visible.contains(&s.span.start),
                 blocked,
@@ -124,10 +126,12 @@ pub fn resolve(docs: &[(i64, Document)], mut emit: impl FnMut(Site) -> Result<()
         let (krate, prefix, linked) = location(d);
         let names = &table[&krate];
         let mut aliases: HashMap<_, Vec<_>> = HashMap::new();
-        let mut wildcard = false;
+        let mut wildcards = std::collections::HashSet::new();
         for s in &d.facts.sites {
             if s.kind == Kind::Imports {
-                wildcard |= s.path.is_empty();
+                if s.path.is_empty() {
+                    wildcards.insert(&s.scope);
+                }
                 aliases.entry((&s.scope, &s.alias)).or_default().push(s);
             }
         }
@@ -178,7 +182,9 @@ pub fn resolve(docs: &[(i64, Document)], mut emit: impl FnMut(Site) -> Result<()
                             }
                         }
                     }
-                    if wildcard || d.facts.shadows.contains(&format!("{}/{}", s.owner, s.path)) {
+                    if wildcards.contains(&s.scope)
+                        || d.facts.shadows.contains(&format!("{}/{}", s.owner, s.path))
+                    {
                         reason = Some("possible shadow or wildcard")
                     }
                 }
@@ -192,6 +198,7 @@ pub fn resolve(docs: &[(i64, Document)], mut emit: impl FnMut(Site) -> Result<()
             if reason.is_none() {
                 reason = match defs.as_slice() {
                     [] => Some("external or outside supported scope"),
+                    [one] if !import && !one.function => Some("not a free function"),
                     [one] if one.blocked => Some("conditional or unsupported declaration"),
                     [one]
                         if !one.public

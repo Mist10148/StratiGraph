@@ -148,6 +148,42 @@ fn attributed(n: Node) -> bool {
     }
     false
 }
+fn use_leaves<'a>(
+    n: Node<'a>,
+    text: &str,
+    prefix: String,
+    out: &mut Vec<(Node<'a>, String)>,
+) -> Result<()> {
+    ensure!(
+        out.len() < 20000 && prefix.len() <= 512,
+        "Import limit reached"
+    );
+    match n.kind() {
+        "scoped_use_list" => {
+            if let (Some(path), Some(list)) =
+                (n.child_by_field_name("path"), n.child_by_field_name("list"))
+            {
+                use_leaves(
+                    list,
+                    text,
+                    format!("{prefix}{}::", &text[path.byte_range()]),
+                    out,
+                )?;
+            } else {
+                out.push((n, prefix))
+            }
+        }
+        "use_list" => {
+            let mut c = n.walk();
+            for child in n.named_children(&mut c) {
+                use_leaves(child, text, prefix.clone(), out)?
+            }
+        }
+        "line_comment" | "block_comment" => {}
+        _ => out.push((n, prefix)),
+    }
+    Ok(())
+}
 fn collect(n: Node, text: &str, scope: &str, owner: &str, f: &mut Facts) -> Result<()> {
     let field = |key: &str| n.child_by_field_name(key);
     let value = |node: Node| &text[node.byte_range()];
@@ -183,6 +219,14 @@ fn collect(n: Node, text: &str, scope: &str, owner: &str, f: &mut Facts) -> Resu
             }
             here = &full;
         }
+        "struct_item" | "enum_item" | "trait_item" => {
+            if value(n).starts_with("pub ") || value(n).starts_with("pub(crate) ") {
+                f.visible.insert(n.start_byte());
+            }
+            if attributed(n) || !owner.is_empty() {
+                f.blocked.insert(full.clone());
+            }
+        }
         "function_item" => {
             if value(n).starts_with("pub ") || value(n).starts_with("pub(crate) ") {
                 f.visible.insert(n.start_byte());
@@ -209,7 +253,16 @@ fn collect(n: Node, text: &str, scope: &str, owner: &str, f: &mut Facts) -> Resu
                 "macro_invocation" => (Kind::Macro, "macro"),
                 _ => (Kind::Calls, "function"),
             };
+            let mut leaves = vec![];
             if let Some(site) = field(key) {
+                if kind == Kind::Imports {
+                    use_leaves(site, text, String::new(), &mut leaves)?
+                } else {
+                    leaves.push((site, String::new()))
+                }
+            }
+            for (site, prefix) in leaves {
+                ensure!(f.sites.len() < 20000, "Reference limit reached");
                 let path = site
                     .child_by_field_name("path")
                     .filter(|_| site.kind() == "use_as_clause")
@@ -221,14 +274,22 @@ fn collect(n: Node, text: &str, scope: &str, owner: &str, f: &mut Facts) -> Resu
                     && value(path).split("::").all(|p| {
                         !p.is_empty() && p.chars().all(|c| c.is_alphanumeric() || c == '_')
                     });
-                let label = if simple { value(path) } else { "" };
+                let label = if simple
+                    && prefix
+                        .chars()
+                        .all(|c| c.is_alphanumeric() || matches!(c, '_' | ':'))
+                {
+                    format!("{prefix}{}", value(path))
+                } else {
+                    String::new()
+                };
                 let alias = site
                     .child_by_field_name("alias")
                     .map(value)
                     .unwrap_or(label.rsplit("::").next().unwrap_or(""));
                 let reason = if kind == Kind::Macro {
                     Some("macro expansion unavailable")
-                } else if !simple {
+                } else if label.is_empty() {
                     Some("dynamic dispatch or unsupported syntax")
                 } else if attributed(n) || kind == Kind::Imports && !owner.is_empty() {
                     Some("conditional or block-local binding")
@@ -241,8 +302,8 @@ fn collect(n: Node, text: &str, scope: &str, owner: &str, f: &mut Facts) -> Resu
                     scope: scope.into(),
                     owner: owner.into(),
                     kind,
-                    path: label.into(),
                     alias: alias.chars().take(512).collect(),
+                    path: label,
                     reason,
                     span: Span {
                         start,
@@ -252,7 +313,7 @@ fn collect(n: Node, text: &str, scope: &str, owner: &str, f: &mut Facts) -> Resu
                     },
                 });
             }
-            if kind == Kind::Macro {
+            if kind != Kind::Calls {
                 return Ok(());
             }
         }

@@ -75,3 +75,24 @@ fn unsupported_bindings_are_never_promoted() -> Result<()> {
     assert_eq!(count, 6);
     Ok(())
 }
+
+#[test]
+fn grouped_imports_are_scoped() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    std::fs::write(dir.path().join("lib.rs"),"mod a; use crate::{a::{run as go, Data}}; fn f(){go(); Data();} mod inner{use external::*;}")?;
+    std::fs::write(dir.path().join("a.rs"), "pub fn run(){} pub struct Data;")?;
+    let mut input = Input::default();
+    scan::scan(&scan::root(dir.path())?, &Config::default(), &mut input)?;
+    let mut sites = vec![];
+    resolve(&input.0, |s| {
+        sites.push(s);
+        Ok(())
+    })?;
+    assert_eq!(
+        sites.iter().map(|s| s.target).collect::<Vec<_>>(),
+        [Some(1), Some(1), Some(1), None, None]
+    );
+    assert_eq!(sites[0].name, "crate::a::run");
+    assert_eq!(sites[2].candidates[0].symbol, "run");
+    Ok(())
+}
