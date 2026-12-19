@@ -97,6 +97,7 @@ use crate::Kind;
 pub struct Facts {
     pub sites: Vec<RawSite>,
     pub modules: Vec<String>,
+    pub visible: std::collections::HashSet<usize>,
     pub blocked: std::collections::HashSet<String>,
     pub shadows: std::collections::HashSet<String>,
 }
@@ -143,6 +144,9 @@ fn collect(n: Node, text: &str, scope: &str, owner: &str, f: &mut Facts) -> Resu
             here = &full;
         }
         "function_item" => {
+            if value(n).starts_with("pub ") || value(n).starts_with("pub(crate) ") {
+                f.visible.insert(n.start_byte());
+            }
             if attributed(n) || !owner.is_empty() {
                 f.blocked.insert(full.clone());
             }
