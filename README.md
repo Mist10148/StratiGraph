@@ -22,6 +22,7 @@ Later milestones add a CLI, graph queries, more languages and Git history. Resea
 |---|---|
 | Who the product serves and what it must do | [Product requirements](PRD.md) |
 | What ships first and how to judge readiness | [Roadmap](docs/ROADMAP.md) |
+| What to implement and test for each requirement | [Phase tasks](tasks/phase_tasks.md) |
 | How a scan reaches the interface and database | [Architecture](docs/ARCHITECTURE.md) |
 | How to navigate results and handle failures | [Desktop interface](docs/UI_UX.md) |
 | Which language constructs and relationships count | [Capabilities](docs/CAPABILITIES.md) |

@@ -4,6 +4,8 @@
 
 All milestones are planned. Advance when the preceding workflow passes its acceptance checks. The [PRD](../PRD.md) defines priorities. Some work spans multiple milestones.
 
+Use the [phase checklist](../tasks/phase_tasks.md) for implementation order, dependencies and acceptance tests. The [requirement index](../tasks/phase_tasks.md#requirement-index) maps each FR to its tasks.
+
 | Gate | Scope | Definition of done |
 |---|---|---|
 | M1 — Usable explorer | Rust scanner/adapter, persistence/search, GUI source reader, background job, config/coverage | Open actual fixture/real local repo. Correct spans and search. Cancellation and reopening pass |
@@ -12,6 +14,7 @@ All milestones are planned. Advance when the preceding workflow passes its accep
 | M4 — Evolution and impact | Git snapshots/churn/co-change, reverse dependency paths, graph diffs | Deterministic known fixture outcomes. Evidence-backed comparisons |
 | M5 — Applied ML | Feature artifacts, datasets, baselines, candidate classical models, ML Lab, import/inference | Real evaluation with leakage controls. Valid artifact and unavailable behavior |
 | M6 — Neural/retrieval research and optional explanation | Small neural trial, optional encoder/graph/defect experiments, deterministic summary, optional local LLM and gated API fallback as separate sub-gates | Fair comparisons, real model cards and evidence-grounded explanation. No-key/offline and consent/error tests pass. No unsupported claims |
+| M7 — Release readiness | Profiling, accessibility, recovery, packaging and CLI compatibility | Verify the packaged build on each claimed platform and publish reproducible checks, measured results and limitations |
 
 ## Delivery order
 
