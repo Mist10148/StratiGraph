@@ -3,7 +3,7 @@ use anyhow::{ensure, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Clone, Copy, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Limits {
     pub depth: usize,
@@ -15,6 +15,8 @@ pub struct Impact {
     pub schema: u32,
     pub repo: RepoId,
     pub snapshot: SnapshotId,
+    pub revision: Option<String>,
+    pub limits: Limits,
     pub target: String,
     pub projection: &'static str,
     pub limitations: &'static str,
@@ -47,7 +49,11 @@ impl Store {
             !path.is_empty() && path.len() <= 4096,
             "Invalid impact target path"
         );
-        self.analyze(snapshot)?.impact(path, limits)
+        let mut connection = self.connect()?;
+        let tx = connection.transaction()?;
+        let identity = crate::evolution::identity(&tx, snapshot.clone())?;
+        self.read_analysis(&tx, snapshot)?
+            .impact(path, limits, identity.revision)
     }
 }
 
@@ -62,7 +68,7 @@ impl Limits {
 }
 
 impl Analysis {
-    fn impact(&self, path: &str, limits: Limits) -> Result<Impact> {
+    fn impact(&self, path: &str, limits: Limits, revision: Option<String>) -> Result<Impact> {
         let target = self
             .nodes
             .values()
@@ -134,6 +140,8 @@ impl Analysis {
             schema: 3,
             repo: self.repo.clone(),
             snapshot: self.snapshot.clone(),
+            revision,
+            limits,
             target: path.to_owned(),
             projection: "file.resolved-dependencies.v1",
             limitations: self.limitations,

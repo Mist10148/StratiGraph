@@ -1,4 +1,4 @@
-use crate::{JobId, RepoId, Report, Store};
+use crate::{JobId, RepoId, Report, SnapshotId, Store};
 use anyhow::{ensure, Result};
 use serde::Serialize;
 use std::{
@@ -16,6 +16,10 @@ pub struct Event {
     pub state: String,
     pub report: Report,
     pub error: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub historical: Option<SnapshotId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub revision: Option<String>,
 }
 impl Event {
     pub fn running(&self) -> bool {
@@ -28,17 +32,30 @@ impl Event {
 #[derive(Default, Clone)]
 pub struct Jobs(Arc<Mutex<Option<Event>>>);
 
+enum Build {
+    Worktree { reuse: bool },
+    Historical(String),
+}
+
 impl Jobs {
     pub fn status(&self) -> Option<Event> {
         self.0.lock().unwrap().clone()
     }
     pub fn start(&self, store: Store) -> Result<Event> {
-        self.spawn(store, false)
+        self.spawn(store, Build::Worktree { reuse: false })
     }
     pub fn refresh(&self, store: Store) -> Result<Event> {
-        self.spawn(store, true)
+        self.spawn(store, Build::Worktree { reuse: true })
     }
-    fn spawn(&self, store: Store, reuse: bool) -> Result<Event> {
+    pub fn revision(&self, store: Store, revision: String) -> Result<Event> {
+        ensure!(
+            revision == "HEAD"
+                || revision.len() == 40 && revision.bytes().all(|b| b.is_ascii_hexdigit()),
+            "Use HEAD or a full Git commit ID"
+        );
+        self.spawn(store, Build::Historical(revision))
+    }
+    fn spawn(&self, store: Store, build: Build) -> Result<Event> {
         static NEXT: AtomicI64 = AtomicI64::new(1);
         let mut guard = self.0.lock().unwrap();
         ensure!(
@@ -51,13 +68,18 @@ impl Jobs {
             state: "scanning".into(),
             report: Report::default(),
             error: None,
+            historical: None,
+            revision: match &build {
+                Build::Historical(revision) => Some(revision.clone()),
+                _ => None,
+            },
         };
         *guard = Some(initial.clone());
         let jobs = self.clone();
         if let Err(e) = std::thread::Builder::new()
             .name("index".into())
             .stack_size(8 * 1024 * 1024)
-            .spawn(move || jobs.run(store, reuse))
+            .spawn(move || jobs.run(store, build))
         {
             *guard = None;
             return Err(e.into());
@@ -73,35 +95,41 @@ impl Jobs {
         }
         Ok(())
     }
-    fn run(&self, store: Store, reuse: bool) {
+    fn run(&self, store: Store, build: Build) {
         let mut last = Instant::now();
-        let result = store.build(
-            reuse,
-            |report| {
-                let mut g = self.0.lock().unwrap();
-                let e = g.as_mut().unwrap();
-                ensure!(e.state == "scanning", "Cancelled");
-                if last.elapsed() >= Duration::from_millis(100) {
-                    e.report = report.clone();
-                    last = Instant::now();
-                }
-                Ok(())
-            },
-            |tx| {
-                // Cancellation and publication share one lock. A late cancellation cannot
-                // relabel an already committed snapshot.
-                let mut g = self.0.lock().unwrap();
-                let e = g.as_mut().unwrap();
-                ensure!(e.state == "scanning", "Cancelled");
-                tx.commit()?;
-                e.state = "publishing".into();
-                Ok(())
-            },
-        );
+        let progress = |report: &Report| {
+            let mut g = self.0.lock().unwrap();
+            let e = g.as_mut().unwrap();
+            ensure!(e.state == "scanning", "Cancelled");
+            if last.elapsed() >= Duration::from_millis(100) {
+                e.report = report.clone();
+                last = Instant::now();
+            }
+            Ok(())
+        };
+        let publish = |tx: rusqlite::Transaction<'_>| {
+            // Cancellation and publication share one lock. A late cancellation cannot
+            // relabel an already committed snapshot.
+            let mut g = self.0.lock().unwrap();
+            let e = g.as_mut().unwrap();
+            ensure!(e.state == "scanning", "Cancelled");
+            tx.commit()?;
+            e.state = "publishing".into();
+            Ok(())
+        };
+        let result = match build {
+            Build::Worktree { reuse } => store
+                .build(reuse, progress, publish)
+                .map(|report| (None, report)),
+            Build::Historical(revision) => store
+                .index_revision(&revision, progress, publish)
+                .map(|(id, report)| (Some(id), report)),
+        };
         let mut g = self.0.lock().unwrap();
         let e = g.as_mut().unwrap();
         match result {
-            Ok(r) => {
+            Ok((historical, r)) => {
+                e.historical = historical;
                 e.report = r;
                 e.state = "completed".into()
             }

@@ -27,6 +27,26 @@ enum Request {
     Pick,
     Start,
     Refresh,
+    History {
+        revision: String,
+        commits: usize,
+        focus: Option<String>,
+        results: usize,
+    },
+    IndexRevision {
+        revision: String,
+    },
+    HistoricalSnapshots,
+    Compare {
+        base: SnapshotId,
+        head: SnapshotId,
+        limit: usize,
+    },
+    Impact {
+        snapshot: SnapshotId,
+        path: String,
+        limits: strata::impact::Limits,
+    },
     Cancel {
         job: JobId,
     },
@@ -71,6 +91,43 @@ impl Desktop {
             Request::Status | Request::Pick => {}
             Request::Refresh => return Ok(json!(self.jobs.refresh(store.clone())?)),
             Request::Start => return Ok(json!(self.jobs.start(store.clone())?)),
+            Request::IndexRevision { revision } => {
+                return Ok(json!(self.jobs.revision(store.clone(), revision)?))
+            }
+            Request::History {
+                revision,
+                commits,
+                focus,
+                results,
+            } => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.history(
+                    &revision,
+                    commits,
+                    focus.as_deref(),
+                    results
+                )?));
+            }
+            Request::HistoricalSnapshots => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.historical_snapshots()?));
+            }
+            Request::Compare { base, head, limit } => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.compare(base, head, limit)?));
+            }
+            Request::Impact {
+                snapshot,
+                path,
+                limits,
+            } => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.impact(snapshot, &path, limits)?));
+            }
             Request::Cancel { job } => self.jobs.cancel(store.repo.clone(), job)?,
             Request::Save { config } => {
                 anyhow::ensure!(!busy, "Scan in progress");

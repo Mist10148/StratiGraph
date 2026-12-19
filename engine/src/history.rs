@@ -1,5 +1,5 @@
 //! Local Git objects. No checkout, index reads, hooks or transport.
-use crate::{adapters, scan, Config, Report};
+use crate::{adapters, scan, Config, Report, Store};
 use anyhow::{bail, ensure, Context, Result};
 use git2::{Commit, ObjectType, Odb, Oid, Patch, Repository, Tree};
 use serde::Serialize;
@@ -197,6 +197,26 @@ struct TreeDiff {
     entries_left: usize,
     changes: BTreeMap<String, Delta>,
     exclusion: Option<&'static str>,
+}
+
+impl Store {
+    pub fn history(
+        &self,
+        revision: &str,
+        commits: usize,
+        focus: Option<&str>,
+        results: usize,
+    ) -> Result<Option<HistoryReport>> {
+        let Some(git) = LocalHistory::open(&self.root)? else {
+            return Ok(None);
+        };
+        if revision == "HEAD" && git.head()?.is_none() {
+            return Ok(None);
+        }
+        Ok(Some(
+            git.window(revision, commits)?.summarize(focus, results)?,
+        ))
+    }
 }
 
 pub struct LocalHistory {

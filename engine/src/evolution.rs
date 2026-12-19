@@ -103,6 +103,13 @@ pub struct MetricDelta {
 }
 
 impl Store {
+    pub fn historical_snapshots(&self) -> Result<Vec<SnapshotIdentity>> {
+        let c = self.connect()?;
+        let mut q = c.prepare("SELECT id FROM snapshots WHERE revision IS NOT NULL AND report IS NOT NULL ORDER BY id DESC LIMIT 8")?;
+        let ids = q.query_map([], |r| Ok(SnapshotId(r.get(0)?)))?;
+        ids.map(|id| identity(&c, id?)).collect()
+    }
+
     pub fn compare(&self, base: SnapshotId, head: SnapshotId, limit: usize) -> Result<Comparison> {
         ensure!((1..=200).contains(&limit), "Comparison limit must be 1–200");
         let mut connection = self.connect()?;
@@ -152,7 +159,7 @@ impl Store {
     }
 }
 
-fn identity(c: &Connection, snapshot: SnapshotId) -> Result<SnapshotIdentity> {
+pub(crate) fn identity(c: &Connection, snapshot: SnapshotId) -> Result<SnapshotIdentity> {
     let (revision, adapters, resolver, definitions, config, coverage): (
         Option<String>,
         String,
