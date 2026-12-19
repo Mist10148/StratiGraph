@@ -46,7 +46,7 @@
 - [ ] Define typed repository, snapshot, file, entity and job IDs. Specify normalized relative paths, byte hashes, half-open UTF-8 spans and one-based display coordinates. Test serialization across the desktop boundary.
 - [ ] Define configuration defaults, validation errors and a scan report with counts, timings, coverage and skipped reasons. Distinguish a valid empty project from a failed scan.
 - [x] Create a redistributable Rust fixture with nested modules, duplicate names, impls, traits, tests, malformed syntax, CRLF and non-ASCII text. Include ignored and unsupported paths.
-- [ ] Hand-label the expected paths, kinds, qualified names and byte slices. Keep expected values independent of the parser. Capture input hashes before and after each integration run.
+- [x] Hand-label the expected paths, kinds, qualified names and byte slices. Keep expected values independent of the parser. Capture input hashes before and after each integration run.
 
 ### M1.03 Folder selection and access control
 
@@ -68,8 +68,8 @@
 
 ### M1.06 Rust declaration extraction
 
-- [ ] Register a versioned Tree-sitter Rust grammar. Extract functions, impl methods, modules, structs, enums, traits and identifiable tests with enclosing scopes and qualified names.
-- [ ] Validate each range against the indexed bytes. Compare the exact extracted text to the independent fixture, including duplicate names and multiline declarations.
+- [x] Register a versioned Tree-sitter Rust grammar. Extract functions, impl methods, modules, structs, enums, traits and identifiable tests with enclosing scopes and qualified names.
+- [x] Validate each range against the indexed bytes. Compare the exact extracted text to the independent fixture, including duplicate names and multiline declarations.
 - [ ] Retain usable declarations from malformed files with diagnostics. Document limits for macros, conditional compilation, generated code and dispatch in the [capability guide](../docs/CAPABILITIES.md).
 
 ### M1.07 Storage and publication
