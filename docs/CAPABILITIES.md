@@ -36,6 +36,10 @@ Suppose `a.rs` and `b.rs` both declare `parse`. M1 should return two hits with s
 
 For resolved imports `A → B`, `B → A` and `C → A`, the cycle contains A and B. A has two inbound neighbors. A reverse search from B reaches A directly and C through A. Exclude the starting node from its own impact list and report any depth or size limit.
 
+## Rust metrics v1
+
+Count physical lines with LF or CRLF separators, without an extra line after a final newline. Whitespace-only lines are blank. Mask Tree-sitter comments outside opaque macro invocations. Remaining nonblank text counts as code, including mixed lines. Other nonblank lines count as comments. Per-file approximate complexity starts at one and adds one for each if, while, for and match arm, including wildcard arms. It excludes Boolean operators, unconditional loops and macro expansions. Syntax errors leave code, comment and complexity unavailable.
+
 ## Analysis definitions
 
 SCC means strongly connected component. BFS means breadth-first search. Record the graph projection, rule version and coverage with each calculation.

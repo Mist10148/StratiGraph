@@ -111,7 +111,7 @@
 
 ### M2.02 Metrics and cycles
 
-- [ ] Version the definitions for physical lines, code, comments, blanks and approximate cyclomatic complexity. List counted Rust decision constructs and verify hand-calculated examples.
+- [x] Version the definitions for physical lines, code, comments, blanks and approximate cyclomatic complexity. List counted Rust decision constructs and verify hand-calculated examples.
 - [ ] Count distinct inbound and outbound neighbors. Detect strongly connected components on resolved dependencies only. Produce a concrete cycle path including source evidence.
 - [ ] Test an isolated node, repeated edges, a self-loop and the cycle in the [capability example](../docs/CAPABILITIES.md). Verify containment and co-change edges cannot create dependency cycles.
 

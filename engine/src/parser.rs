@@ -17,6 +17,28 @@ pub(crate) fn extract(text: &str) -> Result<(Vec<Symbol>, bool, Facts)> {
     visit(root, text, &mut vec![], &mut out, 0)?;
     let mut facts = Facts::default();
     collect(root, text, "", "", &mut facts)?;
+    let mut bytes = text.as_bytes().to_vec();
+    for range in facts.comments.drain(..) {
+        for c in &mut bytes[range] {
+            if *c != b'\n' {
+                *c = b' '
+            }
+        }
+    }
+    let lines = text.lines().count();
+    let blank = text.lines().filter(|l| l.trim().is_empty()).count();
+    let code = std::str::from_utf8(&bytes)?
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .count();
+    let valid = !root.has_error();
+    facts.metrics = crate::Metrics {
+        physical: lines,
+        blank,
+        code: valid.then_some(code),
+        comment: valid.then_some(lines - blank - code),
+        complexity: valid.then_some(1 + facts.decisions),
+    };
     Ok((out, root.has_error(), facts))
 }
 
@@ -95,6 +117,9 @@ fn visit(
 use crate::Kind;
 #[derive(Default, Debug)]
 pub struct Facts {
+    pub metrics: crate::Metrics,
+    comments: Vec<std::ops::Range<usize>>,
+    decisions: usize,
     pub sites: Vec<RawSite>,
     pub modules: Vec<String>,
     pub visible: std::collections::HashSet<usize>,
@@ -133,6 +158,14 @@ fn collect(n: Node, text: &str, scope: &str, owner: &str, f: &mut Facts) -> Resu
     };
     let mut here = scope;
     let mut caller = owner;
+    match n.kind() {
+        "line_comment" | "block_comment" => {
+            f.comments.push(n.byte_range());
+            return Ok(());
+        }
+        "if_expression" | "while_expression" | "for_expression" | "match_arm" => f.decisions += 1,
+        _ => {}
+    }
     match n.kind() {
         "mod_item" => {
             if attributed(n) || !owner.is_empty() {
@@ -235,4 +268,16 @@ fn scoped_sites() {
     assert_eq!(&text[s.span.start..s.span.end], "go");
     assert_eq!(f.sites[0].alias, "go");
     assert!(f.sites[2..].iter().all(|s| s.reason.is_some()));
+}
+
+#[test]
+fn line_and_branch_oracle() {
+    let text="// π\r\n\r\n/* a\nb */ fn x(){ // code\n if true {} while false {} for a in b {}\n match x {1=>(),_=>()}\n}";
+    let m = extract(text).unwrap().2.metrics;
+    assert_eq!(
+        (m.physical, m.code, m.comment, m.blank, m.complexity),
+        (7, Some(4), Some(2), 1, Some(6))
+    );
+    assert_eq!(extract("fn {").unwrap().2.metrics.complexity, None);
+    assert_eq!(extract("").unwrap().2.metrics.physical, 0);
 }

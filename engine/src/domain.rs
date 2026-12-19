@@ -124,3 +124,12 @@ pub enum Kind {
     Calls,
     Macro,
 }
+
+#[derive(Default, Clone, Debug, Serialize, Deserialize)]
+pub struct Metrics {
+    pub physical: usize,
+    pub code: Option<usize>,
+    pub comment: Option<usize>,
+    pub blank: usize,
+    pub complexity: Option<usize>,
+}
