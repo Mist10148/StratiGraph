@@ -1,4 +1,7 @@
-use crate::{scan, Config, EntityId, FileId, Hit, RepoId, Report, Snapshot, SnapshotId, MAX_FILE};
+use crate::{
+    history::LocalHistory, scan, Config, EntityId, FileId, Hit, RepoId, Report, Snapshot,
+    SnapshotId, MAX_FILE,
+};
 use anyhow::{ensure, Context, Result};
 use rusqlite::{params, Connection, OptionalExtension};
 use std::{
@@ -42,7 +45,7 @@ impl Store {
         let store = Self { root, repo, db };
         let mut c = store.connect()?;
         let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        ensure!(v <= 4, "Index needs a newer version of StratiGraph");
+        ensure!(v <= 5, "Index needs a newer version of StratiGraph");
         if v == 0 {
             c.pragma_update(None, "journal_mode", "WAL")?;
             let tx = c.transaction()?;
@@ -62,6 +65,16 @@ impl Store {
         if v < 4 {
             let tx = c.transaction()?;
             tx.execute_batch("CREATE TABLE IF NOT EXISTS similarity(snapshot INTEGER PRIMARY KEY REFERENCES snapshots ON DELETE CASCADE,pairs TEXT NOT NULL); PRAGMA user_version=4;")?;
+            tx.commit()?;
+        }
+        if v < 5 {
+            let tx = c.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+            let current: i64 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+            if current < 5 {
+                tx.execute_batch("ALTER TABLE snapshots ADD COLUMN revision TEXT;
+                    ALTER TABLE snapshots ADD COLUMN definitions TEXT NOT NULL DEFAULT 'rust.metrics.v1';
+                    PRAGMA user_version=5;")?;
+            }
             tx.commit()?;
         }
         Ok(store)
@@ -95,7 +108,7 @@ impl Store {
     pub fn snapshot(&self) -> Result<Option<Snapshot>> {
         let c = self.connect()?;
         let mut stmt = c.prepare(
-            "SELECT id,created,report,config,grammar FROM snapshots WHERE report IS NOT NULL",
+            "SELECT id,created,report,config,grammar FROM snapshots WHERE report IS NOT NULL AND revision IS NULL",
         )?;
         let mut rows = stmt.query([])?;
         let Some(r) = rows.next()? else {
@@ -128,35 +141,59 @@ impl Store {
     pub(crate) fn build(
         &self,
         reuse: bool,
-        mut progress: impl FnMut(&Report) -> Result<()>,
+        progress: impl FnMut(&Report) -> Result<()>,
         publish: impl FnOnce(rusqlite::Transaction<'_>) -> Result<()>,
     ) -> Result<Report> {
+        Ok(self.build_origin(None, reuse, progress, publish)?.1)
+    }
+    pub fn index_revision(
+        &self,
+        revision: &str,
+        progress: impl FnMut(&Report) -> Result<()>,
+        publish: impl FnOnce(rusqlite::Transaction<'_>) -> Result<()>,
+    ) -> Result<(SnapshotId, Report)> {
+        let history = LocalHistory::open(&self.root)?.context("No local Git history")?;
+        let id = history.resolve(revision)?;
+        self.build_origin(Some((&history, &id)), false, progress, publish)
+    }
+    fn build_origin(
+        &self,
+        origin: Option<(&LocalHistory, &str)>,
+        reuse: bool,
+        mut progress: impl FnMut(&Report) -> Result<()>,
+        publish: impl FnOnce(rusqlite::Transaction<'_>) -> Result<()>,
+    ) -> Result<(SnapshotId, Report)> {
         let start = Instant::now();
         let config = self.config()?;
         let mut c = self.connect()?;
         let tx = c.transaction()?;
         tx.execute(
-            "INSERT INTO snapshots(config,grammar) VALUES(?,?)",
-            params![serde_json::to_string(&config)?, crate::adapters::versions()],
+            "INSERT INTO snapshots(config,grammar,revision,definitions) VALUES(?,?,?,?)",
+            params![
+                serde_json::to_string(&config)?,
+                crate::adapters::versions(),
+                origin.map(|(_, id)| id),
+                crate::analysis::METRIC_VERSION
+            ],
         )?;
         let id = tx.last_insert_rowid();
         let mut baseline = reuse
             .then(|| crate::refresh::Baseline::load(&tx, &config))
             .transpose()?;
         let mut documents = vec![];
-        let mut report = scan::scan(
-            &self.root,
-            &config,
-            &mut Writer {
-                c: &tx,
-                documents: &mut documents,
-                baseline: baseline.as_mut(),
-                sites: 0,
-                id,
-                check: &mut progress,
-                last: Report::default(),
-            },
-        )?;
+        let mut writer = Writer {
+            c: &tx,
+            documents: &mut documents,
+            baseline: baseline.as_mut(),
+            sites: 0,
+            id,
+            check: &mut progress,
+            last: Report::default(),
+        };
+        let mut report = match origin {
+            Some((history, revision)) => history.scan(revision, &config, &mut writer)?,
+            None => scan::scan(&self.root, &config, &mut writer)?,
+        };
         report.refresh = baseline.map(|b| b.finish());
         progress(&report)?;
         {
@@ -197,11 +234,22 @@ impl Store {
             "UPDATE snapshots SET report=? WHERE id=?",
             params![serde_json::to_string(&report)?, id],
         )?;
-        self.reconcile(&tx, id)?;
+        if origin.is_none() {
+            self.reconcile(&tx, id)?;
+            tx.execute(
+                "DELETE FROM snapshots WHERE id<>? AND revision IS NULL",
+                [id],
+            )?;
+        } else {
+            tx.execute(
+                "DELETE FROM snapshots WHERE revision IS NOT NULL AND id NOT IN
+                (SELECT id FROM snapshots WHERE revision IS NOT NULL ORDER BY id DESC LIMIT 8)",
+                [],
+            )?;
+        }
         progress(&report)?;
-        tx.execute("DELETE FROM snapshots WHERE id<>?", [id])?;
         publish(tx)?;
-        Ok(report)
+        Ok((SnapshotId(id), report))
     }
     pub fn search(
         &self,
@@ -252,12 +300,12 @@ impl Store {
         Ok(hits)
     }
     pub fn source(&self, snapshot: SnapshotId, file: FileId) -> Result<String> {
-        let (path, hash): (String, String) = self
+        let (path, hash, revision): (String, String, Option<String>) = self
             .connect()?
             .query_row(
-                "SELECT path,hash FROM files WHERE snapshot=? AND id=?",
+                "SELECT path,hash,revision FROM files JOIN snapshots ON snapshots.id=files.snapshot WHERE snapshot=? AND files.id=?",
                 params![snapshot.0, file.0],
-                |r| Ok((r.get(0)?, r.get(1)?)),
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
             )
             .context("Snapshot expired. Refresh results.")?;
         ensure!(
@@ -266,8 +314,14 @@ impl Store {
                 .all(|p| matches!(p, std::path::Component::Normal(_))),
             "Invalid stored path"
         );
-        let bytes = scan::read(&self.root, &self.root.join(path), MAX_FILE)
-            .context("Source unavailable or changed. Rescan this project.")?;
+        let bytes = match revision {
+            Some(revision) => LocalHistory::open(&self.root)?
+                .context("Local Git history unavailable")?
+                .source(&revision, &path, MAX_FILE)
+                .context("Historical source unavailable")?,
+            None => scan::read(&self.root, &self.root.join(path), MAX_FILE)
+                .context("Source unavailable or changed. Rescan this project.")?,
+        };
         ensure!(
             blake3::hash(&bytes).to_hex().as_str() == hash,
             "Stale source. Rescan to update the index."

@@ -1,7 +1,7 @@
 use anyhow::Result;
 use git2::{Oid, Repository, Signature};
 use std::fs;
-use strata::history::LocalHistory;
+use strata::{history::LocalHistory, SnapshotId, Store};
 
 fn commit(
     repo: &Repository,
@@ -154,5 +154,55 @@ fn shallow_boundary_is_not_an_initial_addition() -> Result<()> {
     assert_eq!(window.commits.len(), 1);
     assert_eq!(window.commits[0].excluded, Some("shallow boundary"));
     assert!(window.commits[0].changes.is_empty());
+    Ok(())
+}
+
+#[test]
+fn historical_snapshot_preserves_worktree_refresh_and_serves_original_spans() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let data = tempfile::tempdir()?;
+    let repo = Repository::init(root.path())?;
+    let old = b"// \xcf\x80\r\npub fn original() {}\r\n";
+    let original = commit(&repo, Some("HEAD"), &[], &[("lib.rs", old, 0o100644)])?;
+    fs::write(root.path().join("lib.rs"), "fn dirty() {}")?;
+    let open = || Store::open(root.path(), data.path());
+    let publish = |tx: rusqlite::Transaction<'_>| Ok(tx.commit()?);
+    let s = open()?;
+    s.index(|_| Ok(()), publish)?;
+    let (historical, report) = s.index_revision("HEAD", |_| Ok(()), publish)?;
+    assert_eq!(report.indexed, 1);
+    assert_eq!(s.snapshot()?.unwrap().id, SnapshotId(1));
+    let hit = s
+        .search(historical.clone(), "original", 0, false)?
+        .remove(0);
+    assert_eq!(
+        s.source(historical.clone(), hit.file.clone())?.as_bytes(),
+        old
+    );
+    let span = hit.symbol.unwrap().span;
+    assert_eq!(&old[span.start..span.end], b"pub fn original() {}");
+    assert!(s.source(SnapshotId(1), hit.file.clone()).is_err());
+    assert!(s
+        .index_revision(
+            &original.to_string(),
+            |_| anyhow::bail!("Cancelled"),
+            publish
+        )
+        .is_err());
+    assert!(s.analyze(SnapshotId(historical.0 + 1)).is_err());
+    commit(
+        &repo,
+        Some("HEAD"),
+        &[original],
+        &[("lib.rs", b"fn later() {}", 0o100644)],
+    )?;
+    assert_eq!(
+        open()?.source(historical.clone(), hit.file)?.as_bytes(),
+        old
+    );
+    assert_eq!(s.refresh(|_| Ok(()), publish)?.refresh.unwrap().reused, 1);
+    assert_ne!(s.snapshot()?.unwrap().id, historical);
+    assert_eq!(s.search(historical, "original", 0, false)?.len(), 1);
+    assert_eq!(fs::read(root.path().join("lib.rs"))?, b"fn dirty() {}");
     Ok(())
 }

@@ -1,4 +1,5 @@
 //! Local Git objects. No checkout, index reads, hooks or transport.
+use crate::{adapters, scan, Config, Report};
 use anyhow::{bail, ensure, Context, Result};
 use git2::{Commit, ObjectType, Odb, Oid, Patch, Repository, Tree};
 use serde::Serialize;
@@ -205,6 +206,30 @@ pub struct LocalHistory {
 }
 
 impl LocalHistory {
+    pub(crate) fn resolve(&self, revision: &str) -> Result<String> {
+        Ok(self.commit(self.commit_id(revision)?)?.id().to_string())
+    }
+
+    pub(crate) fn scan(
+        &self,
+        revision: &str,
+        config: &Config,
+        sink: &mut dyn scan::Sink,
+    ) -> Result<Report> {
+        config.validate()?;
+        let commit = self.commit(self.commit_id(revision)?)?;
+        let mut walk = SnapshotWalk {
+            git: self,
+            config,
+            sink,
+            report: Report::default(),
+            visits: 0,
+            candidates: 0,
+            bytes: 0,
+        };
+        walk.tree(commit.tree_id(), "", 0)?;
+        Ok(walk.report)
+    }
     /// Only open metadata at the selected root. A nested folder remains a
     /// valid source project, even when its parent belongs to Git.
     pub fn open(root: &Path) -> Result<Option<Self>> {
@@ -570,6 +595,92 @@ impl LocalHistory {
         )?;
         let (_, added, deleted) = patch.line_stats()?;
         Ok(Ok((added, deleted)))
+    }
+}
+
+struct SnapshotWalk<'a> {
+    git: &'a LocalHistory,
+    config: &'a Config,
+    sink: &'a mut dyn scan::Sink,
+    report: Report,
+    visits: usize,
+    candidates: usize,
+    bytes: usize,
+}
+
+impl SnapshotWalk<'_> {
+    fn tree(&mut self, id: Oid, prefix: &str, depth: usize) -> Result<()> {
+        for entry in self.git.tree(id)?.iter() {
+            self.sink.progress(&self.report)?;
+            if self.report.truncated {
+                break;
+            }
+            self.visits += 1;
+            if self.visits > 200_000 {
+                self.report.discovered += 1;
+                self.report.skip("entry limit");
+                self.report.truncated = true;
+                break;
+            }
+            self.report.discovered += 1;
+            let Some(name) = entry
+                .name()
+                .ok()
+                .filter(|n| !n.contains('/') && safe_path(n))
+            else {
+                self.report.skip("invalid path");
+                continue;
+            };
+            if scan::excluded(self.config, name) {
+                self.report.skip("ignored");
+                continue;
+            }
+            let path = format!("{prefix}{name}");
+            let mode = entry.filemode();
+            let id = entry.id();
+            if mode == 0o040000 {
+                if depth == 47 {
+                    self.report.skip("depth limit");
+                    continue;
+                }
+                self.report.discovered -= 1;
+                self.tree(id, &format!("{path}/"), depth + 1)?;
+                continue;
+            }
+            if !regular(mode) {
+                self.report.skip(if mode == 0o160000 {
+                    "submodule"
+                } else {
+                    "non-regular entry"
+                });
+                continue;
+            }
+            let Some(adapter) = adapters::detect(Path::new(&path)) else {
+                self.report.skip("unsupported");
+                continue;
+            };
+            if self.candidates == self.config.files {
+                self.report.truncated = true;
+                self.report.skip("file count limit");
+                break;
+            }
+            self.candidates += 1;
+            let Some(bytes) = self
+                .git
+                .check_object(id, ObjectType::Blob, self.config.bytes)?
+            else {
+                self.report.skip("oversized");
+                continue;
+            };
+            if bytes > self.config.total - self.bytes {
+                self.report.skip("byte budget");
+                continue;
+            }
+            self.bytes += bytes;
+            let blob = self.git.objects.find_blob(id)?;
+            scan::ingest(self.sink, &mut self.report, adapter, path, blob.content())?;
+        }
+        Ok(())
     }
 }
 

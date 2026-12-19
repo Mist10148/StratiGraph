@@ -13,7 +13,7 @@ pub(crate) struct Baseline {
 impl Baseline {
     pub fn load(c: &Connection, config: &Config) -> Result<Self> {
         let mut base = Self::default();
-        let row=c.query_row("SELECT s.id,config,grammar,version FROM snapshots s LEFT JOIN structures ON s.id=structures.snapshot WHERE report IS NOT NULL",[],|r|Ok((r.get::<_,i64>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?,r.get::<_,Option<String>>(3)?))).optional()?;
+        let row=c.query_row("SELECT s.id,config,grammar,version FROM snapshots s LEFT JOIN structures ON s.id=structures.snapshot WHERE report IS NOT NULL AND revision IS NULL",[],|r|Ok((r.get::<_,i64>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?,r.get::<_,Option<String>>(3)?))).optional()?;
         let Some((id, cfg, grammar, resolver)) = row else {
             base.report.fallback = Some("No previous snapshot".into());
             return Ok(base);

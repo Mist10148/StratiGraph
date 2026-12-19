@@ -60,7 +60,12 @@ fn stable_pages() -> Result<()> {
     let data = tempfile::tempdir()?;
     let store = Store::open(dir.path(), data.path())?;
     let db = data.path().join(format!("{}.sqlite", store.repo.0));
-    rusqlite::Connection::open(db)?.execute_batch("DROP TABLE hits; PRAGMA user_version=0;")?;
+    rusqlite::Connection::open(db)?.execute_batch(
+        "DROP TABLE hits;
+        ALTER TABLE snapshots DROP COLUMN revision;
+        ALTER TABLE snapshots DROP COLUMN definitions;
+        PRAGMA user_version=0;",
+    )?;
     let store = Store::open(dir.path(), data.path())?;
     for i in 0..26 {
         fs::write(dir.path().join(format!("{i:02}.rs")), "fn parse() {}")?;
@@ -84,7 +89,13 @@ fn upgrade_and_graph_ownership() -> Result<()> {
     let s = open()?;
     s.index(|_| Ok(()), |tx| Ok(tx.commit()?))?;
     let db = rusqlite::Connection::open(data.path().join(format!("{}.sqlite", s.repo.0)))?;
-    db.execute_batch("PRAGMA foreign_keys=ON; DROP TABLE measurements; DROP TABLE sites; DROP TABLE suppressions; DROP TABLE structures; PRAGMA user_version=1;")?;
+    db.execute_batch(
+        "PRAGMA foreign_keys=ON; DROP TABLE measurements; DROP TABLE sites;
+        DROP TABLE suppressions; DROP TABLE structures;
+        ALTER TABLE snapshots DROP COLUMN revision;
+        ALTER TABLE snapshots DROP COLUMN definitions;
+        PRAGMA user_version=1;",
+    )?;
     let s = open()?;
     assert_eq!(s.search(SnapshotId(1), "a", 0, false)?.len(), 1);
     s.index(|_| Ok(()), |tx| Ok(tx.commit()?))?;
@@ -109,6 +120,35 @@ fn upgrade_and_graph_ownership() -> Result<()> {
     assert_eq!(
         db.query_row("SELECT count(*) FROM sites", [], |r| r.get::<_, i64>(0))?,
         0
+    );
+    Ok(())
+}
+
+#[test]
+fn schema_four_worktree_snapshot_survives_origin_migration() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let data = tempfile::tempdir()?;
+    fs::write(dir.path().join("lib.rs"), "fn retained() {}")?;
+    let open = || Store::open(dir.path(), data.path());
+    let store = open()?;
+    store.index(|_| Ok(()), |tx| Ok(tx.commit()?))?;
+    let db = rusqlite::Connection::open(data.path().join(format!("{}.sqlite", store.repo.0)))?;
+    db.execute_batch(
+        "ALTER TABLE snapshots DROP COLUMN revision;
+        ALTER TABLE snapshots DROP COLUMN definitions;
+        PRAGMA user_version=4;",
+    )?;
+    let store = open()?;
+    assert_eq!(store.snapshot()?.unwrap().id, SnapshotId(1));
+    let hit = store.search(SnapshotId(1), "retained", 0, false)?.remove(0);
+    assert_eq!(store.source(SnapshotId(1), hit.file)?, "fn retained() {}");
+    assert_eq!(
+        store
+            .refresh(|_| Ok(()), |tx| Ok(tx.commit()?))?
+            .refresh
+            .unwrap()
+            .reused,
+        1
     );
     Ok(())
 }

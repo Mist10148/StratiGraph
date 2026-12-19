@@ -8,6 +8,7 @@ use anyhow::{ensure, Context, Result};
 use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
 use std::collections::BTreeMap;
+pub(crate) const METRIC_VERSION: &str = "rust.metrics.v1";
 #[derive(Serialize)]
 pub struct Node {
     pub id: i64,
@@ -57,7 +58,11 @@ impl Store {
         let tx = c.transaction()?;
         self.read_analysis(&tx, snapshot)
     }
-    fn read_analysis(&self, tx: &rusqlite::Connection, snapshot: SnapshotId) -> Result<Analysis> {
+    pub(crate) fn read_analysis(
+        &self,
+        tx: &rusqlite::Connection,
+        snapshot: SnapshotId,
+    ) -> Result<Analysis> {
         let (coverage,grammar,resolver):(String,String,String)=tx.query_row("SELECT report,grammar,version FROM snapshots JOIN structures ON id=snapshot WHERE id=?",[snapshot.0],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).context("Snapshot expired or predates structural analysis. Rescan.")?;
         ensure!(resolver == RULE, "Unsupported resolver. Rescan.");
         let mut nodes = BTreeMap::new();
@@ -176,7 +181,7 @@ impl Store {
         Ok(Analysis{schema:2,repo:self.repo.clone(),snapshot,coverage:serde_json::from_str(&coverage)?,grammar,resolver,projection:"file.imports.v1 · distinct resolved consumer → provider",definitions:"rust.metrics.v1 · physical LF lines, code before comments, whitespace blank, complexity 1 + if/while/for/match arms per file",limitations:"Python, JavaScript and TypeScript are syntax-only. Rust static subset only. Direct sibling modules, simple free functions. No macro expansion, cfg evaluation, external resolution, trait dispatch or runtime guarantees. Up to eight candidates. Packages estimated by src directory.",nodes,sites,findings,unresolved,similarity_available})
     }
     pub(crate) fn reconcile(&self, tx: &rusqlite::Connection, id: i64) -> Result<()> {
-        let mut q=tx.prepare("SELECT finding,scope,reason FROM suppressions WHERE snapshot<>? AND finding LIKE 'stable-%'")?;
+        let mut q=tx.prepare("SELECT finding,scope,reason FROM suppressions JOIN snapshots ON snapshots.id=snapshot WHERE snapshot<>? AND revision IS NULL AND finding LIKE 'stable-%'")?;
         let mut prior = q
             .query_map([id], |r| {
                 Ok((
