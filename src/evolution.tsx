@@ -324,6 +324,7 @@ export function Impact({
             path: path.trim(),
             limits: { depth: Number(depth), results: Number(results) },
           });
+          result.reload();
         }}
       >
         <SnapshotSelect
@@ -576,6 +577,7 @@ export function Evolution({
             onSubmit={(e) => {
               e.preventDefault();
               compare({ base: Number(base), head: Number(head), limit: 30 });
+              comparison.reload();
             }}
           >
             <SnapshotSelect
@@ -624,9 +626,8 @@ export function Evolution({
                 focus: focus.trim() || null,
                 results: 30,
               };
-              if (JSON.stringify(query) === JSON.stringify(historyQuery))
-                history.reload();
-              else setHistoryQuery(query);
+              setHistoryQuery(query);
+              history.reload();
             }}
           >
             <label className="grow">
