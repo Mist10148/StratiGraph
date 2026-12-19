@@ -136,22 +136,7 @@ impl Walk<'_> {
                 r.skip("invalid path");
                 continue;
             };
-            if [
-                ".git",
-                ".svn",
-                ".hg",
-                "target",
-                "node_modules",
-                "dist",
-                "build",
-            ]
-            .iter()
-            .any(|s| s.eq_ignore_ascii_case(name))
-                || self
-                    .config
-                    .exclude
-                    .iter()
-                    .any(|s| s.eq_ignore_ascii_case(name))
+            if excluded(self.config, name)
                 || self
                     .rules
                     .iter()
@@ -208,61 +193,87 @@ impl Walk<'_> {
                 continue;
             };
             self.used += bytes.len();
-            if bytes.contains(&0) {
-                r.skip("binary");
-                continue;
-            }
-            let Ok(text) = std::str::from_utf8(&bytes) else {
-                r.skip("invalid UTF-8");
-                continue;
-            };
-            let hash = blake3::hash(&bytes).to_hex().to_string();
-            self.sink.progress(r)?;
-            let parsed = match self.sink.cached(&path, &hash)? {
-                Some(doc) => Ok(doc),
-                None => (adapter.extract)(text).map(|(symbols, errors, facts)| Document {
-                    path: path.clone(),
-                    hash,
-                    symbols,
-                    errors,
-                    facts,
-                }),
-            };
-            match parsed {
-                Ok(doc) => {
-                    let coverage = r.languages.entry(adapter.language.into()).or_default();
-                    coverage.files += 1;
-                    coverage.symbols += doc.symbols.len();
-                    coverage.syntax_errors += usize::from(doc.errors);
-                    coverage.unsupported_sites += doc
-                        .facts
-                        .sites
-                        .iter()
-                        .filter(|s| s.reason.is_some())
-                        .count();
-                    if doc.errors {
-                        r.diagnostic(format!("{path} · {}", adapter.diagnostic))
-                    }
-                    r.symbols += doc.symbols.len();
-                    ensure!(r.symbols <= 500000, "Symbol limit exceeded");
-                    self.sink.progress(r)?;
-                    self.sink.write(doc)?;
-                    r.indexed += 1;
-                }
-                Err(e) => {
-                    r.languages
-                        .entry(adapter.language.into())
-                        .or_default()
-                        .failed += 1;
-                    r.failed += 1;
-                    r.diagnostic(format!("{path} · {e}"))
-                }
-            }
+            ingest(self.sink, r, adapter, path, &bytes)?;
         }
         self.rules.pop();
         Ok(())
     }
 }
+pub(crate) fn excluded(config: &Config, name: &str) -> bool {
+    [
+        ".git",
+        ".svn",
+        ".hg",
+        "target",
+        "node_modules",
+        "dist",
+        "build",
+    ]
+    .iter()
+    .any(|s| s.eq_ignore_ascii_case(name))
+        || config.exclude.iter().any(|s| s.eq_ignore_ascii_case(name))
+}
+
+pub(crate) fn ingest(
+    sink: &mut dyn Sink,
+    r: &mut Report,
+    adapter: &crate::adapters::Adapter,
+    path: String,
+    bytes: &[u8],
+) -> Result<()> {
+    if bytes.contains(&0) {
+        r.skip("binary");
+        return Ok(());
+    }
+    let Ok(text) = std::str::from_utf8(bytes) else {
+        r.skip("invalid UTF-8");
+        return Ok(());
+    };
+    let hash = blake3::hash(bytes).to_hex().to_string();
+    sink.progress(r)?;
+    let parsed = match sink.cached(&path, &hash)? {
+        Some(doc) => Ok(doc),
+        None => (adapter.extract)(text).map(|(symbols, errors, facts)| Document {
+            path: path.clone(),
+            hash,
+            symbols,
+            errors,
+            facts,
+        }),
+    };
+    match parsed {
+        Ok(doc) => {
+            let coverage = r.languages.entry(adapter.language.into()).or_default();
+            coverage.files += 1;
+            coverage.symbols += doc.symbols.len();
+            coverage.syntax_errors += usize::from(doc.errors);
+            coverage.unsupported_sites += doc
+                .facts
+                .sites
+                .iter()
+                .filter(|s| s.reason.is_some())
+                .count();
+            if doc.errors {
+                r.diagnostic(format!("{path} · {}", adapter.diagnostic))
+            }
+            r.symbols += doc.symbols.len();
+            ensure!(r.symbols <= 500000, "Symbol limit exceeded");
+            sink.progress(r)?;
+            sink.write(doc)?;
+            r.indexed += 1;
+        }
+        Err(e) => {
+            r.languages
+                .entry(adapter.language.into())
+                .or_default()
+                .failed += 1;
+            r.failed += 1;
+            r.diagnostic(format!("{path} · {e}"))
+        }
+    }
+    Ok(())
+}
+
 pub fn scan(base: &Path, config: &Config, sink: &mut dyn Sink) -> Result<Report> {
     config.validate()?;
     let mut walk = Walk {
