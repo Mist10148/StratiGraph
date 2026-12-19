@@ -5,6 +5,7 @@ pub use domain::*;
 mod parser;
 pub mod resolver;
 pub use parser::parse;
+mod refresh;
 pub mod scan;
 mod store;
 pub use store::Store;

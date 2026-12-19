@@ -115,7 +115,7 @@ fn visit(
 }
 
 use crate::Kind;
-#[derive(Default, Debug)]
+#[derive(Default, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Facts {
     pub metrics: crate::Metrics,
     comments: Vec<std::ops::Range<usize>>,
@@ -127,7 +127,7 @@ pub struct Facts {
     pub blocked: std::collections::HashSet<String>,
     pub shadows: std::collections::HashSet<String>,
 }
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct RawSite {
     pub scope: String,
     pub owner: String,
@@ -135,7 +135,7 @@ pub struct RawSite {
     pub alias: String,
     pub kind: Kind,
     pub span: Span,
-    pub reason: Option<&'static str>,
+    pub reason: Option<String>,
 }
 fn attributed(n: Node) -> bool {
     let mut prev = n.prev_named_sibling();
@@ -304,7 +304,7 @@ fn collect(n: Node, text: &str, scope: &str, owner: &str, f: &mut Facts) -> Resu
                     kind,
                     alias: alias.chars().take(512).collect(),
                     path: label,
-                    reason,
+                    reason: reason.map(String::from),
                     span: Span {
                         start,
                         end: site.end_byte(),

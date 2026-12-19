@@ -65,6 +65,7 @@ pub(crate) fn read(base: &Path, path: &Path, limit: usize) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Document {
     pub path: String,
     pub hash: String,
@@ -73,6 +74,10 @@ pub struct Document {
     pub errors: bool,
 }
 pub trait Sink {
+    fn cached(&mut self, _path: &str, _hash: &str) -> Result<Option<Document>> {
+        Ok(None)
+    }
+
     fn progress(&mut self, report: &Report) -> Result<()>;
     fn write(&mut self, doc: Document) -> Result<()>;
 }
@@ -216,21 +221,25 @@ impl Walk<'_> {
             };
             let hash = blake3::hash(&bytes).to_hex().to_string();
             self.sink.progress(r)?;
-            match extract(text) {
-                Ok((symbols, errors, facts)) => {
-                    if errors {
+            let parsed = match self.sink.cached(&path, &hash)? {
+                Some(doc) => Ok(doc),
+                None => extract(text).map(|(symbols, errors, facts)| Document {
+                    path: path.clone(),
+                    hash,
+                    symbols,
+                    errors,
+                    facts,
+                }),
+            };
+            match parsed {
+                Ok(doc) => {
+                    if doc.errors {
                         r.diagnostic(format!("{path} · syntax errors, partial results"))
                     }
-                    r.symbols += symbols.len();
+                    r.symbols += doc.symbols.len();
                     ensure!(r.symbols <= 500000, "Symbol limit exceeded");
                     self.sink.progress(r)?;
-                    self.sink.write(Document {
-                        path,
-                        hash,
-                        symbols,
-                        facts,
-                        errors,
-                    })?;
+                    self.sink.write(doc)?;
                     r.indexed += 1;
                 }
                 Err(e) => {

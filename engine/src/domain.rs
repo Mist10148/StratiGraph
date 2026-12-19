@@ -63,6 +63,8 @@ pub struct Report {
     pub diagnostics: Vec<String>,
     pub elapsed_ms: u64,
     pub truncated: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refresh: Option<Refresh>,
 }
 impl Report {
     pub fn skip(&mut self, reason: &str) {
@@ -132,4 +134,14 @@ pub struct Metrics {
     pub comment: Option<usize>,
     pub blank: usize,
     pub complexity: Option<usize>,
+}
+
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+pub struct Refresh {
+    pub reused: usize,
+    pub added: usize,
+    pub modified: usize,
+    pub removed: usize,
+    pub rename_candidates: usize,
+    pub fallback: Option<String>,
 }

@@ -140,7 +140,7 @@ pub fn resolve(docs: &[(i64, Document)], mut emit: impl FnMut(Site) -> Result<()
             ensure!(id <= 250000, "Snapshot reference limit reached");
             let module = join(&prefix, &s.scope);
             let import = s.kind == Kind::Imports;
-            let mut reason = s.reason;
+            let mut reason = s.reason.as_deref();
             if s.scope
                 .match_indices("::")
                 .map(|(i, _)| &s.scope[..i])

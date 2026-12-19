@@ -44,7 +44,7 @@ impl Store {
         let store = Self { root, repo, db };
         let mut c = store.connect()?;
         let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        ensure!(v <= 2, "Index needs a newer version of StratiGraph");
+        ensure!(v <= 3, "Index needs a newer version of StratiGraph");
         if v == 0 {
             c.pragma_update(None, "journal_mode", "WAL")?;
             let tx = c.transaction()?;
@@ -54,6 +54,11 @@ impl Store {
         if v < 2 {
             let tx = c.transaction()?;
             tx.execute_batch(include_str!("structure.sql"))?;
+            tx.commit()?;
+        }
+        if v < 3 {
+            let tx = c.transaction()?;
+            tx.execute_batch("CREATE TABLE IF NOT EXISTS parse_cache(file INTEGER PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,format INTEGER NOT NULL,payload TEXT NOT NULL); PRAGMA user_version=3;")?;
             tx.commit()?;
         }
         Ok(store)
@@ -105,6 +110,21 @@ impl Store {
     /// The caller arbitrates cancellation at the final commit boundary.
     pub fn index(
         &self,
+        progress: impl FnMut(&Report) -> Result<()>,
+        publish: impl FnOnce(rusqlite::Transaction<'_>) -> Result<()>,
+    ) -> Result<Report> {
+        self.build(false, progress, publish)
+    }
+    pub fn refresh(
+        &self,
+        progress: impl FnMut(&Report) -> Result<()>,
+        publish: impl FnOnce(rusqlite::Transaction<'_>) -> Result<()>,
+    ) -> Result<Report> {
+        self.build(true, progress, publish)
+    }
+    fn build(
+        &self,
+        reuse: bool,
         mut progress: impl FnMut(&Report) -> Result<()>,
         publish: impl FnOnce(rusqlite::Transaction<'_>) -> Result<()>,
     ) -> Result<Report> {
@@ -117,6 +137,9 @@ impl Store {
             params![serde_json::to_string(&config)?, GRAMMAR],
         )?;
         let id = tx.last_insert_rowid();
+        let mut baseline = reuse
+            .then(|| crate::refresh::Baseline::load(&tx, &config))
+            .transpose()?;
         let mut documents = vec![];
         let mut report = scan::scan(
             &self.root,
@@ -124,12 +147,14 @@ impl Store {
             &mut Writer {
                 c: &tx,
                 documents: &mut documents,
+                baseline: baseline.as_mut(),
                 sites: 0,
                 id,
                 check: &mut progress,
                 last: Report::default(),
             },
         )?;
+        report.refresh = baseline.map(|b| b.finish());
         progress(&report)?;
         {
             let mut insert = tx.prepare(
@@ -237,6 +262,7 @@ impl Store {
     }
 }
 struct Writer<'a> {
+    baseline: Option<&'a mut crate::refresh::Baseline>,
     documents: &'a mut Vec<(i64, scan::Document)>,
     sites: usize,
     c: &'a Connection,
@@ -249,7 +275,16 @@ impl scan::Sink for Writer<'_> {
         self.last.clone_from(r);
         (self.check)(r)
     }
+    fn cached(&mut self, path: &str, hash: &str) -> Result<Option<scan::Document>> {
+        match self.baseline.as_mut() {
+            Some(b) => b.cached(self.c, path, hash),
+            None => Ok(None),
+        }
+    }
     fn write(&mut self, d: scan::Document) -> Result<()> {
+        if let Some(b) = self.baseline.as_mut() {
+            b.observe(&d)
+        }
         self.c.execute(
             "INSERT INTO files(snapshot,path,hash) VALUES(?,?,?)",
             params![self.id, d.path, d.hash],
@@ -280,6 +315,13 @@ impl scan::Sink for Writer<'_> {
                 d.errors
             ],
         )?;
+        self.c
+            .prepare_cached("INSERT INTO parse_cache VALUES(?,?,?)")?
+            .execute(params![
+                file,
+                crate::refresh::FORMAT,
+                serde_json::to_string(&d)?
+            ])?;
         self.documents.push((file, d));
         Ok(())
     }

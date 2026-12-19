@@ -137,10 +137,10 @@
 
 ### M3.01 Invalidation and recovery
 
-- [ ] Compare path, hash, configuration, grammar and resolver versions. Track added, modified, deleted and renamed files. Treat watcher notifications as hints and reconcile missed events.
-- [ ] Rebuild changed scopes and affected dependents. Remove obsolete references, findings, graph caches and search entries. Fall back to a full scan when affected scope is uncertain.
-- [ ] Stage refreshes under the same publication rules as M1. Cancel a refresh and verify readers still see one consistent snapshot.
-- [ ] Compare normalized paths, symbols, spans, candidates, edges, diagnostics and metrics against a fresh build after each mutation. Exclude only documented run-specific fields such as timestamps and job IDs.
+- [x] Compare path, hash, configuration, grammar and resolver versions. Track added, modified, deleted and renamed files. Treat watcher notifications as hints and reconcile missed events.
+- [x] Rebuild changed scopes and affected dependents. Remove obsolete references, findings, graph caches and search entries. Fall back to a full scan when affected scope is uncertain.
+- [x] Stage refreshes under the same publication rules as M1. Cancel a refresh and verify readers still see one consistent snapshot.
+- [x] Compare normalized paths, symbols, spans, candidates, edges, diagnostics and metrics against a fresh build after each mutation. Exclude only documented run-specific fields such as timestamps and job IDs.
 
 ### M3.02 Adapter contracts and fixtures
 
