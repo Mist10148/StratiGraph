@@ -29,6 +29,8 @@ Later milestones add a CLI, graph queries, more languages and Git history. Resea
 | What stays local and when approval is required | [Privacy](docs/PRIVACY.md) |
 | How to test accuracy, performance and predictions | [Evaluation](docs/EVALUATION.md) |
 | How to propose changes and report checks | [Contributing](CONTRIBUTING.md) |
+| How coding agents should work in this repository | [Agent instructions](AGENTS.md) |
+| How to implement and verify specific workflows | [Engineering skills](skills.md) |
 
 ## License
 
