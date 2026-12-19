@@ -1,5 +1,6 @@
 pub mod adapters;
 pub mod analysis;
+pub mod dataset;
 mod domain;
 mod similarity;
 mod syntax;
