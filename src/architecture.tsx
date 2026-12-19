@@ -1,3 +1,4 @@
+import { positions } from "./layout";
 import { useRef, useState } from "react";
 import { Minus, Plus, Focus, ArrowRight } from "lucide-react";
 import {
@@ -53,7 +54,9 @@ export function Architecture({ anchor, ...ctx }: Context & { anchor?: Hit }) {
   } = useView<MapData>(ctx, { ...filter, kind: filter.kind || null });
   const current = r?.nodes.find((n) => n.id === (selected ?? r.center));
   const byId = (id: number) => r!.nodes.find((n) => n.id === id)!;
-  const site = r?.edges.find((s) => s.id === edge) ?? r?.edges[0];
+  const site =
+    r?.edges.find((s) => s.id === edge) ??
+    r?.edges.find((s) => s.source === current?.id || s.target === current?.id);
   const show = (id: number) => {
     pick(id);
     inspect(r?.edges.find((s) => s.source === id || s.target === id)?.id);
@@ -272,19 +275,8 @@ function Canvas({
         ? 1
         : a.package.localeCompare(b.package),
   );
-  const points = new Map(
-    nodes.map((n, i) => {
-      const ring = Math.ceil(i / 6),
-        angle = ((i - 1) * 2 * Math.PI) / Math.min(6, nodes.length - 1 || 1);
-      return [
-        n.id,
-        {
-          x: 320 + ring * 230 * Math.cos(angle),
-          y: 210 + ring * 143 * Math.sin(angle),
-        },
-      ];
-    }),
-  );
+  const coords = positions(nodes.length);
+  const points = new Map(nodes.map((n, i) => [n.id, coords[i]]));
   const links = new Map<string, Site[]>();
   for (const s of data.edges) {
     const k = s.source + "-" + s.target;

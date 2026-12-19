@@ -97,7 +97,19 @@ impl Analysis {
                 ensure!(self.nodes.contains_key(&id), "File expired");
                 Some(id)
             }
-            None => self.nodes.keys().find(|id| matches(id)).copied(),
+            None => self
+                .sites
+                .iter()
+                .filter(|s| s.target.is_some() && f.kind.is_none_or(|k| s.kind == k))
+                .map(|s| {
+                    if f.direction == "in" {
+                        s.target.unwrap()
+                    } else {
+                        s.source
+                    }
+                })
+                .find(matches)
+                .or_else(|| self.nodes.keys().find(|id| matches(id)).copied()),
         };
         let mut queue = VecDeque::new();
         let mut ids = BTreeSet::new();
