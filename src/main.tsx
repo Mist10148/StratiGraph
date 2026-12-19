@@ -1,7 +1,14 @@
 import { Findings, Summary } from "./structure";
 import { Architecture } from "./architecture";
 import { Evolution, Impact } from "./evolution";
-import { Network, ListChecks, GitCompare, GitPullRequest } from "lucide-react";
+import { ModelLab } from "./model-lab";
+import {
+  Boxes,
+  Network,
+  ListChecks,
+  GitCompare,
+  GitPullRequest,
+} from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
@@ -112,6 +119,7 @@ const pages = [
   "Analysis",
   "Impact",
   "Evolution",
+  "ML Lab",
   "Settings",
 ];
 const icons = [
@@ -121,6 +129,7 @@ const icons = [
   ListChecks,
   GitPullRequest,
   GitCompare,
+  Boxes,
   Settings2,
 ];
 export function api<T>(
@@ -225,7 +234,7 @@ function App() {
           const Icon = icons[i];
           return (
             <button
-              disabled={!p?.repo && i !== 0}
+              disabled={!p?.repo && i !== 0 && name !== "ML Lab"}
               key={name}
               aria-current={page === i ? "page" : undefined}
               onClick={() => go(i)}
@@ -280,7 +289,9 @@ function App() {
             </button>
           </div>
         )}
-        {!p?.repo ? (
+        {pages[page] === "ML Lab" ? (
+          <ModelLab repo={p?.repo} snapshot={snap?.id} />
+        ) : !p?.repo ? (
           <section className="center">
             <div className="emblem">
               <Layers />
@@ -366,7 +377,7 @@ function App() {
                 index={(revision) => void act("index_revision", { revision })}
               />
             )}
-            {page === 6 && (
+            {pages[page] === "Settings" && (
               <Settings p={p} disabled={running || pending} act={act} />
             )}
           </React.Fragment>
