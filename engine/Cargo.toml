@@ -17,6 +17,7 @@ same-file = "1"
 tree-sitter-python = "0.25.0"
 tree-sitter-javascript = "0.25.0"
 tree-sitter-typescript = "0.23.2"
+git2 = { version = "=0.21.0", default-features = false, features = ["vendored-libgit2"] }
 
 [dev-dependencies]
 tempfile = "3"
