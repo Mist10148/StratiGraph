@@ -39,7 +39,7 @@
 - [x] Initialize a stable Rust workspace with a runtime independent of the desktop shell. Keep domain types free of Tauri, SQLite and parser types. Start with modules where separate crates add no value.
 - [x] Connect a Tauri 2 shell to React and TypeScript. Prove a typed command round trip using actual runtime configuration. Restrict webview permissions to required commands.
 - [ ] Pin compatible dependencies and commit lockfiles. Document tested Windows prerequisites, package manager, clean installation, development launch and production build commands in the README.
-- [ ] Set up formatting, Rust checks, frontend type checking, tests and a production build in CI. Confirm a clean checkout opens the empty project state without keys or a running backend service.
+- [x] Set up formatting, Rust checks, frontend type checking, tests and a production build in CI. Confirm a clean checkout opens the empty project state without keys or a running backend service.
 
 ### M1.02 Contracts and independent fixtures
 
@@ -50,7 +50,7 @@
 
 ### M1.03 Folder selection and access control
 
-- [ ] Let the user choose a folder or cancel without losing the active project. Validate existence, directory type and access. Show actionable failures for missing, inaccessible and invalid selections.
+- [x] Let the user choose a folder or cancel without losing the active project. Validate existence, directory type and access. Show actionable failures for missing, inaccessible and invalid selections.
 - [x] Canonicalize the root in Rust, assign a repository ID and bind subsequent requests to that repository. Reject foreign snapshot IDs, absolute child paths and traversal outside the root.
 - [x] Recheck containment when files are opened. Test symlinks, Windows junctions, replaced paths and files removed during a scan. Report unavailable platform tests explicitly.
 
@@ -91,7 +91,7 @@
 - [x] Build Overview with root, snapshot age, status, counts and diagnostics. Keep the last complete snapshot labeled and browsable during rescans.
 - [x] Build Explorer with a bounded tree, path and symbol search, line numbers, selection and inspector. Preserve focus and scroll position when switching panes.
 - [x] Build Settings for exclusions, limits, capability inspection and confirmed cache removal. Persist validated settings and explain when a new scan is needed.
-- [ ] Exercise first launch, picker cancellation, scan failure, retry, empty results, keyboard-only navigation, resizing, both themes and restart. Verify the UI remains responsive under a full worker queue.
+- [x] Exercise first launch, picker cancellation, scan failure, retry, empty results, keyboard-only navigation, resizing, both themes and restart. Verify the UI remains responsive under a full worker queue.
 
 ### M1 exit
 
