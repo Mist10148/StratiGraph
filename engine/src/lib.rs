@@ -1,3 +1,4 @@
+pub mod adapters;
 pub mod analysis;
 mod domain;
 pub mod view;

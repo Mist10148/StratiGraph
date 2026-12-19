@@ -1,7 +1,4 @@
-use crate::{
-    parser::{extract, Facts},
-    Config, Report, Symbol,
-};
+use crate::{parser::Facts, Config, Report, Symbol};
 use anyhow::{ensure, Context, Result};
 use ignore::gitignore::{Gitignore, GitignoreBuilder};
 use std::{
@@ -180,10 +177,10 @@ impl Walk<'_> {
                 self.visit(&p)?;
                 continue;
             }
-            if !m.is_file() || p.extension().is_none_or(|s| s != "rs") {
+            let Some(adapter) = crate::adapters::detect(&p).filter(|_| m.is_file()) else {
                 r.skip("unsupported");
                 continue;
-            }
+            };
             if self.candidates == self.config.files {
                 r.truncated = true;
                 r.skip("file count limit");
@@ -223,7 +220,7 @@ impl Walk<'_> {
             self.sink.progress(r)?;
             let parsed = match self.sink.cached(&path, &hash)? {
                 Some(doc) => Ok(doc),
-                None => extract(text).map(|(symbols, errors, facts)| Document {
+                None => (adapter.extract)(text).map(|(symbols, errors, facts)| Document {
                     path: path.clone(),
                     hash,
                     symbols,
@@ -234,7 +231,7 @@ impl Walk<'_> {
             match parsed {
                 Ok(doc) => {
                     if doc.errors {
-                        r.diagnostic(format!("{path} · syntax errors, partial results"))
+                        r.diagnostic(format!("{path} · {}", adapter.diagnostic))
                     }
                     r.symbols += doc.symbols.len();
                     ensure!(r.symbols <= 500000, "Symbol limit exceeded");

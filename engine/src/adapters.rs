@@ -1,0 +1,67 @@
+use crate::{
+    parser::{self, Facts},
+    Symbol, GRAMMAR,
+};
+use anyhow::Result;
+use std::path::Path;
+pub type Extraction = Result<(Vec<Symbol>, bool, Facts)>;
+pub struct Adapter {
+    pub language: &'static str,
+    pub extensions: &'static [&'static str],
+    pub grammar: &'static str,
+    /// L0 discovery, L1 declarations, L2 syntax, L3 resolution, L4 specialized.
+    pub levels: [&'static [&'static str]; 5],
+    pub diagnostic: &'static str,
+    pub(crate) extract: fn(&str) -> Extraction,
+}
+pub static REGISTRY: &[Adapter] = &[Adapter {
+    language: "Rust",
+    extensions: &["rs"],
+    grammar: GRAMMAR,
+    levels: [
+        &["UTF-8 source"],
+        &[
+            "function", "method", "test", "struct", "enum", "module", "trait",
+        ],
+        &["imports", "call sites", "line counts", "decision counts"],
+        &["lexical functions", "direct module imports"],
+        &[],
+    ],
+    diagnostic: "syntax errors, partial results",
+    extract: parser::extract,
+}];
+pub fn detect(path: &Path) -> Option<&'static Adapter> {
+    let ext = path.extension()?.to_str()?;
+    REGISTRY.iter().find(|a| a.extensions.contains(&ext))
+}
+#[test]
+fn registry_contract() {
+    let mut seen = std::collections::HashSet::new();
+    for a in REGISTRY {
+        for ext in a.extensions {
+            assert!(seen.insert(*ext));
+            assert_eq!(
+                detect(Path::new(&format!("sample.{ext}")))
+                    .unwrap()
+                    .language,
+                a.language
+            );
+        }
+        assert!(!a.grammar.is_empty() && !a.diagnostic.is_empty());
+        let (sample, invalid) = match a.language {
+            "Rust" => ("// π\r\nfn sample() {}", "fn {"),
+            _ => panic!("Adapter requires a labeled contract case"),
+        };
+        let (symbols, bad, _) = (a.extract)(sample).unwrap();
+        assert!(!bad);
+        assert_eq!(symbols.len(), 1);
+        let s = &symbols[0];
+        assert_eq!(s.name, "sample");
+        assert_eq!(s.span.line, 2);
+        assert_eq!(s.span.start, 7);
+        assert_eq!(s.span.end, sample.len());
+        assert!(a.levels[1].contains(&s.kind.as_str()));
+        assert!((a.extract)(invalid).unwrap().1);
+    }
+    assert!(detect(Path::new("README.md")).is_none());
+}

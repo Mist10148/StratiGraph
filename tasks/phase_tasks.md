@@ -144,7 +144,7 @@
 
 ### M3.02 Adapter contracts and fixtures
 
-- [ ] Define a registry for language detection, grammar version, supported constructs, diagnostics and L0–L4 capabilities. Run common adapter tests against Rust before adding languages.
+- [x] Define a registry for language detection, grammar version, supported constructs, diagnostics and L0–L4 capabilities. Run common adapter tests against Rust before adding languages.
 - [ ] Add Python fixtures for nested functions, classes, import aliases, syntax errors and dynamic attributes. Document supported declaration and resolution rules.
 - [ ] Add JavaScript and TypeScript fixtures for exports, renamed imports, classes, type-only references and unsupported dynamic imports. Report coverage separately for each language.
 - [ ] Test a mixed repository. Prevent accidental cross-language matches by bare name. Show per-language coverage and skipped constructs in the desktop and CLI.
