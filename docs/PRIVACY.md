@@ -22,9 +22,12 @@ These are design requirements for the planned application. Treat the selected re
 | Source text | Read on demand within the selected root | Exclude paths and verify the indexed hash |
 | Datasets, embeddings and models | Separate private artifacts with provenance | Inspect, disable or delete separately |
 | Structural data | Reference names, candidates, hashes, metrics and local suppression reasons, parse metadata, normalized token kind IDs and similarity pairs in SQLite | Rescan or remove the index. Avoid sensitive text in reasons. |
+| Historical snapshot data | Up to eight commit-indexed snapshots containing commit IDs, paths, hashes and derived records in the same local SQLite index | Remove index or let older historical snapshots expire. Text is read from local Git objects on demand. |
 | Exported reports | User-selected destination | Preview included fields and redact sensitive content |
 
 Explain which artifacts will remain before deleting an index. Never delete source files. User-created exports may outlive the index.
+
+History reads local objects without loading Git config, checking out revisions, invoking hooks or opening a transport. The repository's historical paths may include files absent from the worktree. CLI JSON can include relative paths, commit IDs, symbol names, source ranges and fingerprints. Reports omit source bodies, commit authors, commit messages and absolute repository paths.
 
 ## Desktop boundary
 

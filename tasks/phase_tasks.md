@@ -180,13 +180,13 @@ Deferred. No external index format is supported in this preview. Revisit when a 
 ### M4.02 Impact paths
 
 - [x] Traverse resolved dependencies in reverse from a selected provider. Deduplicate consumers, retain shortest explanation paths and bound depth and result count. Avoid returning the starting node through a cycle.
-- [ ] Show direct and transitive consumers, unresolved coverage and truncation. Keep historical co-change in its own ranking. Test a diamond graph, an isolated file and a cycle.
+- [x] Show direct and transitive consumers, unresolved coverage and truncation. Keep historical co-change in its own ranking. Test a diamond graph, an isolated file and a cycle.
 
 ### M4.03 Snapshot comparisons
 
 - [x] Index selected revisions with recorded adapter and rule versions. Match entities across revisions with a documented method and confidence. Surface uncertain renames separately.
 - [x] Compare nodes, edges, cycles, coverage and metric deltas. Flag incompatible definitions and missing coverage before displaying comparisons. Distinguish unavailable values from zero.
-- [ ] Build Evolution and Impact views with revision selection and links to historical evidence. Read the selected revision's bytes for its spans. Never silently substitute working-tree source.
+- [x] Build Evolution and Impact views with revision selection and links to historical evidence. Read the selected revision's bytes for its spans. Never silently substitute working-tree source.
 
 ### M4.04 Reporting
 
@@ -195,8 +195,10 @@ Deferred. No external index format is supported in this preview. Revisit when a 
 
 ### M4 exit
 
-- [ ] Reproduce hand-calculated churn, pair support, reverse paths and graph deltas on the Git fixture. Compare GUI and CLI output, including an incompatible snapshot pair.
-- [ ] Demonstrate a dirty working tree remains unchanged and that the local explorer still works without history.
+- [x] Reproduce hand-calculated churn, pair support, reverse paths and graph deltas on the Git fixture. Compare GUI and CLI output, including an incompatible snapshot pair.
+- [x] Demonstrate a dirty working tree remains unchanged and that the local explorer still works without history.
+
+See the [Windows acceptance record](../docs/M4_RESULTS.md) for M4.01–M4.04 / FR-16–FR-19, fixture oracles, CLI and desktop parity, cancellation and recovery, and measured timings.
 
 ## M5 Local models
 

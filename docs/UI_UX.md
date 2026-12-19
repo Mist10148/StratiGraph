@@ -44,6 +44,12 @@ Refresh rechecks the entire tree. Rescan also reparses every file. Overview show
 
 ## Interaction and appearance
 
+### Impact and Evolution
+
+In Impact, select the working snapshot or an indexed revision, enter a provider path and set the depth and result limits. Explorer can fill the provider path from a file selection. Expand direct or transitive consumers to open each source site. Historical co-change has separate commit evidence and a visible denominator. Display snapshot, unresolved coverage and truncation alongside the query result.
+
+Evolution shows a first-parent timeline with exclusions, commit changes and churn. Choose a history anchor by commit ID or HEAD. Expand a commit and transfer its ID into the revision index field. Select two indexed snapshots to see coverage and architecture drift. Open base and head links with the corresponding revision's bytes. Index jobs use the shared footer, including cancellation. On narrow windows the comparison and history panels stack. Tab and Enter operate inputs and disclosures, and Escape closes a source dialog.
+
 - Support Tab navigation, visible focus, arrow keys in trees, Enter to open and Escape to dismiss. Return focus to the invoking control. Announce job transitions without reading every progress event.
 - Use a compact navigation rail, resizable panes and a persistent status strip. Paginate large results. Display diagnostics and source as plain text.
 - Use the Forge dark palette as a starting point. Base `#09090B`, panels `#111113`, inputs `#18181B`, primary text `#FAFAFA`, secondary text `#A1A1AA` and violet accent `#8B5CF6`. Verify contrast in light and dark themes, including focus, selection and disabled states.

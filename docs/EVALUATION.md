@@ -19,6 +19,7 @@ The [M1 acceptance record](M1_RESULTS.md) includes local scan and search measure
 - End-to-end: open → scan → database → query → inspect actual source → reopen persisted index. Cancel/retry and error preserve prior state. Modified source marks old preview stale. Invalid/locked DB errors actionable.
 - Incremental: add/edit/delete/rename/config changes and missed event recovery equal normalized outputs of clean rescan. Semantic-import mismatch rejection.
 - Git fixture: known commit tree and co-change/churn outcomes, rename/merge handling, snapshot delta.
+- M4 parity: compare the same snapshot IDs across the Windows workbench and CLI. Record observed graph deltas, an incompatible pair, and a historical span whose working-tree text differs. Record wall time separately from per-snapshot indexing time. See [M4 results](M4_RESULTS.md).
 - ML: synthetic dataset, temporal leakage checks, split disjointness, preprocessing isolation, seeded repeatability within tolerance, artifact schema/error cases, baseline comparison and no-data UI. Encoder model absent/mismatch/hash invalidation, stable dimensions and search fallback.
 - Providers (M6): evidence citation/claim validation, no network by default, approved/redacted payload only, credentials excluded from logs, local timeout/remote denial/error/cancel returns deterministic evidence, no graph mutations.
 - Safety: symlink escape, traversal, oversized or binary file, malformed FTS/model/index, no scanned repository code execution/network calls.

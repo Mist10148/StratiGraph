@@ -96,6 +96,10 @@ SCC means strongly connected component. BFS means breadth-first search. Record t
 
 ## Coverage reporting
 
+M4 history follows first parents over a pinned commit window. It records merge, bulk and shallow exclusions and uses exact unique blob matches for rename candidates. Historical co-change reports support and Jaccard over commits touching either path. Static Impact follows only resolved dependency sites and returns a single shortest path per consumer. Import cycles and fan counts continue to use the resolved import projection.
+
+Evolution matches file identity by exact relative path and declarations by path, kind, qualified name and occurrence order. Distinct relationships match by source path, target path and relationship type. Import cycles match by their sorted member paths and include witness edges. A unique exact-content match among removed and added paths is a possible move. Coverage flags qualify observed deltas and incompatible versions or scan policies suppress comparison output. [M4 history policies and verification](M4_RESULTS.md).
+
 Report discovered, indexed, skipped and failed files separately. Count unsupported constructs and unresolved sites. A measured zero requires a supported calculation over a known scope. If the calculation cannot run, show the reason.
 
 For a finding, retain the rule, severity, evidence links and affected scope. A suppression records its reason and scope without deleting the underlying evidence. See [evaluation](EVALUATION.md) for fixture checks.

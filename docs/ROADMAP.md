@@ -2,7 +2,7 @@
 
 [StratiGraph](../README.md) / [Product requirements](../PRD.md)
 
-The [M1 Windows preview](M1_RESULTS.md) covers the local explorer. [M2](M2_RESULTS.md) adds Rust structural analysis and a CLI. [M3](M3_RESULTS.md) adds refresh, partial language adapters and Rust similarity. Semantic import is deferred. M4 through M7 remain planned. The [PRD](../PRD.md) defines priorities. Some work spans multiple milestones.
+The [M1 Windows preview](M1_RESULTS.md) covers the local explorer. [M2](M2_RESULTS.md) adds Rust structural analysis and a CLI. [M3](M3_RESULTS.md) adds refresh, partial language adapters and Rust similarity. Semantic import is deferred. [M4](M4_RESULTS.md) adds local Git history, impact paths and revision comparisons. M5 starts with dataset eligibility and feature cutoffs. The [PRD](../PRD.md) defines priorities.
 
 Use the [phase checklist](../tasks/phase_tasks.md) for implementation order, dependencies and acceptance tests. The [requirement index](../tasks/phase_tasks.md#requirement-index) maps each FR to its tasks.
 

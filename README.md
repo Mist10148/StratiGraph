@@ -2,7 +2,7 @@
 
 StratiGraph is a local desktop workbench for exploring Rust, Python, JavaScript and TypeScript source. Structural resolution and similarity focus on Rust. Index a folder, search for a declaration and inspect its exact source range without running the project.
 
-**Windows preview** · [Refresh and language results](docs/M3_RESULTS.md) · [Structural acceptance](docs/M2_RESULTS.md) · [M1 baseline](docs/M1_RESULTS.md) · [Known limits](docs/CAPABILITIES.md)
+**Windows preview** · [History and impact results](docs/M4_RESULTS.md) · [Refresh and language results](docs/M3_RESULTS.md) · [Structural acceptance](docs/M2_RESULTS.md) · [M1 baseline](docs/M1_RESULTS.md) · [Known limits](docs/CAPABILITIES.md)
 
 ## Run on Windows
 
@@ -33,7 +33,10 @@ The executable embeds the frontend. It needs no development server, API key or G
 5. Select **File graph** from a result or open **Architecture**. Choose a node, adjust direction and link type, then expand. Use the relationship list and open evidence or a definition. Fan counts refer to imports across the snapshot.
 6. Open **Analysis** to inspect cycle paths and unresolved calls. Filter by path, rule, severity or certainty. Confirm the finding scope and enter a reason to suppress it. Choose **Include suppressed** to restore it. New suppressions expire if the rule or its evidence changes. Review similarity candidates using both file links and the Jaccard score.
 
-Older indexes preserve search. Rescan after upgrading to create current structural data. Schema 4 indexes need a current build. Indexes live under `%LOCALAPPDATA%\app.stratigraph.desktop\indexes`. Settings → **Remove index** deletes that project's snapshot records while retaining settings and source. The database can retain allocated space. For test commands see [Contributing](CONTRIBUTING.md).
+7. Open **Impact** or use the button beside a file in Explorer. Choose an indexed snapshot and trace direct and transitive consumers. Expand a path to open its source evidence. Historical co-change has its own list.
+8. Open **Evolution** to inspect a bounded Git history and index two commits for comparison. Select the base and head snapshots to review coverage, files, declarations, edges, cycles and metric changes. Historical evidence opens the indexed commit's bytes.
+
+Older indexes preserve search. Rescan after upgrading to create current structural data. Schema 5 indexes need an M4 or newer build. Indexes live under `%LOCALAPPDATA%\app.stratigraph.desktop\indexes`. Settings → **Remove index** deletes that project's snapshot records while retaining settings and source. The database can retain allocated space. For test commands see [Contributing](CONTRIBUTING.md).
 
 ## Windows CLI
 
@@ -44,17 +47,22 @@ Build with `cargo build --release --locked -p strata --bin strata`. Run from the
 .\target\release\strata.exe search . Store 0
 .\target\release\strata.exe analyze .
 .\target\release\strata.exe export . "$env:TEMP\strata-report.json"
+.\target\release\strata.exe history . HEAD 30 engine/src/store.rs
+.\target\release\strata.exe impact . engine/src/store.rs 4 50
+.\target\release\strata.exe diff . 8889ae6ac12f2c99c8dde2e4aa7e1117fdd9baea HEAD 30
 ```
 
 Scan replaces the selected folder’s desktop snapshot using its saved limits. Use `strata.exe refresh ROOT` for incremental parsing with complete discovery and resolution. Search takes a literal query and optional zero-based page. Analyze reads the published snapshot. Export writes the same report to a new file outside the project. Review paths, symbols and suppression notes before sharing.
 
-Success writes schema 2 JSON to stdout and exits 0. Errors go to stderr. Exit 2 indicates command syntax, exit 1 an operational error such as a missing snapshot or unwritable report. Scan and search include repository ID, snapshot and coverage. Analysis adds definitions, limitations, file nodes keyed by ID, sites with candidate declarations and optional resolved target, and findings referencing site IDs. IDs are local to the snapshot. Schema 2 adds coverage by language, optional refresh counts, nullable coupling and similarity pairs with file spans. The [M2 example](docs/M2_EXAMPLE.json) shows the earlier schema 1.
+Success writes JSON to stdout and exits 0. Errors go to stderr. Exit 2 indicates command syntax. Exit 1 indicates a rejected value or operational error such as a missing snapshot or unwritable report. Scan, search, analysis, refresh and export retain schema 2. The [M2 example](docs/M2_EXAMPLE.json) shows the earlier schema 1.
+
+History, impact and diff use schema 3. History returns JSON `null` for a plain folder or unborn HEAD. Impact defaults to the working snapshot. Impact and diff accept `worktree`, `snapshot:ID`, `HEAD` or a full commit ID. A commit selector builds a historical snapshot. Use snapshot IDs to reproduce the desktop query against the same rows. Diff writes compatibility and coverage signals even when it withholds changes. Review relative paths and symbol names before sharing reports. [History policies and measured verification](docs/M4_RESULTS.md).
 
 ## From source to evidence
 
 Suppose two modules define `parse`. The explorer should show both definitions with their paths. The graph can trace a caller to one definition when scope and imports support that link. If the call remains ambiguous, the graph must preserve that uncertainty.
 
-Later milestones add Git history and impact analysis. Research features will compare local models against simpler baselines. Core analysis must work without an account, API key or network connection.
+Research features will compare local models against simpler baselines. Core analysis works without an account, API key or network connection.
 
 ## Documentation
 
