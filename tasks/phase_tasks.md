@@ -74,16 +74,16 @@
 
 ### M1.07 Storage and publication
 
-- [ ] Create versioned SQLite migrations in the local application data directory. Store repository identity, snapshots, file fingerprints, declarations, diagnostics and coverage. Enable foreign keys and serialize writes.
-- [ ] Stage each scan separately. Publish the active pointer in the same transaction as successful completion. Label partial coverage explicitly. Never expose cancelled rows as a complete snapshot.
-- [ ] Inject a write failure and interrupt a scan before publication. Reopen the database, verify the previous snapshot and clean inactive staging safely. Test migration from an earlier fixture database.
+- [x] Create versioned SQLite migrations in the local application data directory. Store repository identity, snapshots, file fingerprints, declarations, diagnostics and coverage. Enable foreign keys and serialize writes.
+- [x] Stage each scan separately. Publish the active pointer in the same transaction as successful completion. Label partial coverage explicitly. Never expose cancelled rows as a complete snapshot.
+- [x] Inject a write failure and interrupt a scan before publication. Reopen the database, verify the previous snapshot and clean inactive staging safely. Test migration from an earlier fixture database.
 - [ ] Implement explicit rescan and confirmed removal of a local index. Verify deleting one index leaves its source, other projects and separately managed artifacts intact.
 
 ### M1.08 Search and source inspection
 
-- [ ] Index paths, names and qualified names. Define normalization and stable ordering. Use parameterized FTS5 queries or a documented bounded fallback. Test empty, quoted, malformed and oversized queries.
+- [x] Index paths, names and qualified names. Define normalization and stable ordering. Use parameterized FTS5 queries or a documented bounded fallback. Test empty, quoted, malformed and oversized queries.
 - [ ] Page results with deterministic tie-breaking. Check that two equal names on different pages remain independently selectable and that switching projects clears stale results.
-- [ ] Read source on demand by snapshot and file ID. Check the hash and range before slicing. Convert byte positions to display coordinates without treating JavaScript string indexes as byte offsets.
+- [x] Read source on demand by snapshot and file ID. Check the hash and range before slicing. Convert byte positions to display coordinates without treating JavaScript string indexes as byte offsets.
 - [ ] Test edited, deleted and truncated files. Replace unreliable highlights with an explanation and a rescan action. Render source as plain text.
 
 ### M1.09 Integrated desktop workflow

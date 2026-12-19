@@ -1,0 +1,234 @@
+use crate::{
+    scan, Config, EntityId, FileId, Hit, RepoId, Report, Snapshot, SnapshotId, GRAMMAR, MAX_FILE,
+};
+use anyhow::{ensure, Context, Result};
+use rusqlite::{params, Connection, OptionalExtension};
+use std::{
+    path::{Path, PathBuf},
+    time::Instant,
+};
+
+#[derive(Clone, Debug)]
+pub struct Store {
+    pub root: PathBuf,
+    pub repo: RepoId,
+    db: PathBuf,
+}
+const SCHEMA:&str= "
+ CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY, config TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS snapshots(id INTEGER PRIMARY KEY AUTOINCREMENT,created INTEGER DEFAULT(unixepoch()),report TEXT, config TEXT, grammar TEXT);
+ CREATE TABLE IF NOT EXISTS files(id INTEGER PRIMARY KEY AUTOINCREMENT,snapshot INTEGER NOT NULL REFERENCES snapshots ON DELETE CASCADE,path TEXT NOT NULL, hash TEXT NOT NULL,UNIQUE(snapshot,path));
+ CREATE TABLE IF NOT EXISTS hits(id INTEGER PRIMARY KEY, file INTEGER NOT NULL REFERENCES files ON DELETE CASCADE, label TEXT NOT NULL, symbol TEXT);
+ CREATE INDEX IF NOT EXISTS by_file ON hits(file);
+ PRAGMA user_version=1;";
+
+impl Store {
+    pub fn open(base: &Path, data: &Path) -> Result<Self> {
+        let root = scan::root(base)?;
+        ensure!(
+            !data.starts_with(&root),
+            "Choose a smaller project outside application data"
+        );
+        std::fs::create_dir_all(data)?;
+        let data = dunce::canonicalize(data)?;
+        ensure!(
+            !data.starts_with(&root),
+            "Choose a project folder outside the index directory"
+        );
+        let repo = RepoId(
+            blake3::hash(root.as_os_str().as_encoded_bytes())
+                .to_hex()
+                .to_string(),
+        );
+        let db = data.join(format!("{}.sqlite", repo.0));
+        let store = Self { root, repo, db };
+        let mut c = store.connect()?;
+        let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+        ensure!(v <= 1, "Index needs a newer version of StratiGraph");
+        if v == 0 {
+            c.pragma_update(None, "journal_mode", "WAL")?;
+            let tx = c.transaction()?;
+            tx.execute_batch(SCHEMA)?;
+            tx.commit()?;
+        }
+        Ok(store)
+    }
+    fn connect(&self) -> Result<Connection> {
+        let c = Connection::open(&self.db)?;
+        c.pragma_update(None, "foreign_keys", true)?;
+        Ok(c)
+    }
+    pub fn config(&self) -> Result<Config> {
+        let v: Option<String> = self
+            .connect()?
+            .query_row("SELECT config FROM settings WHERE id=1", [], |r| r.get(0))
+            .optional()?;
+        Ok(v.map(|s| serde_json::from_str(&s))
+            .transpose()?
+            .unwrap_or_default())
+    }
+    pub fn save(&self, cfg: &Config) -> Result<()> {
+        cfg.validate()?;
+        self.connect()?.execute(
+            "INSERT OR REPLACE INTO settings VALUES(1,?)",
+            [serde_json::to_string(cfg)?],
+        )?;
+        Ok(())
+    }
+    pub fn remove(&self) -> Result<()> {
+        self.connect()?.execute("DELETE FROM snapshots", [])?;
+        Ok(())
+    }
+    pub fn snapshot(&self) -> Result<Option<Snapshot>> {
+        let c = self.connect()?;
+        let mut stmt = c.prepare(
+            "SELECT id,created,report,config,grammar FROM snapshots WHERE report IS NOT NULL",
+        )?;
+        let mut rows = stmt.query([])?;
+        let Some(r) = rows.next()? else {
+            return Ok(None);
+        };
+        Ok(Some(Snapshot {
+            id: SnapshotId(r.get(0)?),
+            created: r.get(1)?,
+            report: serde_json::from_str(&r.get::<_, String>(2)?)?,
+            config: serde_json::from_str(&r.get::<_, String>(3)?)?,
+            grammar: r.get(4)?,
+        }))
+    }
+    /// One serial writer. The entire replacement rolls back on any error.
+    /// The caller arbitrates cancellation at the final commit boundary.
+    pub fn index(
+        &self,
+        mut progress: impl FnMut(&Report) -> Result<()>,
+        publish: impl FnOnce(rusqlite::Transaction<'_>) -> Result<()>,
+    ) -> Result<Report> {
+        let start = Instant::now();
+        let config = self.config()?;
+        let mut c = self.connect()?;
+        let tx = c.transaction()?;
+        tx.execute(
+            "INSERT INTO snapshots(config,grammar) VALUES(?,?)",
+            params![serde_json::to_string(&config)?, GRAMMAR],
+        )?;
+        let id = tx.last_insert_rowid();
+        let mut report = scan::scan(
+            &self.root,
+            &config,
+            &mut Writer {
+                c: &tx,
+                id,
+                check: &mut progress,
+                last: Report::default(),
+            },
+        )?;
+        progress(&report)?;
+        tx.execute("DELETE FROM snapshots WHERE id<>?", [id])?;
+        report.elapsed_ms = start.elapsed().as_millis() as u64;
+        tx.execute(
+            "UPDATE snapshots SET report=? WHERE id=?",
+            params![serde_json::to_string(&report)?, id],
+        )?;
+        publish(tx)?;
+        Ok(report)
+    }
+    pub fn search(
+        &self,
+        snapshot: SnapshotId,
+        q: &str,
+        page: usize,
+        files: bool,
+    ) -> Result<Vec<Hit>> {
+        ensure!(
+            q.len() <= 256 && page <= 22000,
+            "Query or page exceeds limit"
+        );
+        let c = self.connect()?;
+        let mut stmt = c.prepare(
+            "SELECT f.id, h.id,f.path,h.symbol FROM files f JOIN hits h ON f.id=h.file
+ WHERE f.snapshot=? AND instr(h.label,?)>0 AND (?=0 OR h.symbol IS NULL)
+ ORDER BY f.path,h.id LIMIT 26 OFFSET ?",
+        )?;
+        let mut rows = stmt.query(params![
+            snapshot.0,
+            q.trim().to_lowercase(),
+            files,
+            page * 25
+        ])?;
+        let mut hits = vec![];
+        while let Some(row) = rows.next()? {
+            let symbol: Option<String> = row.get(3)?;
+            hits.push(Hit {
+                file: FileId(row.get(0)?),
+                entity: if symbol.is_some() {
+                    Some(EntityId(row.get(1)?))
+                } else {
+                    None
+                },
+                path: row.get(2)?,
+                symbol: symbol.map(|s| serde_json::from_str(&s)).transpose()?,
+            });
+        }
+        ensure!(
+            !hits.is_empty()
+                || c.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM snapshots WHERE id=?)",
+                    [snapshot.0],
+                    |r| r.get::<_, bool>(0)
+                )?,
+            "Snapshot expired"
+        );
+        Ok(hits)
+    }
+    pub fn source(&self, snapshot: SnapshotId, file: FileId) -> Result<String> {
+        let (path, hash): (String, String) = self
+            .connect()?
+            .query_row(
+                "SELECT path,hash FROM files WHERE snapshot=? AND id=?",
+                params![snapshot.0, file.0],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .context("Snapshot expired. Refresh results.")?;
+        let bytes = scan::read(&self.root, &self.root.join(path), MAX_FILE)
+            .context("Source unavailable or changed. Rescan this project.")?;
+        ensure!(
+            blake3::hash(&bytes).to_hex().as_str() == hash,
+            "Stale source. Rescan to update the index."
+        );
+        Ok(String::from_utf8(bytes)?)
+    }
+}
+struct Writer<'a> {
+    c: &'a Connection,
+    id: i64,
+    check: &'a mut dyn FnMut(&Report) -> Result<()>,
+    last: Report,
+}
+impl scan::Sink for Writer<'_> {
+    fn progress(&mut self, r: &Report) -> Result<()> {
+        self.last.clone_from(r);
+        (self.check)(r)
+    }
+    fn write(&mut self, d: scan::Document) -> Result<()> {
+        self.c.execute(
+            "INSERT INTO files(snapshot,path,hash) VALUES(?,?,?)",
+            params![self.id, d.path, d.hash],
+        )?;
+        let file = self.c.last_insert_rowid();
+        let mut insert = self
+            .c
+            .prepare_cached("INSERT INTO hits(file,label,symbol) VALUES(?,?,?)")?;
+        insert.execute(params![file, d.path.to_lowercase(), None::<String>])?;
+        for (i, s) in d.symbols.into_iter().enumerate() {
+            if i % 64 == 0 {
+                (self.check)(&self.last)?;
+            }
+            insert.execute(params![
+                file,
+                s.qualified.to_lowercase(),
+                serde_json::to_string(&s)?
+            ])?;
+        }
+        Ok(())
+    }
+}
