@@ -30,6 +30,12 @@ SQLite schema 2 adds measurements, structures, sites and suppressions in the per
 
 Both clients call Store operations. Analysis reads one SQLite transaction, reconstructs the resolved import projection and computes iterative SCCs, distinct neighbors and cycle witnesses. Each view query constructs a new snapshot and filter projection. No graph cache survives publication. Tauri dispatches reads off the event loop, returns a bounded neighborhood or a page of findings, and validates the scope of suppression changes. The desktop checks for replacement on focus. The CLI reads the latest published snapshot. See the [JSON contract](../README.md#windows-cli).
 
+## M3 refresh and comparison
+
+Schema 3 introduces a per-file parse cache. Schema 4 stores versioned similarity results through the snapshot analysis contract. Fresh scans populate both. Refresh discovers and fingerprints every supported file again. Only matching relative paths, hashes, settings, grammar registry, resolver and cache format can reuse parse records. Missing or unreadable payloads are reparsed. Renames are counted as candidate matches between unique lost and added hashes. Resolution, search, metrics, SCCs and similarity are rebuilt from the resulting inputs. No automatic watcher is installed.
+
+The publication transaction reconciles new suppression keys against versioned evidence and drops obsolete rows. Earlier snapshot-only decisions are not carried forward. Desktop and CLI use the same typed scan jobs or synchronous Store operations. See [M3 verification](M3_RESULTS.md) for the comparison contract.
+
 ## Proposed modules
 
 Start with modules in one stable Rust crate if useful. Split packages as responsibilities grow. Use Tree-sitter grammars for syntax, ignore rules for discovery, BLAKE3 for fingerprints and rusqlite with FTS5 for search. Later candidates include clap, petgraph and git2. Verify dependencies in small builds before pinning versions.

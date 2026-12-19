@@ -36,7 +36,11 @@ Show only Overview, Explorer and Settings in M1. Collapse the inspector first on
 
 Explorer opens the containing file’s graph. Architecture groups files by estimated package in a parallel list. Select a node to see file metrics. Center changes the starting file, and Expand adds a traversal level up to five. Scope the graph by path, package, direction and link type. Up to 80 files and 150 links can appear. Limited view indicates omitted neighbors, edges or package choices. Drag or focus the map and use arrow keys to pan. Zoom with the plus and minus buttons.
 
-Parallel links share a curve. Select it repeatedly to cycle through sites, or use Up and Down on the relationship list. Tab to evidence and press Enter. Escape closes the source dialog. Analysis pages ten findings at a time with ten witness steps per group. Derived and unresolved are evidence statuses. A suppression affects the named finding in the displayed snapshot. Review hidden findings with Include suppressed.
+Parallel links share a curve. Select it repeatedly to cycle through sites, or use Up and Down on the relationship list. Tab to evidence and press Enter. Escape closes the source dialog. Analysis pages ten findings at a time with ten witness steps per group. Derived and unresolved are evidence statuses. A suppression follows the same finding across refreshes while the rule and evidence still match. Review hidden findings with Include suppressed.
+
+## M3 refresh
+
+Refresh rechecks the entire tree. Rescan also reparses every file. Overview shows reused parses, changes, possible renames, fallback reasons and language totals. Review partial syntax coverage before using the graph. Unavailable measurements display N/A. Filter Analysis by inferred status to find similar Rust files. Both span links open the hash-checked source dialog.
 
 ## Interaction and appearance
 
