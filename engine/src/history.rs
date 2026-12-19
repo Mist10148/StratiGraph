@@ -382,6 +382,14 @@ impl LocalHistory {
     }
 
     pub fn window(&self, revision: &str, limit: usize) -> Result<Window> {
+        self.window_with_budget(revision, limit, false)
+    }
+
+    pub(crate) fn feature_window(&self, revision: &str, limit: usize) -> Result<Window> {
+        self.window_with_budget(revision, limit, true)
+    }
+
+    fn window_with_budget(&self, revision: &str, limit: usize, per_commit: bool) -> Result<Window> {
         ensure!(
             (1..=MAX_COMMITS).contains(&limit),
             "Invalid Git history limit"
@@ -434,6 +442,11 @@ impl LocalHistory {
                 self.diff_trees(previous, Some(commit.tree_id()), "", 0, &mut diff)?;
                 row.excluded = diff.exclusion;
                 if row.excluded.is_none() {
+                    if per_commit {
+                        // A later event must never change the availability of
+                        // earlier line counts in a model feature window.
+                        bytes_left = MAX_DIFF_BYTES;
+                    }
                     row.changes = self.describe(diff.changes, &mut bytes_left)?;
                 }
             }

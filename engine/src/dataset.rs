@@ -8,8 +8,8 @@ use std::{
 };
 
 pub const SCHEMA: &str = "co_change.pair.v1";
-const LOOKBACK: usize = 20;
-const CANDIDATES: usize = 500;
+pub(crate) const LOOKBACK: usize = 20;
+pub(crate) const CANDIDATES: usize = 500;
 const MAX_ROWS: usize = 250_000;
 const MAX_DEPTH: usize = 12;
 
@@ -192,7 +192,7 @@ pub fn build(
     );
     validate_source(&source)?;
     let git = LocalHistory::open(root)?.context("Dataset requires local Git history")?;
-    let window = git.window(revision, commits)?;
+    let window = git.feature_window(revision, commits)?;
     let config = Config::default();
     let mut dataset = Dataset {
         schema: SCHEMA.into(),
@@ -290,16 +290,7 @@ pub fn build(
             })
             .collect();
         let graph = Graph::imports(documents.iter().map(|(id, _)| *id), &sites);
-        let prior: Vec<_> = history
-            .iter()
-            .map(|commit| {
-                commit
-                    .changes
-                    .iter()
-                    .map(|c| (c.path.as_str(), c))
-                    .collect::<BTreeMap<_, _>>()
-            })
-            .collect();
+        let prior = PastChanges::new(history.iter().copied());
         let mut rows = Vec::new();
         for (id, anchor) in rust
             .iter()
@@ -308,19 +299,8 @@ pub fn build(
         {
             let distance = distances(&graph, *id);
             for (other_id, candidate) in rust.iter().copied().filter(|(other, _)| other != id) {
-                let occurrences: Vec<_> = prior
-                    .iter()
-                    .filter_map(|changes| {
-                        changes
-                            .get(candidate.path.as_str())
-                            .map(|change| (*change, changes.contains_key(anchor.path.as_str())))
-                    })
-                    .collect();
-                let prior_churn = occurrences.iter().try_fold(0usize, |sum, (c, _)| {
-                    Some(sum + c.additions? + c.deletions?)
-                });
-                let prior_pair_support =
-                    occurrences.iter().filter(|(_, together)| *together).count();
+                let (prior_churn, prior_changes, prior_pair_support) =
+                    prior.measure(&anchor.path, &candidate.path);
                 ensure!(row_count < MAX_ROWS, "Dataset row limit reached");
                 rows.push(Pair {
                     anchor: anchor.path.clone(),
@@ -332,7 +312,7 @@ pub fn build(
                         fan_in: (!candidate.errors).then(|| graph.incoming[other_id].len()),
                         reverse_import_distance: distance.get(other_id).copied(),
                         prior_churn,
-                        prior_changes: occurrences.len(),
+                        prior_changes,
                         prior_pair_support,
                     },
                 });
@@ -528,7 +508,7 @@ fn count(counts: &mut BTreeMap<String, usize>, reason: &str) {
     *counts.entry(reason.into()).or_default() += 1;
 }
 
-fn distances(graph: &Graph, anchor: i64) -> BTreeMap<i64, usize> {
+pub(crate) fn distances(graph: &Graph, anchor: i64) -> BTreeMap<i64, usize> {
     let mut result = BTreeMap::from([(anchor, 0)]);
     let mut queue = VecDeque::from([(anchor, 0)]);
     while let Some((node, depth)) = queue.pop_front() {
@@ -544,6 +524,42 @@ fn distances(graph: &Graph, anchor: i64) -> BTreeMap<i64, usize> {
     }
     result.remove(&anchor);
     result
+}
+
+pub(crate) struct PastChanges<'a>(Vec<BTreeMap<&'a str, &'a crate::history::Change>>);
+
+impl<'a> PastChanges<'a> {
+    pub(crate) fn new(commits: impl Iterator<Item = &'a crate::history::Revision>) -> Self {
+        Self(
+            commits
+                .map(|commit| {
+                    commit
+                        .changes
+                        .iter()
+                        .map(|c| (c.path.as_str(), c))
+                        .collect()
+                })
+                .collect(),
+        )
+    }
+
+    pub(crate) fn measure(&self, anchor: &str, candidate: &str) -> (Option<usize>, usize, usize) {
+        let (mut churn, mut count, mut support) = (Some(0), 0, 0);
+        for commit in &self.0 {
+            if let Some(change) = commit.get(candidate) {
+                count += 1;
+                support += usize::from(commit.contains_key(anchor));
+                churn = churn
+                    .zip(change.additions.zip(change.deletions))
+                    .map(|(churn, (a, d))| churn + a + d);
+            }
+        }
+        (churn, count, support)
+    }
+
+    pub(crate) fn len(&self) -> usize {
+        self.0.len()
+    }
 }
 
 struct Collector<'a> {
