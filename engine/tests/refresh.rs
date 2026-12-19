@@ -216,6 +216,29 @@ fn mixed_tree_replacement() -> Result<()> {
         fs::write(p.path().join(name), text)?
     }
     full(&s)?;
+    let old = semantic(&s)?;
+    for store in [&s, &other] {
+        let mut cfg = store.config()?;
+        cfg.total -= 1;
+        store.save(&cfg)?;
+    }
+    let mut reached = false;
+    assert!(s
+        .refresh(
+            |_| Ok(()),
+            |_| {
+                reached = true;
+                anyhow::bail!("cancel")
+            }
+        )
+        .is_err());
+    assert!(reached);
+    assert_eq!(semantic(&s)?, old);
+    let settings = refresh(&s)?.refresh.unwrap();
+    assert_eq!(settings.reused, 0);
+    assert_eq!(settings.fallback.as_deref(), Some("Scan settings changed"));
+    full(&other)?;
+    assert_eq!(semantic(&s)?, semantic(&other)?);
     for (name, src) in [
         ("a.py", "class X: pass"),
         ("a.js", "export function changed(){}"),
