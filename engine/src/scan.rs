@@ -230,6 +230,16 @@ impl Walk<'_> {
             };
             match parsed {
                 Ok(doc) => {
+                    let coverage = r.languages.entry(adapter.language.into()).or_default();
+                    coverage.files += 1;
+                    coverage.symbols += doc.symbols.len();
+                    coverage.syntax_errors += usize::from(doc.errors);
+                    coverage.unsupported_sites += doc
+                        .facts
+                        .sites
+                        .iter()
+                        .filter(|s| s.reason.is_some())
+                        .count();
                     if doc.errors {
                         r.diagnostic(format!("{path} · {}", adapter.diagnostic))
                     }
@@ -240,6 +250,10 @@ impl Walk<'_> {
                     r.indexed += 1;
                 }
                 Err(e) => {
+                    r.languages
+                        .entry(adapter.language.into())
+                        .or_default()
+                        .failed += 1;
                     r.failed += 1;
                     r.diagnostic(format!("{path} · {e}"))
                 }

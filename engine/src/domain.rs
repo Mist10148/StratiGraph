@@ -55,6 +55,8 @@ impl Config {
 }
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 pub struct Report {
+    #[serde(default)]
+    pub languages: std::collections::BTreeMap<String, LanguageCoverage>,
     pub discovered: usize,
     pub indexed: usize,
     pub symbols: usize,
@@ -144,4 +146,13 @@ pub struct Refresh {
     pub removed: usize,
     pub rename_candidates: usize,
     pub fallback: Option<String>,
+}
+
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+pub struct LanguageCoverage {
+    pub files: usize,
+    pub symbols: usize,
+    pub syntax_errors: usize,
+    pub unsupported_sites: usize,
+    pub failed: usize,
 }

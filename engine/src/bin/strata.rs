@@ -27,7 +27,7 @@ fn run(args: &[String]) -> Result<()> {
     match op {
         "scan" | "refresh" => serde_json::to_writer(
             &mut output,
-            &json!({"schema":1,"repo":store.repo,"snapshot":snap.id,"coverage":snap.report}),
+            &json!({"schema":2,"repo":store.repo,"snapshot":snap.id,"coverage":snap.report}),
         )?,
         "search" => {
             let page = args.get(3).map(|p| p.parse()).transpose()?.unwrap_or(0);
@@ -36,7 +36,7 @@ fn run(args: &[String]) -> Result<()> {
             hits.truncate(25);
             serde_json::to_writer(
                 &mut output,
-                &json!({"schema":1,"repo":store.repo,"snapshot":snap.id,"coverage":snap.report,"hits":hits,"page":page,"more":more}),
+                &json!({"schema":2,"repo":store.repo,"snapshot":snap.id,"coverage":snap.report,"hits":hits,"page":page,"more":more}),
             )?;
         }
         "analyze" => serde_json::to_writer(&mut output, &store.analyze(snap.id)?)?,
@@ -57,7 +57,7 @@ fn run(args: &[String]) -> Result<()> {
             file.flush()?;
             serde_json::to_writer(
                 &mut output,
-                &json!({"schema":1,"repo":store.repo,"snapshot":report.snapshot,"exported":true}),
+                &json!({"schema":2,"repo":store.repo,"snapshot":report.snapshot,"exported":true}),
             )?;
         }
         _ => unreachable!(),

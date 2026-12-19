@@ -15,8 +15,9 @@ pub struct Node {
     pub hash: String,
     pub errors: bool,
     pub metrics: Metrics,
-    pub fan_in: usize,
-    pub fan_out: usize,
+    pub language: String,
+    pub fan_in: Option<usize>,
+    pub fan_out: Option<usize>,
 }
 #[derive(Serialize)]
 pub struct Finding {
@@ -70,13 +71,17 @@ impl Store {
                 id,
                 Node {
                     id,
+                    language: crate::adapters::detect(std::path::Path::new(&path))
+                        .context("Unknown adapter")?
+                        .language
+                        .into(),
                     path,
                     package,
                     hash: r.get(2)?,
                     metrics: serde_json::from_str(&r.get::<_, String>(3)?)?,
                     errors: r.get(4)?,
-                    fan_in: 0,
-                    fan_out: 0,
+                    fan_in: None,
+                    fan_out: None,
                 },
             );
         }
@@ -87,8 +92,10 @@ impl Store {
         }
         let graph = Graph::imports(nodes.keys().copied(), &sites);
         for n in nodes.values_mut() {
-            n.fan_in = graph.incoming[&n.id].len();
-            n.fan_out = graph.outgoing[&n.id].len()
+            if n.language == "Rust" && !n.errors {
+                n.fan_in = Some(graph.incoming[&n.id].len());
+                n.fan_out = Some(graph.outgoing[&n.id].len())
+            }
         }
         let mut findings = vec![];
         for cycle in graph.cycles() {
@@ -117,7 +124,11 @@ impl Store {
             findings.push(Finding {
                 id: format!("site-{}", s.id),
                 scope: nodes[&s.source].path.clone(),
-                rule: "rust.unresolved.v1",
+                rule: if s.rule == RULE {
+                    "rust.unresolved.v1"
+                } else {
+                    "syntax.unresolved.v1"
+                },
                 severity: "informational",
                 status: "unresolved",
                 summary: s.reason.clone(),
@@ -136,7 +147,7 @@ impl Store {
         for f in &mut findings {
             f.suppression = reasons.remove(&f.id)
         }
-        Ok(Analysis{schema:1,repo:self.repo.clone(),snapshot,coverage:serde_json::from_str(&coverage)?,grammar,resolver,projection:"file.imports.v1 · distinct resolved consumer → provider",definitions:"rust.metrics.v1 · physical LF lines, code before comments, whitespace blank, complexity 1 + if/while/for/match arms per file",limitations:"Static subset only. Direct sibling modules, simple free functions. No macro expansion, cfg evaluation, external resolution, trait dispatch or runtime guarantees. Up to eight candidates. Packages estimated by src directory.",nodes,sites,findings,unresolved})
+        Ok(Analysis{schema:2,repo:self.repo.clone(),snapshot,coverage:serde_json::from_str(&coverage)?,grammar,resolver,projection:"file.imports.v1 · distinct resolved consumer → provider",definitions:"rust.metrics.v1 · physical LF lines, code before comments, whitespace blank, complexity 1 + if/while/for/match arms per file",limitations:"Python, JavaScript and TypeScript are syntax-only. Rust static subset only. Direct sibling modules, simple free functions. No macro expansion, cfg evaluation, external resolution, trait dispatch or runtime guarantees. Up to eight candidates. Packages estimated by src directory.",nodes,sites,findings,unresolved})
     }
     pub fn suppress(
         &self,

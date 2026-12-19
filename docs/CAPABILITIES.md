@@ -35,6 +35,18 @@ An SCC yields one witness, with evidence IDs in traversal order. Its first membe
 
 The scan accepts up to 20,000 sites per file, 250,000 per snapshot and 50,000 shadow entries per file. Site and declaration metadata are retained in memory during resolution. Queries rebuild the full analysis from SQLite before returning bounded results. Large snapshots can be slow and memory intensive.
 
+## Partial syntax adapters
+
+The [mixed repository fixture](../engine/tests/languages.rs) verifies named declarations, nested scopes, alias bindings and syntax diagnostics. Coverage counts extracted unsupported sites separately from syntax errors and failed files. Discovery skips before adapter selection stay in the global skip counts.
+
+| Adapter | Verified declarations and sites | Limits |
+|---|---|---|
+| Python 0.25.0 (.py) | Nested functions and classes, from-import aliases, calls and dynamic attributes | Methods are scoped functions. No evaluation, module lookup, attribute resolution or environment loading. |
+| JavaScript 0.25.0 (.js, .jsx, .mjs, .cjs) | Named exported functions, classes, methods, renamed imports and dynamic import sites | No runtime loading, package or module resolution. |
+| TypeScript 0.23.2 (.ts, .mts, .cts, .tsx) | Classes, methods, named TSX functions, renamed and type-only import statements | No compiler services or type inference. |
+
+These adapters provide L1 and selected L2 syntax. They record imports and call sites as unresolved with no candidates. They never enter Rust lookup. They measure physical and blank lines. Code, comment, decision and coupling metrics remain unavailable. No coverage guarantee applies to anonymous functions, computed names, destructuring or re-exports. A named export is searchable by its declaration, without a resolved export edge.
+
 ## Capability levels
 
 | Level | Capability |
@@ -45,7 +57,7 @@ The scan accepts up to 20,000 sites per file, 250,000 per snapshot and 50,000 sh
 | L3 | Resolve supported symbol relationships with verified semantics |
 | L4 | Additional specialized language-specific analyses |
 
-Rust M1 = supported L1 constructs, not L3. Rust macro expansion, cfg-dependent declarations, trait dispatch, external crates and generated code must remain explicitly limited. Rust M2 supports the selected L2/L3 constructs above. Python and JS/TS M3 have stated partial levels. Later Go, Java, C/C++, C#, PHP, others follow demand and tests. External packages, build configuration, generated code, macros, reflection and dynamic dispatch can limit precision/recall. Per-feature coverage is more informative than a single global language badge.
+Rust M1 = supported L1 constructs, not L3. Rust macro expansion, cfg-dependent declarations, trait dispatch, external crates and generated code must remain explicitly limited. Rust M2 supports the selected L2/L3 constructs above. Python and JS/TS have the partial levels above. Later Go, Java, C/C++, C#, PHP, others follow demand and tests. External packages, build configuration, generated code, macros, reflection and dynamic dispatch can limit precision/recall. Per-feature coverage is more informative than a single global language badge.
 
 ## Reading a result
 

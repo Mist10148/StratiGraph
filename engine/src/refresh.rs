@@ -1,4 +1,4 @@
-use crate::{resolver::RULE, scan::Document, Config, Refresh, GRAMMAR};
+use crate::{resolver::RULE, scan::Document, Config, Refresh};
 use anyhow::Result;
 use rusqlite::{params, Connection, OptionalExtension};
 use std::collections::BTreeMap;
@@ -18,7 +18,7 @@ impl Baseline {
             base.report.fallback = Some("No previous snapshot".into());
             return Ok(base);
         };
-        if grammar != GRAMMAR || resolver.as_deref() != Some(RULE) {
+        if grammar != crate::adapters::versions() || resolver.as_deref() != Some(RULE) {
             base.report.fallback = Some("Grammar or resolver changed".into())
         } else if cfg != serde_json::to_string(config)? {
             base.report.fallback = Some("Scan settings changed".into())

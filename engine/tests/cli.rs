@@ -27,7 +27,7 @@ fn command_contract() -> Result<()> {
     let result = run(&["analyze", path]);
     let a: Value = serde_json::from_slice(&result.stdout)?;
     assert_eq!(a["sites"][0]["target"], 1);
-    assert_eq!(a["schema"], 1);
+    assert_eq!(a["schema"], 2);
     let dest = data.path().join("report.json");
     let export = || run(&["export", path, dest.to_str().unwrap()]);
     assert!(export().status.success());

@@ -96,7 +96,9 @@ pub fn resolve(docs: &[(i64, Document)], mut emit: impl FnMut(Site) -> Result<()
         let (krate, prefix, _) = location(d);
         let names = table.entry(krate).or_default();
         for s in &d.symbols {
-            if !matches!(s.kind.as_str(), "function" | "struct" | "enum" | "trait") {
+            if !d.path.ends_with(".rs")
+                || !matches!(s.kind.as_str(), "function" | "struct" | "enum" | "trait")
+            {
                 continue;
             }
             let qualified = join(&prefix, &s.qualified);
@@ -232,7 +234,12 @@ pub fn resolve(docs: &[(i64, Document)], mut emit: impl FnMut(Site) -> Result<()
                 kind: s.kind,
                 name: s.path.clone(),
                 span: s.span.clone(),
-                rule: RULE.into(),
+                rule: if d.path.ends_with(".rs") {
+                    RULE
+                } else {
+                    "syntax.only.v1"
+                }
+                .into(),
                 status: if target.is_some() {
                     "resolved"
                 } else {

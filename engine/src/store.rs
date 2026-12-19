@@ -1,6 +1,4 @@
-use crate::{
-    scan, Config, EntityId, FileId, Hit, RepoId, Report, Snapshot, SnapshotId, GRAMMAR, MAX_FILE,
-};
+use crate::{scan, Config, EntityId, FileId, Hit, RepoId, Report, Snapshot, SnapshotId, MAX_FILE};
 use anyhow::{ensure, Context, Result};
 use rusqlite::{params, Connection, OptionalExtension};
 use std::{
@@ -134,7 +132,7 @@ impl Store {
         let tx = c.transaction()?;
         tx.execute(
             "INSERT INTO snapshots(config,grammar) VALUES(?,?)",
-            params![serde_json::to_string(&config)?, GRAMMAR],
+            params![serde_json::to_string(&config)?, crate::adapters::versions()],
         )?;
         let id = tx.last_insert_rowid();
         let mut baseline = reuse

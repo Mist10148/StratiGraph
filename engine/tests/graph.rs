@@ -26,8 +26,8 @@ fn restart_and_suppress() -> Result<()> {
     s.index(|_| Ok(()), |tx| Ok(tx.commit()?))?;
     let read = || open()?.analyze(SnapshotId(1));
     let a = read()?;
-    assert_eq!(a.nodes[&1].fan_in, 2);
-    assert_eq!(a.nodes[&3].fan_out, 1);
+    assert_eq!(a.nodes[&1].fan_in, Some(2));
+    assert_eq!(a.nodes[&3].fan_out, Some(1));
     assert_eq!(a.findings.len(), 3);
     assert_eq!(a.unresolved, 1);
     let f = a.findings.iter().find(|f| f.scope == "a.rs").unwrap();
