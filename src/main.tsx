@@ -1,6 +1,7 @@
 import { Findings, Summary } from "./structure";
 import { Architecture } from "./architecture";
-import { Network, ListChecks } from "lucide-react";
+import { Evolution, Impact } from "./evolution";
+import { Network, ListChecks, GitCompare, GitPullRequest } from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
@@ -41,7 +42,7 @@ type Config = {
   total: number;
   exclude: string[];
 };
-type Report = {
+export type Report = {
   indexed: number;
   languages?: Record<
     string,
@@ -75,6 +76,8 @@ type Job = {
   state: string;
   error?: string;
   report: Report;
+  historical?: number;
+  revision?: string;
 };
 type Snapshot = {
   id: number;
@@ -102,8 +105,24 @@ export type Hit = {
     span: { line: number; column: number; start: number; end: number };
   };
 };
-const pages = ["Overview", "Explorer", "Architecture", "Analysis", "Settings"];
-const icons = [LayoutDashboard, Files, Network, ListChecks, Settings2];
+const pages = [
+  "Overview",
+  "Explorer",
+  "Architecture",
+  "Analysis",
+  "Impact",
+  "Evolution",
+  "Settings",
+];
+const icons = [
+  LayoutDashboard,
+  Files,
+  Network,
+  ListChecks,
+  GitPullRequest,
+  GitCompare,
+  Settings2,
+];
 export function api<T>(
   repo: string | undefined,
   op: string,
@@ -118,6 +137,7 @@ const fileName = (p: string) => p.split(/[\\/]/).pop();
 function App() {
   const [p, set] = useState<Project>();
   const [anchor, focusFile] = useState<Hit>();
+  const [impactPath, setImpactPath] = useState<string>();
   const [page, go] = useState(0);
   const [light, theme] = useState(localStorage.theme === "light");
   const [error, warn] = useState("");
@@ -136,14 +156,16 @@ function App() {
     try {
       const result = await api<Project | Job>(p?.repo, op, data);
       if (id !== version.current) return;
-      if (op === "start" || op === "refresh") {
+      if (op === "start" || op === "refresh" || op === "index_revision") {
         set((old) => old && { ...old, event: result as Job });
         return;
       }
       const next = result as Project;
       if (op === "pick" && next.repo !== p?.repo) go(0);
-      if (next.repo !== p?.repo || next.snapshot?.id !== p?.snapshot?.id)
+      if (next.repo !== p?.repo || next.snapshot?.id !== p?.snapshot?.id) {
         focusFile(undefined);
+        setImpactPath(undefined);
+      }
       set(next);
     } catch (e) {
       warn(String(e));
@@ -288,6 +310,10 @@ function App() {
                     focusFile(h);
                     go(2);
                   }}
+                  impact={(h) => {
+                    setImpactPath(h.path);
+                    go(4);
+                  }}
                   key={snap.id}
                   repo={p.repo}
                   snapshot={snap.id}
@@ -324,6 +350,23 @@ function App() {
                 </section>
               ))}
             {page === 4 && (
+              <Impact
+                repo={p.repo}
+                worktree={snap?.id}
+                initialPath={impactPath}
+                reloadKey={job?.historical}
+                evolve={() => go(5)}
+              />
+            )}
+            {page === 5 && (
+              <Evolution
+                repo={p.repo}
+                reloadKey={job?.historical}
+                disabled={running || pending}
+                index={(revision) => void act("index_revision", { revision })}
+              />
+            )}
+            {page === 6 && (
               <Settings p={p} disabled={running || pending} act={act} />
             )}
           </React.Fragment>
@@ -333,6 +376,11 @@ function App() {
           <span role="status">{job?.state ?? "Ready"}</span>
           {running && job && (
             <>
+              {job.revision && (
+                <span title={job.revision}>
+                  Revision {job.revision.slice(0, 10)} ·{" "}
+                </span>
+              )}
               {job.report.indexed} indexed · {job.report.discovered} discovered{" "}
               <button
                 disabled={job.state !== "scanning" || pending}
@@ -577,10 +625,12 @@ function Explorer({
   repo,
   snapshot,
   graph,
+  impact,
 }: {
   repo: string;
   snapshot: number;
   graph: (h: Hit) => void;
+  impact: (h: Hit) => void;
 }) {
   const [query, type] = useState(""),
     [page, move] = useState(0),
@@ -716,6 +766,9 @@ function Explorer({
                 <Network />
                 File graph
               </button>
+              <button onClick={() => impact(hit)}>
+                <GitPullRequest /> Impact
+              </button>
               <button
                 aria-label="Toggle inspector"
                 aria-pressed={inspect}
@@ -758,23 +811,29 @@ export function Source({
   snapshot: number;
   hit: Hit;
 }) {
-  const [text, load] = useState<string>(),
-    [error, warn] = useState("");
+  const key = JSON.stringify([repo, snapshot, hit.file]);
+  const [response, load] = useState<{
+    key: string;
+    text?: string;
+    error?: string;
+  }>();
+  const text = response?.key === key ? response.text : undefined;
+  const error = response?.key === key ? response.error : undefined;
   const [scroll, offset] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let live = true;
     api<string>(repo, "source", { snapshot, file: hit.file })
       .then((t) => {
-        if (live) load(t);
+        if (live) load({ key, text: t });
       })
       .catch((e) => {
-        if (live) warn(String(e));
+        if (live) load({ key, error: String(e) });
       });
     return () => {
       live = false;
     };
-  }, [repo, snapshot, hit]);
+  }, [repo, snapshot, hit.file, key]);
   const span = hit.symbol?.span;
   const parts = React.useMemo(
     () => splitSource(text ?? "", text ? span : undefined),
