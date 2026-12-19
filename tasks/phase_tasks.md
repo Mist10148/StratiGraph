@@ -36,7 +36,7 @@
 
 ### M1.01 Workspace and first window
 
-- [ ] Initialize a stable Rust workspace with a runtime independent of the desktop shell. Keep domain types free of Tauri, SQLite and parser types. Start with modules where separate crates add no value.
+- [x] Initialize a stable Rust workspace with a runtime independent of the desktop shell. Keep domain types free of Tauri, SQLite and parser types. Start with modules where separate crates add no value.
 - [ ] Connect a Tauri 2 shell to React and TypeScript. Prove a typed command round trip using actual runtime configuration. Restrict webview permissions to required commands.
 - [ ] Pin compatible dependencies and commit lockfiles. Document tested Windows prerequisites, package manager, clean installation, development launch and production build commands in the README.
 - [ ] Set up formatting, Rust checks, frontend type checking, tests and a production build in CI. Confirm a clean checkout opens the empty project state without keys or a running backend service.
