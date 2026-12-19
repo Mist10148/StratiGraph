@@ -118,7 +118,7 @@
 ### M2.03 Architecture and Analysis views
 
 - [ ] Add bounded neighborhood queries with depth, node and edge limits. Support package grouping, direction and type filters, expansion and visible truncation. Provide a keyboard-accessible list of the same relationships.
-- [ ] Connect each selectable edge to its rule, status and source span. Check the stale-source path from the graph as well as Explorer.
+- [x] Connect each selectable edge to its rule, status and source span. Check the stale-source path from the graph as well as Explorer.
 - [ ] Create findings with versioned rule IDs, scope, severity, evidence and recommendation. Filter by rule, scope and certainty. Require a reason and scope for suppression, retain original evidence and allow reversal.
 
 ### M2.04 Initial CLI and export

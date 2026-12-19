@@ -137,6 +137,11 @@ function App() {
     void act("status");
   }, []);
   useEffect(() => {
+    if (!pending && !running) {
+      const sync = () => void act("status");
+      window.addEventListener("focus", sync);
+      return () => window.removeEventListener("focus", sync);
+    }
     if (running && !pending) {
       const t = setTimeout(() => {
         void act("status");
