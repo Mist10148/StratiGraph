@@ -251,12 +251,7 @@ function App() {
               )}
             </div>
             {page === 2 && (
-              <Settings
-                key={JSON.stringify(p.config)}
-                p={p}
-                disabled={running || pending}
-                act={act}
-              />
+              <Settings p={p} disabled={running || pending} act={act} />
             )}
           </React.Fragment>
         )}
@@ -410,7 +405,12 @@ function Settings({
         onChange={() => notice(false)}
         onSubmit={async (e) => {
           e.preventDefault();
-          await act("save", { config: cfg });
+          const config = {
+            ...cfg,
+            exclude: cfg.exclude.map((s) => s.trim()).filter(Boolean),
+          };
+          edit(config);
+          await act("save", { config });
           notice(true);
         }}
       >
