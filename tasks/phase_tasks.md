@@ -179,19 +179,19 @@ Deferred. No external index format is supported in this preview. Revisit when a 
 
 ### M4.02 Impact paths
 
-- [ ] Traverse resolved dependencies in reverse from a selected provider. Deduplicate consumers, retain shortest explanation paths and bound depth and result count. Avoid returning the starting node through a cycle.
+- [x] Traverse resolved dependencies in reverse from a selected provider. Deduplicate consumers, retain shortest explanation paths and bound depth and result count. Avoid returning the starting node through a cycle.
 - [ ] Show direct and transitive consumers, unresolved coverage and truncation. Keep historical co-change in its own ranking. Test a diamond graph, an isolated file and a cycle.
 
 ### M4.03 Snapshot comparisons
 
-- [ ] Index selected revisions with recorded adapter and rule versions. Match entities across revisions with a documented method and confidence. Surface uncertain renames separately.
-- [ ] Compare nodes, edges, cycles, coverage and metric deltas. Flag incompatible definitions and missing coverage before displaying comparisons. Distinguish unavailable values from zero.
+- [x] Index selected revisions with recorded adapter and rule versions. Match entities across revisions with a documented method and confidence. Surface uncertain renames separately.
+- [x] Compare nodes, edges, cycles, coverage and metric deltas. Flag incompatible definitions and missing coverage before displaying comparisons. Distinguish unavailable values from zero.
 - [ ] Build Evolution and Impact views with revision selection and links to historical evidence. Read the selected revision's bytes for its spans. Never silently substitute working-tree source.
 
 ### M4.04 Reporting
 
-- [ ] Add CLI impact and diff commands with limits. Extend versioned JSON with base and head identities, path evidence, truncation and comparability flags. Test against earlier output fixtures.
-- [ ] If adding Markdown or CSV, verify that the format preserves limitations and escapes untrusted content. Document included fields and redactions.
+- [x] Add CLI impact and diff commands with limits. Extend versioned JSON with base and head identities, path evidence, truncation and comparability flags. Test against earlier output fixtures.
+- If adding Markdown or CSV, verify that the format preserves limitations and escapes untrusted content. Document included fields and redactions. M4 delivers JSON only, so this conditional check does not apply.
 
 ### M4 exit
 
