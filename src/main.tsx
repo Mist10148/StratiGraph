@@ -50,6 +50,14 @@ type Report = {
   diagnostics: string[];
   elapsed_ms: number;
   truncated: boolean;
+  refresh?: {
+    reused: number;
+    added: number;
+    modified: number;
+    removed: number;
+    rename_candidates: number;
+    fallback?: string;
+  };
 };
 type Job = {
   job: number;
@@ -118,7 +126,7 @@ function App() {
     try {
       const result = await api<Project | Job>(p?.repo, op, data);
       if (id !== version.current) return;
-      if (op === "start") {
+      if (op === "start" || op === "refresh") {
         set((old) => old && { ...old, event: result as Job });
         return;
       }
@@ -215,6 +223,15 @@ function App() {
           {pages[page]}
           <div className="spacer" />
           {pick}
+          {snap && (
+            <button
+              title="Recheck files and reuse unchanged parses"
+              disabled={pending || running}
+              onClick={() => act("refresh")}
+            >
+              Refresh
+            </button>
+          )}
           {p?.repo && scan}
         </header>
         {(error || job?.error) && (
@@ -393,6 +410,14 @@ function Overview({
               );
             })}
           </div>
+          {r.refresh && (
+            <p>
+              Refresh · {r.refresh.reused} reused · {r.refresh.added} added ·{" "}
+              {r.refresh.modified} modified · {r.refresh.removed} removed ·{" "}
+              {r.refresh.rename_candidates} possible renames{" "}
+              {r.refresh.fallback && " · Full parse: " + r.refresh.fallback}
+            </p>
+          )}
           <Summary repo={p.repo} snapshot={s.id} />
           <article className="row">
             <div>
