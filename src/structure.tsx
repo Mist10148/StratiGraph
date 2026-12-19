@@ -16,6 +16,7 @@ export type Site = {
   candidates: { file: number; symbol: string; span: Site["span"] }[];
 };
 type Finding = {
+  locations: { source: number; span: Site["span"]; path: string }[];
   id: string;
   scope: string;
   rule: string;
@@ -30,6 +31,7 @@ type Finding = {
 type Report = {
   total: number;
   cycles: number;
+  similarity_available: boolean;
   unresolved: number;
   definitions: string;
   projection: string;
@@ -86,7 +88,7 @@ export function Evidence({
   ctx,
   label,
 }: {
-  site: Site;
+  site: Pick<Site, "source" | "name" | "kind" | "span" | "rule" | "status">;
   path: string;
   ctx: Context;
   label?: string;
@@ -214,6 +216,7 @@ export function Findings(ctx: Context) {
           options={[
             "",
             "imports.cycle.v1",
+            "rust.shingles.v1",
             "rust.unresolved.v1",
             "syntax.unresolved.v1",
           ]}
@@ -222,13 +225,13 @@ export function Findings(ctx: Context) {
         />
         <Choice
           title="All severities"
-          options={["", "medium", "informational"]}
+          options={["", "medium", "low", "informational"]}
           value={filter.severity}
           onChange={(severity) => change({ severity })}
         />
         <Choice
           title="All certainty"
-          options={["", "derived", "unresolved"]}
+          options={["", "derived", "inferred", "unresolved"]}
           value={filter.status}
           onChange={(status) => change({ status })}
         />
@@ -260,6 +263,9 @@ export function Findings(ctx: Context) {
               {r.definitions}. {r.projection}. {r.limitations}
             </p>
           </details>
+          {!r.similarity_available && (
+            <p>Rescan to enable Rust similarity checks.</p>
+          )}
           {!r.count && (
             <p>No matching findings. Review filters and scan coverage.</p>
           )}
@@ -272,6 +278,24 @@ export function Findings(ctx: Context) {
               <p>
                 {f.scope} · {f.recommendation}
               </p>
+              {f.locations.map((location) => (
+                <div key={location.source} className="tools">
+                  <Evidence
+                    ctx={ctx}
+                    site={{
+                      ...location,
+                      name: location.path,
+                      kind: "Similarity candidate",
+                      rule: f.rule,
+                      status: f.status,
+                    }}
+                    path={location.path}
+                  />
+                  <span>
+                    Bytes [{location.span.start}, {location.span.end})
+                  </span>
+                </div>
+              ))}
               {f.evidence.map(({ site, path, target }) => (
                 <div className="tools" key={site.id}>
                   <Evidence ctx={ctx} site={site} path={path} />
@@ -319,7 +343,7 @@ export function Findings(ctx: Context) {
                   >
                     <label>
                       <input type="checkbox" required />
-                      This finding · {f.scope} · #{ctx.snapshot}
+                      This finding · {f.scope} · until evidence changes
                     </label>
                     <input
                       name="reason"

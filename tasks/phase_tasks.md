@@ -157,7 +157,7 @@
 ### M3.04 Similarity and findings
 
 - [x] Version token normalization, shingle size, minimum length, boilerplate exclusions and similarity threshold. Generate candidate pairs and verify with exact Jaccard similarity over normalized shingles.
-- [ ] Test exact copies, renamed variables, shared boilerplate and unrelated code. Expose both spans, score, threshold and method. Mark matches as candidates for review.
+- [x] Test exact copies, renamed variables, shared boilerplate and unrelated code. Expose both spans, score, threshold and method. Mark matches as candidates for review.
 - [x] Reconcile suppressions after edits. Retain a suppression only when its documented scope still applies. Test a changed rule version and a deleted file.
 
 ### M3 exit
