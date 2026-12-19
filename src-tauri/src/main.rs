@@ -14,6 +14,16 @@ struct Desktop {
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
     Status,
+    Structure {
+        snapshot: SnapshotId,
+        filter: Box<strata::view::Filter>,
+    },
+    Suppress {
+        snapshot: SnapshotId,
+        id: String,
+        scope: String,
+        reason: Option<String>,
+    },
     Pick,
     Start,
     Cancel {
@@ -68,6 +78,23 @@ impl Desktop {
                 anyhow::ensure!(!busy, "Scan in progress");
                 store.remove()?;
             }
+            Request::Structure { snapshot, filter } => {
+                let s = store.clone();
+                drop(selected);
+                return s.analyze(snapshot)?.view(*filter);
+            }
+            Request::Suppress {
+                snapshot,
+                id,
+                scope,
+                reason,
+            } => {
+                anyhow::ensure!(!busy, "Scan in progress");
+                let s = store.clone();
+                drop(selected);
+                s.suppress(snapshot, &id, &scope, reason.as_deref())?;
+                return Ok(Value::Null);
+            }
             Request::Search {
                 snapshot,
                 query,
@@ -95,11 +122,17 @@ impl Desktop {
 }
 #[tauri::command]
 async fn request(
-    state: tauri::State<'_, Desktop>,
+    app: tauri::AppHandle,
     action: Request,
     repo: Option<RepoId>,
 ) -> Result<Value, String> {
-    state.handle(action, repo).map_err(|e| format!("{e:#}"))
+    tauri::async_runtime::spawn_blocking(move || {
+        app.state::<Desktop>()
+            .handle(action, repo)
+            .map_err(|e| format!("{e:#}"))
+    })
+    .await
+    .map_err(|_| "Desktop operation interrupted".to_owned())?
 }
 fn main() {
     tauri::Builder::default()
