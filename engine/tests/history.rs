@@ -405,6 +405,71 @@ fn dataset_freezes_parent_features_and_rejects_leakage() -> Result<()> {
     let modified = strata::learning::temporal(&changed_test, 73, |_| Ok(()))?;
     assert_eq!(experiment.candidate.means, modified.candidate.means);
     assert_eq!(experiment.candidate.weights, modified.candidate.weights);
+    let artifact = experiment.portable()?;
+    let encoded = serde_json::to_vec(&artifact)?;
+    let model: strata::learning::PortableArtifact = serde_json::from_slice(&encoded)?;
+    let reloaded = model.replay(&dataset)?;
+    assert!(
+        (reloaded.mean_reciprocal_rank - experiment.held_out[3].mean_reciprocal_rank).abs()
+            <= 1e-12
+    );
+    assert!(model.replay(&changed_test).is_err());
+    let mut damaged: strata::learning::PortableArtifact = serde_json::from_slice(&encoded)?;
+    damaged.payload.push(' ');
+    assert!(damaged.replay(&dataset).is_err());
+    let mut incompatible: strata::learning::PortableArtifact = serde_json::from_slice(&encoded)?;
+    incompatible.payload = incompatible
+        .payload
+        .replace(strata::dataset::SCHEMA, "unsupported");
+    incompatible.checksum = blake3::hash(incompatible.payload.as_bytes())
+        .to_hex()
+        .to_string();
+    assert!(incompatible.replay(&dataset).is_err());
+    let mut huge: strata::learning::PortableArtifact = serde_json::from_slice(&encoded)?;
+    huge.payload.push_str(&" ".repeat(64 * 1024));
+    assert!(huge.replay(&dataset).is_err());
+    assert!(
+        serde_json::from_str::<strata::learning::PortableArtifact>(r#"{"version":1}"#).is_err()
+    );
+    use strata::models::Prediction;
+    let data = tempfile::tempdir()?;
+    let registry = strata::models::Registry::open(&data.path().join("models"))?;
+    fs::write(root.path().join("a.rs"), "fn working_copy() {}")?;
+    let store = Store::open(root.path(), &data.path().join("indexes"))?;
+    store.index(|_| Ok(()), |tx| Ok(tx.commit()?))?;
+    let working = store.snapshot()?.unwrap().id;
+    let revision = dataset.events[2].parent.clone();
+    let (historical, _) = store.index_revision(&revision, |_| Ok(()), |tx| Ok(tx.commit()?))?;
+    assert!(matches!(
+        registry.rank(&store, historical.clone(), "a.rs", 1)?,
+        Prediction::Unavailable { .. }
+    ));
+    let card = registry.import(&artifact)?;
+    assert!(!card.active);
+    registry.select(Some(&card.id))?;
+    assert!(registry.import(&damaged).is_err());
+    let reopened = strata::models::Registry::open(&data.path().join("models"))?;
+    assert!(reopened.list()?[0].active);
+    assert!(matches!(
+        reopened.rank(&store, working.clone(), "a.rs", 1)?,
+        Prediction::Unavailable { .. }
+    ));
+    let Prediction::Available(ranking) = reopened.rank(&store, historical.clone(), "a.rs", 1)?
+    else {
+        anyhow::bail!("Expected a compatible historical model ranking");
+    };
+    assert_eq!(ranking.revision, revision);
+    assert_eq!(ranking.eligible_candidates, 3);
+    assert!(ranking.truncated);
+    assert!(ranking.candidates[0].score.is_finite());
+    reopened.select(None)?;
+    assert!(matches!(
+        reopened.rank(&store, historical, "a.rs", 1)?,
+        Prediction::Unavailable { .. }
+    ));
+    reopened.remove(&card.id)?;
+    assert!(reopened.list()?.is_empty());
+    assert_eq!(store.search(working, "working_copy", 0, false)?.len(), 1);
     assert!(matches!(
         progress.last(),
         Some(strata::learning::Progress::HeldOut)

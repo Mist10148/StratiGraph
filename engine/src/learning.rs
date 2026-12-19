@@ -1,13 +1,31 @@
 //! CPU-only evaluation of the co-change ranking task.
-use crate::dataset::{Dataset, Event, Features, Pair, SplitManifest, SCHEMA};
+use crate::{
+    dataset::{Dataset, Event, Features, Pair, SplitManifest, SCHEMA},
+    Config,
+};
 use anyhow::{ensure, Result};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, time::Instant};
 
 const WIDTH: usize = 11;
 const CUTS: [usize; 3] = [1, 3, 5];
 const MAX_ROWS: usize = 500_000;
 const GRID: [(f64, usize); 4] = [(0.01, 8), (0.03, 8), (0.01, 24), (0.03, 24)];
+const TASK: &str = "next-first-parent-commit-co-change";
+const PROBE: [f64; WIDTH] = [120.0, 4.0, 2.0, 0.0, 25.0, 3.0, 2.0, 0.0, 0.0, 1.0, 0.0];
+const FEATURE_ORDER: [&str; WIDTH] = [
+    "physical_lines",
+    "complexity",
+    "fan_in",
+    "reverse_import_distance",
+    "prior_churn",
+    "prior_changes",
+    "prior_pair_support",
+    "complexity_missing",
+    "fan_in_missing",
+    "distance_missing",
+    "churn_missing",
+];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Progress {
@@ -35,17 +53,160 @@ pub struct Experiment {
     pub held_out: Vec<Evaluation>,
     pub training_rows: usize,
     pub training_ms: u128,
+    adapters: String,
+    resolver: String,
+    config: Config,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct Candidate {
-    pub feature_order: [&'static str; WIDTH],
     pub means: [f64; WIDTH],
     pub scales: [f64; WIDTH],
     pub weights: [f64; WIDTH],
     pub bias: f64,
     pub rate: f64,
     pub epochs: usize,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PortableArtifact {
+    pub version: u32,
+    pub checksum: String,
+    pub payload: String,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Payload {
+    pub(crate) task: String,
+    pub(crate) feature_schema: String,
+    pub(crate) features: Vec<String>,
+    pub(crate) dataset_hash: String,
+    pub(crate) split_hashes: [String; 3],
+    pub(crate) seed: u64,
+    candidate: Candidate,
+    pub(crate) held_out_mrr: f64,
+    pub(crate) frequency_mrr: f64,
+    probe_score: f64,
+    pub(crate) adapters: String,
+    pub(crate) resolver: String,
+    pub(crate) config: Config,
+}
+
+impl Payload {
+    pub(crate) fn score(&self, row: &Features) -> f64 {
+        encoded_score(&self.candidate, features(row))
+    }
+}
+
+impl Experiment {
+    pub fn portable(&self) -> Result<PortableArtifact> {
+        let payload = serde_json::to_string(&Payload {
+            task: TASK.into(),
+            feature_schema: SCHEMA.into(),
+            features: FEATURE_ORDER.iter().map(|s| (*s).to_owned()).collect(),
+            dataset_hash: self.dataset_hash.clone(),
+            split_hashes: [
+                self.split.train.hash.clone(),
+                self.split.validation.hash.clone(),
+                self.split.test.hash.clone(),
+            ],
+            seed: self.seed,
+            candidate: self.candidate.clone(),
+            adapters: self.adapters.clone(),
+            resolver: self.resolver.clone(),
+            config: self.config.clone(),
+            probe_score: encoded_score(&self.candidate, PROBE),
+            held_out_mrr: self
+                .held_out
+                .iter()
+                .find(|r| r.method == "logistic")
+                .expect("candidate evaluated")
+                .mean_reciprocal_rank,
+            frequency_mrr: self
+                .held_out
+                .iter()
+                .find(|r| r.method == "prior_frequency")
+                .expect("baseline evaluated")
+                .mean_reciprocal_rank,
+        })?;
+        Ok(PortableArtifact {
+            version: 1,
+            checksum: blake3::hash(payload.as_bytes()).to_hex().to_string(),
+            payload,
+        })
+    }
+}
+
+impl PortableArtifact {
+    pub(crate) fn decode(&self) -> Result<Payload> {
+        ensure!(
+            self.version == 1 && self.payload.len() <= 64 * 1024,
+            "Unsupported model format or size"
+        );
+        ensure!(
+            blake3::hash(self.payload.as_bytes()).to_hex().as_str() == self.checksum,
+            "Model checksum mismatch"
+        );
+        let payload: Payload = serde_json::from_str(&self.payload)?;
+        payload.config.validate()?;
+        ensure!(
+            payload.task == TASK
+                && payload.feature_schema == SCHEMA
+                && payload.features == FEATURE_ORDER
+                && payload.adapters == crate::adapters::versions()
+                && payload.resolver == crate::resolver::RULE,
+            "Incompatible model task or feature schema"
+        );
+        let candidate = &payload.candidate;
+        ensure!(
+            payload.seed != 0
+                && GRID.contains(&(candidate.rate, candidate.epochs))
+                && [payload.held_out_mrr, payload.frequency_mrr]
+                    .iter()
+                    .all(|v| (0.0..=1.0).contains(v))
+                && candidate.bias.abs() <= 1e6
+                && candidate.weights.iter().all(|v| v.abs() <= 1e6)
+                && candidate.means.iter().all(|v| v.abs() <= 1e20)
+                && candidate.scales.iter().all(|v| *v > 0.0 && *v <= 1e20),
+            "Invalid model parameters or evaluation metadata"
+        );
+        ensure!(
+            std::iter::once(&payload.dataset_hash)
+                .chain(&payload.split_hashes)
+                .all(|h| h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit())),
+            "Invalid model training provenance"
+        );
+        ensure!(
+            (encoded_score(candidate, PROBE) - payload.probe_score).abs() <= 1e-12,
+            "Reloaded model does not reproduce its reference score"
+        );
+        Ok(payload)
+    }
+
+    pub fn replay(&self, dataset: &Dataset) -> Result<Evaluation> {
+        let model = self.decode()?;
+        let split = dataset.temporal_split()?;
+        ensure!(
+            model.dataset_hash == split.dataset_hash
+                && model.split_hashes == [split.train.hash, split.validation.hash, split.test.hash],
+            "Dataset or split does not match model provenance"
+        );
+        let test = &dataset.events[split.train.events.len() + split.validation.events.len()..];
+        let evaluated = score(
+            test,
+            "logistic",
+            |p| predict(&model.candidate, p),
+            &mut || Ok(()),
+        )?;
+        ensure!(
+            (evaluated.mean_reciprocal_rank - model.held_out_mrr).abs() <= 1e-12,
+            "Reloaded ranking differs from recorded evaluation"
+        );
+        Ok(evaluated)
+    }
 }
 
 #[derive(Serialize)]
@@ -125,19 +286,6 @@ pub fn temporal(
     for (trial, (rate, epochs)) in GRID.into_iter().enumerate() {
         let trial = trial + 1;
         let mut model = Candidate {
-            feature_order: [
-                "physical_lines",
-                "complexity",
-                "fan_in",
-                "reverse_import_distance",
-                "prior_churn",
-                "prior_changes",
-                "prior_pair_support",
-                "complexity_missing",
-                "fan_in_missing",
-                "distance_missing",
-                "churn_missing",
-            ],
             means,
             scales,
             weights: [0.0; WIDTH],
@@ -225,7 +373,7 @@ pub fn temporal(
         )?,
     ];
     Ok(Experiment {
-        task: "next-first-parent-commit-co-change",
+        task: TASK,
         feature_schema: SCHEMA,
         seed,
         dataset_hash: split.dataset_hash.clone(),
@@ -235,6 +383,9 @@ pub fn temporal(
         held_out,
         training_rows,
         training_ms,
+        adapters: dataset.adapters.clone(),
+        resolver: dataset.resolver.clone(),
+        config: dataset.config.clone(),
     })
 }
 
@@ -296,10 +447,11 @@ fn sigmoid(value: f64) -> f64 {
 }
 
 fn predict(model: &Candidate, pair: &Pair) -> f64 {
-    linear(
-        model,
-        &normalize(features(&pair.features), &model.means, &model.scales),
-    )
+    encoded_score(model, features(&pair.features))
+}
+
+fn encoded_score(model: &Candidate, row: [f64; WIDTH]) -> f64 {
+    linear(model, &normalize(row, &model.means, &model.scales))
 }
 
 fn score(
