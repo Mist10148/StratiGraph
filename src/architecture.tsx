@@ -13,8 +13,9 @@ type Node = {
   id: number;
   path: string;
   package: string;
-  fan_in: number;
-  fan_out: number;
+  language: string;
+  fan_in: number | null;
+  fan_out: number | null;
   metrics: Record<string, number | null>;
 };
 type MapData = {
@@ -154,7 +155,8 @@ export function Architecture({ anchor, ...ctx }: Context & { anchor?: Hit }) {
                 </button>
               </div>
               <span>
-                Import fan-in {current.fan_in} · fan-out {current.fan_out}
+                {current.language} · Import fan-in {current.fan_in ?? "N/A"} ·
+                fan-out {current.fan_out ?? "N/A"}
               </span>
               <div className="measures">
                 {Object.entries(current.metrics).map(([k, v]) => (
@@ -433,7 +435,7 @@ function Canvas({
                   {name(n).length > 18 ? name(n).slice(0, 15) + "…" : name(n)}
                 </text>
                 <text textAnchor="middle" y="15" className="counts">
-                  {n.fan_in} in · {n.fan_out} out
+                  {n.fan_in ?? "N/A"} in · {n.fan_out ?? "N/A"} out
                 </text>
               </g>
             );

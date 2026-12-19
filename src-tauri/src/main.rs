@@ -49,7 +49,7 @@ impl Desktop {
     fn handle(&self, request: Request, repo: Option<RepoId>) -> anyhow::Result<Value> {
         let picked = if matches!(request, Request::Pick) {
             rfd::FileDialog::new()
-                .set_title("Open a local Rust project")
+                .set_title("Open a local source project")
                 .pick_folder()
         } else {
             None

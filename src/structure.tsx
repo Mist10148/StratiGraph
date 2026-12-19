@@ -211,7 +211,12 @@ export function Findings(ctx: Context) {
         />
         <Choice
           title="All rules"
-          options={["", "imports.cycle.v1", "rust.unresolved.v1"]}
+          options={[
+            "",
+            "imports.cycle.v1",
+            "rust.unresolved.v1",
+            "syntax.unresolved.v1",
+          ]}
           value={filter.rule}
           onChange={(rule) => change({ rule })}
         />

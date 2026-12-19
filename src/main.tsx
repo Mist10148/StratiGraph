@@ -43,6 +43,16 @@ type Config = {
 };
 type Report = {
   indexed: number;
+  languages?: Record<
+    string,
+    {
+      files: number;
+      symbols: number;
+      syntax_errors: number;
+      unsupported_sites: number;
+      failed: number;
+    }
+  >;
   symbols: number;
   failed: number;
   discovered: number;
@@ -253,10 +263,10 @@ function App() {
             <div className="emblem">
               <Layers />
             </div>
-            <small>StratiGraph / Rust</small>
+            <small>StratiGraph / Local</small>
             <h1>Explore a local project</h1>
             <p>
-              Choose a folder to index Rust declarations and inspect their
+              Choose a folder to index source declarations and inspect their
               source.
               <br />
               Your files stay on this device and remain unchanged.
@@ -309,7 +319,7 @@ function App() {
                 <Findings key={snap.id} repo={p.repo} snapshot={snap.id} />
               ) : (
                 <section className="center">
-                  <h2>Scan to analyze Rust files</h2>
+                  <h2>Scan to analyze source files</h2>
                   {scan}
                 </section>
               ))}
@@ -371,8 +381,8 @@ function Overview({
           <ScanLine />
           <h2>Ready to index</h2>
           <p>
-            Scan this folder for Rust files. Review limits and exclusions in
-            Settings.
+            Scan Rust, Python, JavaScript and TypeScript files. Review limits
+            and exclusions in Settings.
           </p>
           {scan}
         </article>
@@ -395,7 +405,7 @@ function Overview({
           )}
           <div className="cards">
             {[
-              [FileCode2, "Rust files", r.indexed],
+              [FileCode2, "Source files", r.indexed],
               [Braces, "Declarations", r.symbols],
               [SkipForward, "Skipped", skips.reduce((n, [, v]) => n + v, 0)],
               [AlertTriangle, "Failed", r.failed],
@@ -433,6 +443,16 @@ function Overview({
             </button>
           </article>
           <h2>Coverage & diagnostics</h2>
+          {Object.entries(r.languages ?? {}).map(([name, c]) => (
+            <div key={name} className="item">
+              <strong>{name}</strong>
+              <span>
+                Files {c.files} · Declarations {c.symbols} · Syntax errors{" "}
+                {c.syntax_errors} · Unsupported sites {c.unsupported_sites} ·{" "}
+                {c.failed} failed
+              </span>
+            </div>
+          ))}
           {skips.map(([k, v]) => (
             <div className="item" key={k}>
               {k}
@@ -470,9 +490,9 @@ function Settings({
       <small>Project settings</small>
       <h1>Index preferences</h1>
       <p>
-        Rust declarations, simple scoped calls and imports. No macro expansion,
-        type resolution or build scripts. One background worker scans files in
-        sequence.
+        Rust scoped calls and imports. Syntax only for Python, JavaScript and
+        TypeScript. No macro expansion, type resolution or build scripts. One
+        background worker scans files in sequence.
       </p>
       <form
         onChange={() => notice(false)}
