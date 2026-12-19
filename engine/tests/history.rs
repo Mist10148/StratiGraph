@@ -206,3 +206,107 @@ fn historical_snapshot_preserves_worktree_refresh_and_serves_original_spans() ->
     assert_eq!(fs::read(root.path().join("lib.rs"))?, b"fn dirty() {}");
     Ok(())
 }
+
+#[test]
+fn comparison_reports_indexed_drift_and_gates_incompatible_versions() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let data = tempfile::tempdir()?;
+    let git = Repository::init(root.path())?;
+    let base = commit(
+        &git,
+        Some("HEAD"),
+        &[],
+        &[
+            ("lib.rs", b"mod a; mod b; mod c; mod old;", 0o100644),
+            (
+                "a.rs",
+                b"use crate::b::beta;\npub fn alpha() {}\n",
+                0o100644,
+            ),
+            (
+                "b.rs",
+                b"use crate::a::alpha;\npub fn beta() {}\n",
+                0o100644,
+            ),
+            ("c.rs", b"pub fn gamma() {}\n", 0o100644),
+            ("old.rs", b"fn same() {}\n", 0o100644),
+        ],
+    )?;
+    let head = commit(
+        &git,
+        Some("HEAD"),
+        &[base],
+        &[
+            ("lib.rs", b"mod a; mod b; mod c; mod new;", 0o100644),
+            (
+                "a.rs",
+                b"use crate::c::gamma;\npub fn alpha() {}\npub fn added() {}\n",
+                0o100644,
+            ),
+            ("b.rs", b"pub fn beta() {}\n", 0o100644),
+            (
+                "c.rs",
+                b"use crate::a::alpha;\npub fn gamma() {}\n",
+                0o100644,
+            ),
+            ("new.rs", b"fn same() {}\n", 0o100644),
+        ],
+    )?;
+    let store = Store::open(root.path(), data.path())?;
+    let index = |id: Oid| {
+        store
+            .index_revision(&id.to_string(), |_| Ok(()), |tx| Ok(tx.commit()?))
+            .map(|r| r.0)
+    };
+    let a = index(base)?;
+    let b = index(head)?;
+    let comparison = store.compare(a.clone(), b.clone(), 15)?;
+    assert!(comparison.comparable);
+    assert!(!comparison.coverage_limited);
+    assert_eq!(comparison.base.revision, Some(base.to_string()));
+    assert_eq!(comparison.head.revision, Some(head.to_string()));
+    let changes = comparison.changes.unwrap();
+    assert_eq!(changes.files.added.items[0].path, "new.rs");
+    assert_eq!(changes.files.removed.items[0].path, "old.rs");
+    assert!(changes
+        .symbols
+        .added
+        .items
+        .iter()
+        .any(|s| s.symbol.name == "added"));
+    assert_eq!(changes.rename_candidates.items[0].before.path, "old.rs");
+    assert_eq!(changes.relationships.added.total, 2);
+    assert_eq!(changes.relationships.removed.total, 2);
+    assert_eq!(changes.cycles.added.items[0].members, ["a.rs", "c.rs"]);
+    assert_eq!(changes.cycles.removed.items[0].members, ["a.rs", "b.rs"]);
+    let metric = changes
+        .metrics
+        .items
+        .iter()
+        .find(|m| m.before.path == "a.rs")
+        .unwrap();
+    assert_eq!(metric.delta.physical, 1);
+    assert_eq!(metric.delta.code, Some(1));
+    assert!(
+        store
+            .compare(a.clone(), b.clone(), 1)?
+            .changes
+            .unwrap()
+            .relationships
+            .added
+            .truncated
+    );
+    let db = rusqlite::Connection::open(data.path().join(format!("{}.sqlite", store.repo.0)))?;
+    db.execute(
+        "UPDATE snapshots SET definitions='future' WHERE id=?",
+        [b.0],
+    )?;
+    let incompatible = store.compare(a, b, 20)?;
+    assert!(!incompatible.comparable);
+    assert!(incompatible.changes.is_none());
+    assert!(incompatible
+        .cautions
+        .iter()
+        .any(|v| v.contains("producer versions")));
+    Ok(())
+}
