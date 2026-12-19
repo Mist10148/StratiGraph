@@ -58,7 +58,10 @@ pub fn resolve(docs: &[(i64, Document)], mut emit: impl FnMut(Site) -> Result<()
     let mut roots: HashMap<&str, Vec<&Document>> = HashMap::new();
     let split = |d: &Document| {
         let (dir, file) = d.path.rsplit_once('/').unwrap_or(("", &d.path));
-        (dir.to_owned(), file.trim_end_matches(".rs").to_owned())
+        (
+            dir.to_owned(),
+            file.strip_suffix(".rs").unwrap_or(file).to_owned(),
+        )
     };
     for (_, d) in docs {
         let (dir, name) = d.path.rsplit_once('/').unwrap_or(("", &d.path));
@@ -98,6 +101,7 @@ pub fn resolve(docs: &[(i64, Document)], mut emit: impl FnMut(Site) -> Result<()
             let qualified = join(&prefix, &s.qualified);
             let module = qualified.rsplit_once("::").map_or("", |x| x.0).to_owned();
             let blocked = d.errors
+                || d.facts.opaque
                 || s.qualified
                     .match_indices("::")
                     .map(|(i, _)| &s.qualified[..i])
@@ -133,6 +137,14 @@ pub fn resolve(docs: &[(i64, Document)], mut emit: impl FnMut(Site) -> Result<()
             let module = join(&prefix, &s.scope);
             let import = s.kind == Kind::Imports;
             let mut reason = s.reason;
+            if s.scope
+                .match_indices("::")
+                .map(|(i, _)| &s.scope[..i])
+                .chain([s.scope.as_str(), s.owner.as_str()])
+                .any(|q| d.facts.blocked.contains(q))
+            {
+                reason = Some("conditional or unsupported enclosing scope");
+            }
             let mut method = if import {
                 "explicit import"
             } else {
@@ -171,6 +183,9 @@ pub fn resolve(docs: &[(i64, Document)], mut emit: impl FnMut(Site) -> Result<()
                     }
                 }
             }
+            if d.facts.opaque {
+                reason = Some("item macro may affect scope")
+            }
             if d.errors {
                 reason = Some("syntax errors")
             }
@@ -185,6 +200,13 @@ pub fn resolve(docs: &[(i64, Document)], mut emit: impl FnMut(Site) -> Result<()
                             && !module.starts_with(&format!("{}::", one.module)) =>
                     {
                         Some("visibility uncertain")
+                    }
+                    [one]
+                        if one.module.rsplit_once("::").is_some_and(|(parent, _)| {
+                            module != parent && !module.starts_with(&format!("{parent}::"))
+                        }) =>
+                    {
+                        Some("nested module visibility uncertain")
                     }
                     [_] => None,
                     _ => Some("ambiguous declarations"),

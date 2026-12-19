@@ -122,6 +122,7 @@ pub struct Facts {
     decisions: usize,
     pub sites: Vec<RawSite>,
     pub modules: Vec<String>,
+    pub opaque: bool,
     pub visible: std::collections::HashSet<usize>,
     pub blocked: std::collections::HashSet<String>,
     pub shadows: std::collections::HashSet<String>,
@@ -167,6 +168,12 @@ fn collect(n: Node, text: &str, scope: &str, owner: &str, f: &mut Facts) -> Resu
         _ => {}
     }
     match n.kind() {
+        "macro_invocation"
+            if n.parent()
+                .is_some_and(|p| matches!(p.kind(), "source_file" | "declaration_list")) =>
+        {
+            f.opaque = true;
+        }
         "mod_item" => {
             if attributed(n) || !owner.is_empty() {
                 f.blocked.insert(full.clone());

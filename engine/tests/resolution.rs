@@ -54,3 +54,24 @@ fn labeled_sites() -> Result<()> {
     assert_eq!(sites[7].candidates.len(), 2);
     Ok(())
 }
+
+#[test]
+fn unsupported_bindings_are_never_promoted() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    for (name,src) in [
+ ("lib.rs","mod a; mod b; #[cfg(test)] fn conditional(){} fn f(){conditional(); a::private(); a::nested::public();}"),
+ ("a.rs","fn private(){} mod nested {pub fn public(){}}"),
+ ("b.rs","make_items!(); fn f(){generated();}"),
+ ("other.rs","fn call(){} fn nested(){fn call(){} call();}"),
+ ]{std::fs::write(dir.path().join(name),src)?}
+    let mut input = Input::default();
+    scan::scan(&scan::root(dir.path())?, &Config::default(), &mut input)?;
+    let mut count = 0;
+    resolve(&input.0, |s| {
+        count += 1;
+        assert!(s.target.is_none(), "{s:?}");
+        Ok(())
+    })?;
+    assert_eq!(count, 6);
+    Ok(())
+}
