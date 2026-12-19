@@ -46,6 +46,11 @@ fn semantic(s: &Store) -> Result<Value> {
         .iter()
         .map(|f| {
             let mut v = json!(f);
+            if let Some(pair) = &f.similarity {
+                v["id"] = json!([path(pair.left), path(pair.right)]);
+                v["similarity"]["left"] = json!(path(pair.left));
+                v["similarity"]["right"] = json!(path(pair.right));
+            }
             v["members"] = json!(f.members.iter().copied().map(path).collect::<Vec<_>>());
             if f.rule == "imports.cycle.v1" {
                 v["id"] = json!(format!("cycle-{}", f.scope))
@@ -153,5 +158,82 @@ fn cancelled_refresh_retains_readers() -> Result<()> {
     assert_eq!(semantic(&Store::open(p.path(), data.path())?)?, before);
     assert_eq!(refresh(&s)?.refresh.unwrap().reused, 1);
     assert_ne!(semantic(&s)?, before);
+    Ok(())
+}
+
+#[test]
+fn decision_lifetime() -> Result<()> {
+    let p = tempfile::tempdir()?;
+    let data = tempfile::tempdir()?;
+    let path = p.path().join("x.rs");
+    let src = "fn f(){missing();}";
+    fs::write(&path, src)?;
+    let s = Store::open(p.path(), data.path())?;
+    full(&s)?;
+    let read = || s.analyze(s.snapshot()?.unwrap().id);
+    let suppress = || {
+        let a = read()?;
+        s.suppress(a.snapshot, &a.findings[0].id, "x.rs", Some("reviewed"))
+    };
+    suppress()?;
+    fs::write(p.path().join("a.rs"), "fn unrelated(){}")?;
+    refresh(&s)?;
+    assert_eq!(read()?.findings[0].suppression.as_deref(), Some("reviewed"));
+    let c = rusqlite::Connection::open(data.path().join(format!("{}.sqlite", s.repo.0)))?;
+    c.execute_batch("UPDATE suppressions SET finding='stable-prior-rule'")?;
+    refresh(&s)?;
+    assert!(read()?.findings[0].suppression.is_none());
+    suppress()?;
+    fs::write(&path, format!("{src} // edited"))?;
+    refresh(&s)?;
+    assert!(read()?.findings[0].suppression.is_none());
+    suppress()?;
+    fs::remove_file(&path)?;
+    refresh(&s)?;
+    assert!(read()?.findings.is_empty());
+    fs::write(&path, src)?;
+    refresh(&s)?;
+    assert!(read()?.findings[0].suppression.is_none());
+    Ok(())
+}
+
+#[test]
+fn mixed_tree_replacement() -> Result<()> {
+    let p = tempfile::tempdir()?;
+    let data = tempfile::tempdir()?;
+    let clean = tempfile::tempdir()?;
+    let s = Store::open(p.path(), data.path())?;
+    let other = Store::open(p.path(), clean.path())?;
+    let src="fn sum(input: &[i32])->i32 { let mut result=0; for x in input { if *x > 0 { result += x; } else { result -= 1; } } result }";
+    for (name, text) in [
+        ("a.rs", src),
+        ("b.rs", src),
+        ("a.py", "def go(): pass"),
+        ("a.js", "export function f(){go()}"),
+        ("a.ts", "export class X {}"),
+        ("a.tsx", "function Z(){return <div/>}"),
+    ] {
+        fs::write(p.path().join(name), text)?
+    }
+    full(&s)?;
+    for (name, src) in [
+        ("a.py", "class X: pass"),
+        ("a.js", "export function changed(){}"),
+        ("a.ts", "import type {X} from 'x';"),
+        ("a.tsx", "function Q(){return <span/>}"),
+        ("a.rs", "fn changed(){}"),
+    ] {
+        fs::write(p.path().join(name), src)?;
+        let r = refresh(&s)?.refresh.unwrap();
+        assert_eq!(r.reused, 5);
+        full(&other)?;
+        assert_eq!(semantic(&s)?, semantic(&other)?);
+    }
+    fs::remove_file(p.path().join("a.js"))?;
+    fs::write(p.path().join("a.ts"), "class NewTree {}")?;
+    fs::write(p.path().join("other.py"), "def b(): pass")?;
+    refresh(&s)?;
+    full(&other)?;
+    assert_eq!(semantic(&s)?, semantic(&other)?);
     Ok(())
 }

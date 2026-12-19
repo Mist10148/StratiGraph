@@ -191,12 +191,15 @@ impl Store {
             "INSERT INTO similarity VALUES(?,?)",
             params![id, serde_json::to_string(&pairs)?],
         )?;
-        tx.execute("DELETE FROM snapshots WHERE id<>?", [id])?;
+
         report.elapsed_ms = start.elapsed().as_millis() as u64;
         tx.execute(
             "UPDATE snapshots SET report=? WHERE id=?",
             params![serde_json::to_string(&report)?, id],
         )?;
+        self.reconcile(&tx, id)?;
+        progress(&report)?;
+        tx.execute("DELETE FROM snapshots WHERE id<>?", [id])?;
         publish(tx)?;
         Ok(report)
     }

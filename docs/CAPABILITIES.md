@@ -31,7 +31,7 @@ The [resolver fixture](../engine/tests/resolution.rs) and [graph fixture](../eng
 | Partial information | Unsupported syntax, ambiguous declarations, conditional targets, opaque macro scopes and uncertain visibility can prevent resolution. No type checking or inference of build configuration. Reference extraction covers imports, call targets and macro invocations. |
 | Projections | File endpoints, directed from consumer to provider. Distinct resolved imports alone count for fan-in, fan-out and cycles, including self-imports. Calls appear on the map. Unresolved sites appear in Analysis. Package labels approximate directories preceding src. |
 
-An SCC yields one witness, with evidence IDs in traversal order. Its first member by file ID anchors the finding. Import cycles are derived and medium severity. Unresolved sites are informational. Suppression applies to one finding, scope and snapshot, survives restart and ends on replacement. A rescan discards the previous snapshot.
+An SCC yields one witness, with evidence IDs in traversal order. Its first member by file ID anchors the finding. Import cycles are derived and medium severity. Unresolved sites are informational. M2 suppressions are snapshot-local. New decisions survive replacement only when the versioned rule, grammar, affected paths, content hashes, summary and supporting sites match. Changed or deleted evidence drops the decision. A rescan discards the previous snapshot.
 
 The scan accepts up to 20,000 sites per file, 250,000 per snapshot and 50,000 shadow entries per file. Site and declaration metadata are retained in memory during resolution. Queries rebuild the full analysis from SQLite before returning bounded results. Large snapshots can be slow and memory intensive.
 

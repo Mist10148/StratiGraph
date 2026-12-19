@@ -55,6 +55,9 @@ impl Store {
     pub fn analyze(&self, snapshot: SnapshotId) -> Result<Analysis> {
         let mut c = self.connect()?;
         let tx = c.transaction()?;
+        self.read_analysis(&tx, snapshot)
+    }
+    fn read_analysis(&self, tx: &rusqlite::Connection, snapshot: SnapshotId) -> Result<Analysis> {
         let (coverage,grammar,resolver):(String,String,String)=tx.query_row("SELECT report,grammar,version FROM snapshots JOIN structures ON id=snapshot WHERE id=?",[snapshot.0],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).context("Snapshot expired or predates structural analysis. Rescan.")?;
         ensure!(resolver == RULE, "Unsupported resolver. Rescan.");
         let mut nodes = BTreeMap::new();
@@ -163,9 +166,41 @@ impl Store {
             })?
             .collect::<rusqlite::Result<BTreeMap<_, _>>>()?;
         for f in &mut findings {
-            f.suppression = reasons.remove(&f.id)
+            if reasons.is_empty() {
+                break;
+            }
+            f.suppression = reasons
+                .remove(&f.id)
+                .or_else(|| reasons.remove(&scope_key(f, &nodes, &sites, &grammar)))
         }
         Ok(Analysis{schema:2,repo:self.repo.clone(),snapshot,coverage:serde_json::from_str(&coverage)?,grammar,resolver,projection:"file.imports.v1 · distinct resolved consumer → provider",definitions:"rust.metrics.v1 · physical LF lines, code before comments, whitespace blank, complexity 1 + if/while/for/match arms per file",limitations:"Python, JavaScript and TypeScript are syntax-only. Rust static subset only. Direct sibling modules, simple free functions. No macro expansion, cfg evaluation, external resolution, trait dispatch or runtime guarantees. Up to eight candidates. Packages estimated by src directory.",nodes,sites,findings,unresolved,similarity_available})
+    }
+    pub(crate) fn reconcile(&self, tx: &rusqlite::Connection, id: i64) -> Result<()> {
+        let mut q=tx.prepare("SELECT finding,scope,reason FROM suppressions WHERE snapshot<>? AND finding LIKE 'stable-%'")?;
+        let mut prior = q
+            .query_map([id], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    (r.get::<_, String>(1)?, r.get::<_, String>(2)?),
+                ))
+            })?
+            .collect::<rusqlite::Result<BTreeMap<_, _>>>()?;
+        if prior.is_empty() {
+            return Ok(());
+        }
+        let a = self.read_analysis(tx, SnapshotId(id))?;
+        for f in &a.findings {
+            let key = scope_key(f, &a.nodes, &a.sites, &a.grammar);
+            if let Some((path, reason)) = prior.remove(&key) {
+                if f.scope == path {
+                    tx.execute(
+                        "INSERT INTO suppressions VALUES(?,?,?,?)",
+                        params![id, key, path, reason],
+                    )?;
+                }
+            }
+        }
+        Ok(())
     }
     pub fn suppress(
         &self,
@@ -176,10 +211,12 @@ impl Store {
     ) -> Result<()> {
         ensure!(id.len() <= 64 && scope.len() <= 32768, "Invalid finding");
         let a = self.analyze(snapshot.clone())?;
-        ensure!(
-            a.findings.iter().any(|f| f.id == id && f.scope == scope),
-            "Finding or scope expired"
-        );
+        let f = a
+            .findings
+            .iter()
+            .find(|f| f.id == id && f.scope == scope)
+            .context("Finding or scope expired")?;
+        let key = scope_key(f, &a.nodes, &a.sites, &a.grammar);
         let c = self.connect()?;
         if let Some(text) = reason {
             let text = text.trim();
@@ -189,17 +226,71 @@ impl Store {
             );
             c.execute(
                 "INSERT OR REPLACE INTO suppressions VALUES(?,?,?,?)",
-                params![snapshot.0, id, scope, text],
+                params![snapshot.0, key, scope, text],
             )?;
         } else {
             ensure!(
                 c.execute(
-                    "DELETE FROM suppressions WHERE snapshot=? AND finding=? AND scope=?",
-                    params![snapshot.0, id, scope]
+                    "DELETE FROM suppressions WHERE snapshot=? AND finding IN (?,?) AND scope=?",
+                    params![snapshot.0, id, key, scope]
                 )? == 1,
                 "Suppression expired"
             )
         }
         Ok(())
     }
+}
+
+// A snapshot-local row ID is never sufficient evidence for carrying a decision forward.
+fn scope_key(f: &Finding, nodes: &BTreeMap<i64, Node>, sites: &[Site], grammar: &str) -> String {
+    let mut h = blake3::Hasher::new();
+    let mut add = |s: &str| {
+        h.update(&(s.len() as u64).to_le_bytes());
+        h.update(s.as_bytes());
+    };
+    for s in [f.rule, RULE, grammar, &f.scope, &f.summary] {
+        add(s)
+    }
+    for member in &f.members {
+        let n = &nodes[member];
+        add(&n.path);
+        add(&n.hash)
+    }
+    for id in &f.evidence {
+        let site = &sites[*id as usize - 1];
+        add(&nodes[&site.source].path);
+        add(&site.rule);
+        add(&site.reason);
+        add(&site.span.start.to_string());
+        add(&site.span.end.to_string());
+        for candidate in &site.candidates {
+            let n = &nodes[&candidate.file];
+            add(&n.path);
+            add(&n.hash);
+            add(&candidate.symbol);
+            add(&candidate.span.start.to_string())
+        }
+    }
+    format!("stable-{}", h.finalize().to_hex())
+}
+
+#[test]
+fn suppression_key_includes_rule_version() {
+    let mut f = Finding {
+        id: "example".into(),
+        rule: "rule.v1",
+        status: "derived",
+        severity: "medium",
+        scope: "a.rs".into(),
+        members: vec![],
+        evidence: vec![],
+        summary: "unchanged".into(),
+        recommendation: "Review",
+        suppression: None,
+        similarity: None,
+    };
+    let key = |f: &Finding| scope_key(f, &BTreeMap::new(), &[], "grammar");
+    let before = key(&f);
+    f.rule = "rule.v2";
+    assert_ne!(before, key(&f));
 }
