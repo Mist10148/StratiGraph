@@ -2,7 +2,7 @@
 
 [StratiGraph](../README.md) / [Product requirements](../PRD.md)
 
-No benchmark or model result has been measured. Record the revision, platform, hardware, fixture hash, configuration and exact commands with each run.
+The [M1 acceptance record](M1_RESULTS.md) includes local scan and search measurements. Larger benchmarks and model experiments remain planned. Record the revision, platform, hardware, fixture hash, configuration and exact commands with each run.
 
 ## M1 acceptance exercise
 

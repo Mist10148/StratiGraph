@@ -1,14 +1,37 @@
 # StratiGraph
 
-StratiGraph is a planned local desktop workbench for exploring source code, tracing dependencies and deciding what to review when code changes.
+StratiGraph is a local desktop workbench for exploring Rust source. Index a folder, search for a declaration and inspect its exact source range without running the project.
 
-**Project status** — Design and requirements only. There is no runnable desktop app, CLI or published benchmark yet.
+**M1 Windows preview** · [Acceptance results](docs/M1_RESULTS.md) · [Known limits](docs/CAPABILITIES.md)
 
-## First milestone
+## Run on Windows
 
-Open a local Rust project, index it offline and search for a declaration. Select a result to inspect its source range. Reopen the saved index after restarting, or cancel a rescan without losing the previous results.
+Use Windows 11 x64 with WebView2 Runtime, Visual Studio C++ Build Tools and a Windows SDK. The tested environment had MSVC 14.52, SDK 10.0.26100, stable Rust 1.99.1 for MSVC, Node.js 24.11.1 and npm 11.6.2. Initial dependency installation requires network access or a populated cache.
 
-The first milestone targets Windows. Rust will handle discovery, syntax analysis and SQLite storage. Tauri 2 will connect that runtime to a React and TypeScript interface.
+From a clean checkout, run these commands in PowerShell at the repository root.
+
+```powershell
+npm.cmd ci
+npm.cmd run tauri dev
+```
+
+Close the window before building the standalone executable. The build runs TypeScript checks, bundles React with Vite and compiles the Tauri 2 shell and Rust runtime.
+
+```powershell
+npm.cmd run tauri build -- --no-bundle
+.\target\release\stratigraph.exe
+```
+
+The executable embeds the frontend. It needs no development server, API key or Git repository. The Windows CI workflow saves an unsigned preview executable under its run artifacts after a successful build.
+
+## Explore a project
+
+1. Choose **Open folder** and select a local folder containing Rust files. Review the scan limits and excluded names in **Settings**.
+2. Select **Start scan**. Overview reports indexed files, declarations, skipped entries and syntax diagnostics.
+3. Open **Explorer**. Search by relative path or qualified name, such as `Store::source` in this repository. Select a result to see its source and byte range.
+4. After editing source externally, use **Rescan**. Cancelling leaves the previous snapshot searchable. Reopen the same folder after restart to load its index.
+
+Indexes live under `%LOCALAPPDATA%\app.stratigraph.desktop\indexes`. Settings → **Remove index** deletes that project's snapshot records while retaining settings and source. The database can retain allocated space. For test commands see [Contributing](CONTRIBUTING.md).
 
 ## From source to evidence
 

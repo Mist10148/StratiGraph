@@ -1,6 +1,6 @@
 # Contributing to StratiGraph
 
-Start with the [PRD](PRD.md) and the [current milestone](docs/ROADMAP.md). This repository currently contains specifications. There is no application build or dependency manifest yet.
+Start with the [PRD](PRD.md) and the [current milestone](docs/ROADMAP.md). Follow the [Windows setup instructions](README.md#run-on-windows).
 
 ## Documentation changes
 
@@ -8,20 +8,23 @@ Start with the [PRD](PRD.md) and the [current milestone](docs/ROADMAP.md). This 
 2. Update the relevant guide and link to it from the [README](README.md) when adding a new topic. Label proposals, examples and measured results clearly.
 3. Preview Markdown tables, check relative links and run `git diff --check`. Keep each commit focused on one change.
 
-## When implementation begins
+## Local verification
 
-Use stable Rust and Cargo for the runtime, Tauri 2 for the desktop shell and React with TypeScript for the frontend. Document the tested Windows build prerequisites, frontend package manager, lockfile and launch steps when the workspace exists. Keep the engine usable independently of the webview.
+Keep the shared Rust runtime in `engine/`, Tauri commands in `src-tauri/` and React components in `src/`. Commit the npm and Cargo lockfiles when changing dependencies.
 
-Once a Cargo workspace exists, run the following from its root.
+Run these checks from the workspace root.
 
 ```sh
+npm ci
+npm test
+npm run build
 cargo fmt --all -- --check
 cargo check --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-Run the frontend type check, tests and production build defined by the future package manifest. Exercise the packaged desktop flow separately. A passing Rust test suite alone cannot verify webview interactions.
+Run `npm run tauri build -- --no-bundle` and exercise the [desktop acceptance flow](docs/M1_RESULTS.md) separately. Use `cargo test -p strata` for the Rust engine alone.
 
 ## Evidence for review
 

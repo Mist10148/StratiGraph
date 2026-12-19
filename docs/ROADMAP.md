@@ -2,7 +2,7 @@
 
 [StratiGraph](../README.md) / [Product requirements](../PRD.md)
 
-All milestones are planned. Advance when the preceding workflow passes its acceptance checks. The [PRD](../PRD.md) defines priorities. Some work spans multiple milestones.
+The [M1 Windows preview](M1_RESULTS.md) covers the local explorer. M2 through M7 remain planned. The [PRD](../PRD.md) defines priorities. Some work spans multiple milestones.
 
 Use the [phase checklist](../tasks/phase_tasks.md) for implementation order, dependencies and acceptance tests. The [requirement index](../tasks/phase_tasks.md#requirement-index) maps each FR to its tasks.
 

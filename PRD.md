@@ -1,6 +1,6 @@
 # StratiGraph product requirements
 
-**Status** — Proposed behavior. No milestone has shipped.
+**Status** — The [M1 development build](docs/M1_RESULTS.md) covers FR-01 through FR-07 on Windows. The remaining requirements describe planned work.
 
 StratiGraph will help developers answer two questions about unfamiliar code. Where is a symbol defined? Which other files deserve review if it changes? The first release target is a Windows desktop explorer for local Rust projects. Later releases add structural analysis, history and evaluated predictions.
 

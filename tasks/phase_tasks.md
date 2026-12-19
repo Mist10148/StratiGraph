@@ -38,7 +38,7 @@
 
 - [x] Initialize a stable Rust workspace with a runtime independent of the desktop shell. Keep domain types free of Tauri, SQLite and parser types. Start with modules where separate crates add no value.
 - [x] Connect a Tauri 2 shell to React and TypeScript. Prove a typed command round trip using actual runtime configuration. Restrict webview permissions to required commands.
-- [ ] Pin compatible dependencies and commit lockfiles. Document tested Windows prerequisites, package manager, clean installation, development launch and production build commands in the README.
+- [x] Pin compatible dependencies and commit lockfiles. Document tested Windows prerequisites, package manager, clean installation, development launch and production build commands in the README.
 - [x] Set up formatting, Rust checks, frontend type checking, tests and a production build in CI. Confirm a clean checkout opens the empty project state without keys or a running backend service.
 
 ### M1.02 Contracts and independent fixtures
@@ -70,7 +70,7 @@
 
 - [x] Register a versioned Tree-sitter Rust grammar. Extract functions, impl methods, modules, structs, enums, traits and identifiable tests with enclosing scopes and qualified names.
 - [x] Validate each range against the indexed bytes. Compare the exact extracted text to the independent fixture, including duplicate names and multiline declarations.
-- [ ] Retain usable declarations from malformed files with diagnostics. Document limits for macros, conditional compilation, generated code and dispatch in the [capability guide](../docs/CAPABILITIES.md).
+- [x] Retain usable declarations from malformed files with diagnostics. Document limits for macros, conditional compilation, generated code and dispatch in the [capability guide](../docs/CAPABILITIES.md).
 
 ### M1.07 Storage and publication
 
@@ -95,8 +95,8 @@
 
 ### M1 exit
 
-- [ ] Perform the [M1 acceptance exercise](../docs/EVALUATION.md) offline on the labeled fixture and a real local Rust repository. Record expected and actual symbols, stale warnings, cancellation, recovery and source hashes.
-- [ ] Publish reproducible launch steps, tested platform, measured scan and search times, known limitations and a development build. Claim only the constructs demonstrated by the fixtures.
+- [x] Perform the [M1 acceptance exercise](../docs/EVALUATION.md) offline on the labeled fixture and a real local Rust repository. Record expected and actual symbols, stale warnings, cancellation, recovery and source hashes.
+- [x] Publish reproducible launch steps, tested platform, measured scan and search times, known limitations and a development build. Claim only the constructs demonstrated by the fixtures.
 
 ## M2 Structural analysis
 

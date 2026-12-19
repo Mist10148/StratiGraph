@@ -2,7 +2,21 @@
 
 [StratiGraph](../README.md) / [Product requirements](../PRD.md)
 
-**Current coverage** — No adapters exist yet. Publish a tested matrix by language, construct and adapter version with each release.
+**Current coverage** — M1 uses Tree-sitter Rust 0.24.2. The [declaration fixture](../engine/tests/declarations.rs) checks these L1 cases.
+
+| Construct | Verified behavior |
+|---|---|
+| Modules and functions | Duplicate names in inline modules retain their enclosing scope and distinct spans |
+| Types | Structs, enums and traits expose their declaration ranges |
+| Methods | Impl methods and trait signatures carry their enclosing type or trait |
+| Tests | A directly preceding `#[test]` identifies a test function |
+| Malformed files | A valid declaration before broken syntax remains visible with a diagnostic |
+
+Positions use half-open UTF-8 byte ranges with one-based lines and Unicode scalar columns. Qualified names use lexical scopes within each file. Files with the same declaration remain separate. The engine does not expand macros, evaluate conditional compilation, run build scripts, infer trait dispatch or resolve imports and external crates. Generated source is analyzed only if already present and included.
+
+Search trims and lowercases the query and matches literal substrings of normalized paths or qualified names. The SQLite fallback uses parameterized `instr` queries, ordered by path and insertion order, with 25 displayed results and one lookahead. It scans labels and can slow down on large snapshots. No full-text query syntax is required.
+
+The single worker processes one file at a time with no pending file queue. Defaults are 2 MiB per file, 256 MiB cumulative and 50,000 Rust candidates. Discovery skips links, VCS directories, common build outputs and names excluded through settings, `.gitignore` or `.ignore`. Limits include 48 directory levels, 100,000 entries per directory, 20,000 declarations per file and 500,000 per snapshot. A hard failure preserves the previous snapshot. Overview lists up to 50 diagnostics.
 
 ## Planned support
 
