@@ -1,4 +1,7 @@
-use crate::{parse, Config, Report, Symbol};
+use crate::{
+    parser::{extract, Facts},
+    Config, Report, Symbol,
+};
 use anyhow::{ensure, Context, Result};
 use ignore::gitignore::{Gitignore, GitignoreBuilder};
 use std::{
@@ -66,6 +69,8 @@ pub struct Document {
     pub path: String,
     pub hash: String,
     pub symbols: Vec<Symbol>,
+    pub facts: Facts,
+    pub errors: bool,
 }
 pub trait Sink {
     fn progress(&mut self, report: &Report) -> Result<()>;
@@ -211,8 +216,8 @@ impl Walk<'_> {
             };
             let hash = blake3::hash(&bytes).to_hex().to_string();
             self.sink.progress(r)?;
-            match parse(text) {
-                Ok((symbols, errors)) => {
+            match extract(text) {
+                Ok((symbols, errors, facts)) => {
                     if errors {
                         r.diagnostic(format!("{path} · syntax errors, partial results"))
                     }
@@ -223,6 +228,8 @@ impl Walk<'_> {
                         path,
                         hash,
                         symbols,
+                        facts,
+                        errors,
                     })?;
                     r.indexed += 1;
                 }

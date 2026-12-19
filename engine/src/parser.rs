@@ -3,6 +3,10 @@ use anyhow::{ensure, Result};
 use tree_sitter::{Node, Parser};
 
 pub fn parse(text: &str) -> Result<(Vec<Symbol>, bool)> {
+    let (symbols, errors, _) = extract(text)?;
+    Ok((symbols, errors))
+}
+pub(crate) fn extract(text: &str) -> Result<(Vec<Symbol>, bool, Facts)> {
     let mut parser = Parser::new();
     parser.set_language(&tree_sitter_rust::LANGUAGE.into())?;
     let tree = parser
@@ -11,7 +15,9 @@ pub fn parse(text: &str) -> Result<(Vec<Symbol>, bool)> {
     let root = tree.root_node();
     let mut out = vec![];
     visit(root, text, &mut vec![], &mut out, 0)?;
-    Ok((out, root.has_error()))
+    let mut facts = Facts::default();
+    collect(root, text, "", "", &mut facts)?;
+    Ok((out, root.has_error(), facts))
 }
 
 fn visit(
@@ -84,4 +90,145 @@ fn visit(
     }
     scope.truncate(before);
     Ok(())
+}
+
+use crate::Kind;
+#[derive(Default, Debug)]
+pub struct Facts {
+    pub sites: Vec<RawSite>,
+    pub modules: Vec<String>,
+    pub blocked: std::collections::HashSet<String>,
+    pub shadows: std::collections::HashSet<String>,
+}
+#[derive(Debug)]
+pub struct RawSite {
+    pub scope: String,
+    pub owner: String,
+    pub path: String,
+    pub alias: String,
+    pub kind: Kind,
+    pub span: Span,
+    pub reason: Option<&'static str>,
+}
+fn attributed(n: Node) -> bool {
+    let mut prev = n.prev_named_sibling();
+    while let Some(p) = prev {
+        match p.kind() {
+            "attribute_item" => return true,
+            "line_comment" | "block_comment" => prev = p.prev_named_sibling(),
+            _ => break,
+        }
+    }
+    false
+}
+fn collect(n: Node, text: &str, scope: &str, owner: &str, f: &mut Facts) -> Result<()> {
+    let field = |key: &str| n.child_by_field_name(key);
+    let value = |node: Node| &text[node.byte_range()];
+    let name = field("name").map(value).unwrap_or("");
+    let full = if scope.is_empty() {
+        name.into()
+    } else {
+        format!("{scope}::{name}")
+    };
+    let mut here = scope;
+    let mut caller = owner;
+    match n.kind() {
+        "mod_item" => {
+            if attributed(n) || !owner.is_empty() {
+                f.blocked.insert(full.clone());
+            }
+            if field("body").is_none() {
+                f.modules.push(full.clone())
+            }
+            here = &full;
+        }
+        "function_item" => {
+            if attributed(n) || !owner.is_empty() {
+                f.blocked.insert(full.clone());
+            }
+            caller = &full;
+        }
+        "parameter" | "let_declaration" | "closure_parameters" | "for_expression"
+        | "let_condition" | "match_pattern" => {
+            for part in value(field("pattern").unwrap_or(n))
+                .split(|c: char| !c.is_alphanumeric() && c != '_')
+                .filter(|x| !x.is_empty())
+            {
+                ensure!(f.shadows.len() < 50000, "Binding limit reached");
+                f.shadows.insert(format!("{owner}/{part}"));
+            }
+        }
+        "use_declaration" | "call_expression" | "macro_invocation" => {
+            ensure!(f.sites.len() < 20000, "Reference limit reached");
+            let (kind, key) = match n.kind() {
+                "use_declaration" => (Kind::Imports, "argument"),
+                "macro_invocation" => (Kind::Macro, "macro"),
+                _ => (Kind::Calls, "function"),
+            };
+            if let Some(site) = field(key) {
+                let path = site
+                    .child_by_field_name("path")
+                    .filter(|_| site.kind() == "use_as_clause")
+                    .unwrap_or(site);
+                let simple = matches!(
+                    site.kind(),
+                    "identifier" | "scoped_identifier" | "use_as_clause"
+                ) && path.end_byte() - path.start_byte() <= 512
+                    && value(path).split("::").all(|p| {
+                        !p.is_empty() && p.chars().all(|c| c.is_alphanumeric() || c == '_')
+                    });
+                let label = if simple { value(path) } else { "" };
+                let alias = site
+                    .child_by_field_name("alias")
+                    .map(value)
+                    .unwrap_or(label.rsplit("::").next().unwrap_or(""));
+                let reason = if kind == Kind::Macro {
+                    Some("macro expansion unavailable")
+                } else if !simple {
+                    Some("dynamic dispatch or unsupported syntax")
+                } else if attributed(n) || kind == Kind::Imports && !owner.is_empty() {
+                    Some("conditional or block-local binding")
+                } else {
+                    None
+                };
+                let pos = site.start_position();
+                let start = site.start_byte();
+                f.sites.push(RawSite {
+                    scope: scope.into(),
+                    owner: owner.into(),
+                    kind,
+                    path: label.into(),
+                    alias: alias.chars().take(512).collect(),
+                    reason,
+                    span: Span {
+                        start,
+                        end: site.end_byte(),
+                        line: pos.row + 1,
+                        column: text[start - pos.column..start].chars().count() + 1,
+                    },
+                });
+            }
+            if kind == Kind::Macro {
+                return Ok(());
+            }
+        }
+        _ => {}
+    }
+    let mut cursor = n.walk();
+    for child in n.named_children(&mut cursor) {
+        collect(child, text, here, caller, f)?;
+    }
+    Ok(())
+}
+#[test]
+fn scoped_sites() {
+    let text = "mod m { use crate::p::run as go; fn f(x:X){ /* π */ go(); x.go(); make!(); }}";
+    let (_, bad, f) = extract(text).unwrap();
+    assert!(!bad);
+    assert_eq!(f.sites.len(), 4);
+    let s = &f.sites[1];
+    assert_eq!((&*s.scope, &*s.owner, &*s.path), ("m", "m::f", "go"));
+    assert_eq!(&text[s.span.start..s.span.end], "go");
+    assert_eq!(f.sites[0].alias, "go");
+    assert!(f.sites[2..].iter().all(|s| s.reason.is_some()));
 }

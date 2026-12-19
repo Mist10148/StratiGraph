@@ -74,7 +74,7 @@ impl Report {
         }
     }
 }
-#[derive(Debug, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Span {
     pub start: usize,
     pub end: usize,
@@ -116,4 +116,11 @@ mod tests {
         let hit: Hit = serde_json::from_str(json).unwrap();
         assert_eq!(serde_json::to_string(&hit).unwrap(), json);
     }
+}
+
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub enum Kind {
+    Imports,
+    Calls,
+    Macro,
 }
