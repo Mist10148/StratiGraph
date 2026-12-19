@@ -3,11 +3,39 @@ use serde_json::json;
 use std::{
     env,
     fs::File,
-    io::{self, Write},
+    io::{self, Read, Write},
     path::PathBuf,
     process::ExitCode,
 };
 use strata::{impact::Limits, SnapshotId, Store};
+
+#[derive(serde::Deserialize)]
+struct DatasetFile {
+    dataset: strata::dataset::Dataset,
+    split: Option<strata::dataset::SplitManifest>,
+}
+
+fn load_dataset(path: &str) -> Result<DatasetFile> {
+    const MAX_BYTES: u64 = 128 * 1024 * 1024;
+    let file = File::open(path).context("Dataset file unavailable")?;
+    let metadata = file.metadata()?;
+    ensure!(
+        metadata.is_file() && metadata.len() <= MAX_BYTES,
+        "Unsupported dataset file size"
+    );
+    let mut bytes = Vec::new();
+    file.take(MAX_BYTES + 1).read_to_end(&mut bytes)?;
+    ensure!(
+        bytes.len() as u64 <= MAX_BYTES,
+        "Dataset file grew beyond limit"
+    );
+    let input: DatasetFile = serde_json::from_slice(&bytes)?;
+    input.dataset.validate()?;
+    if let Some(split) = &input.split {
+        input.dataset.verify_split(split)?;
+    }
+    Ok(input)
+}
 
 fn number(args: &[String], index: usize, default: usize) -> Result<usize> {
     Ok(args
@@ -73,6 +101,75 @@ fn history_command(store: &Store, args: &[String], mut output: impl Write) -> Re
 }
 
 fn run(args: &[String]) -> Result<()> {
+    if args[0] == "experiment" {
+        let input = load_dataset(&args[1])?;
+        let seed = args[2].parse().context("Invalid experiment seed")?;
+        let mut last = None;
+        let experiment = strata::learning::temporal(&input.dataset, seed, |progress| {
+            use strata::learning::Progress;
+            if last != Some(progress) {
+                match progress {
+                    Progress::Preparing => eprintln!("Preparing training data"),
+                    Progress::Training {
+                        trial,
+                        epoch,
+                        epochs,
+                    } if epoch == 1 || epoch == epochs => {
+                        eprintln!("Training trial {trial}, epoch {epoch} of {epochs}");
+                    }
+                    Progress::Training { .. } => {}
+                    Progress::Validation { trial } => eprintln!("Validating trial {trial}"),
+                    Progress::HeldOut => eprintln!("Scoring held-out events"),
+                }
+                last = Some(progress);
+            }
+            Ok(())
+        })?;
+        let mut output = io::stdout().lock();
+        serde_json::to_writer(&mut output, &experiment)?;
+        writeln!(output)?;
+        return Ok(());
+    }
+    if args[0] == "dataset-transfer" {
+        let datasets = args[3..]
+            .iter()
+            .map(|path| load_dataset(path).map(|file| file.dataset))
+            .collect::<Result<Vec<_>>>()?;
+        let manifest = strata::dataset::transfer_split(&datasets, &args[1], &args[2])?;
+        let mut output = io::stdout().lock();
+        serde_json::to_writer(&mut output, &manifest)?;
+        writeln!(output)?;
+        return Ok(());
+    }
+    if args[0] == "dataset" {
+        let commits: usize = args[3].parse().context("Invalid dataset window")?;
+        let dataset = strata::dataset::build(
+            &PathBuf::from(&args[1]),
+            &args[2],
+            commits,
+            strata::dataset::Source {
+                url: args[4].clone(),
+                lineage: args[5].clone(),
+                license: args[6].clone(),
+            },
+            || Ok(()),
+        )?;
+        let (split, unavailable) = if dataset.events.len() >= 5 {
+            (Some(dataset.temporal_split()?), None)
+        } else {
+            (
+                None,
+                Some("At least five eligible events are needed for a temporal split"),
+            )
+        };
+        let mut output = io::stdout().lock();
+        serde_json::to_writer(
+            &mut output,
+            &json!({"dataset": dataset, "split": split, "split_unavailable": unavailable}),
+        )?;
+        writeln!(output)?;
+        return Ok(());
+    }
     let data = env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .context("LOCALAPPDATA unavailable")?
@@ -142,10 +239,13 @@ fn main() -> ExitCode {
             | (Some("history"), 2..=5)
             | (Some("impact"), 3..=6)
             | (Some("diff"), 4..=5)
+            | (Some("dataset"), 7)
+            | (Some("dataset-transfer"), 6..=11)
+            | (Some("experiment"), 3)
     ) || (args.first().is_some_and(|op| op == "search")
         && args.get(3).is_some_and(|s| s.parse::<usize>().is_err()))
     {
-        eprintln!("Usage: strata scan ROOT | refresh ROOT | search ROOT QUERY [PAGE] | analyze ROOT | export ROOT NEW_FILE\n       strata history ROOT [REV [COMMITS [PATH]]]\n       strata impact ROOT PATH [DEPTH [RESULTS [SELECTOR]]]\n       strata diff ROOT BASE HEAD [RESULTS]\n       SELECTOR, BASE and HEAD accept HEAD, a full commit ID, snapshot:ID or worktree.");
+        eprintln!("Usage: strata scan ROOT | refresh ROOT | search ROOT QUERY [PAGE] | analyze ROOT | export ROOT NEW_FILE\n       strata history ROOT [REV [COMMITS [PATH]]]\n       strata impact ROOT PATH [DEPTH [RESULTS [SELECTOR]]]\n       strata diff ROOT BASE HEAD [RESULTS]\n       strata dataset ROOT REV COMMITS SOURCE_URL LINEAGE LICENSE\n       strata dataset-transfer VALIDATION_LINEAGE TEST_LINEAGE FILE FILE FILE [FILE...]\n       strata experiment DATASET_FILE SEED\n       SELECTOR, BASE and HEAD accept HEAD, a full commit ID, snapshot:ID or worktree.");
         return ExitCode::from(2);
     }
     if let Err(e) = run(&args) {

@@ -18,4 +18,5 @@ pub mod graph;
 pub mod history;
 pub mod impact;
 mod jobs;
+pub mod learning;
 pub use jobs::{Event, Jobs};

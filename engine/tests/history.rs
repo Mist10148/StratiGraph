@@ -310,3 +310,112 @@ fn comparison_reports_indexed_drift_and_gates_incompatible_versions() -> Result<
         .any(|v| v.contains("producer versions")));
     Ok(())
 }
+
+#[test]
+fn dataset_freezes_parent_features_and_rejects_leakage() -> Result<()> {
+    use strata::dataset::{build, transfer_split, Source};
+    let root = tempfile::tempdir()?;
+    let git = Repository::init(root.path())?;
+    let mut parent = None;
+    let mut previous_b = "use crate::a::alpha;\npub fn beta() {}\n".to_owned();
+    for i in 0..10 {
+        let a = format!("pub fn alpha() {{ let _n = {i}; }}\n");
+        if i % 2 == 1 {
+            previous_b.push_str(&format!("// measured change {i}\n"));
+        }
+        parent = Some(commit(
+            &git,
+            Some("HEAD"),
+            parent.as_slice(),
+            &[
+                ("lib.rs", b"mod a; mod b; mod c;", 0o100644),
+                ("a.rs", a.as_bytes(), 0o100644),
+                ("b.rs", previous_b.as_bytes(), 0o100644),
+                ("c.rs", b"fn independent() {}\n", 0o100644),
+            ],
+        )?);
+    }
+    let dataset = build(
+        root.path(),
+        "HEAD",
+        10,
+        Source {
+            url: "https://example.invalid/fixture".into(),
+            lineage: "synthetic-history".into(),
+            license: "synthetic fixture".into(),
+        },
+        || Ok(()),
+    )?;
+    assert_eq!(dataset.events.len(), 9);
+    let first = &dataset.events[0];
+    let pair = first
+        .rows
+        .iter()
+        .find(|p| p.anchor == "a.rs" && p.candidate == "b.rs")
+        .unwrap();
+    assert!(pair.changed_together);
+    assert_eq!(pair.features.physical_lines, 2);
+    assert_eq!(pair.features.reverse_import_distance, Some(1));
+    assert_eq!(pair.features.prior_pair_support, 1);
+    assert_eq!(pair.features.prior_churn, Some(2));
+    let next = dataset.events[1]
+        .rows
+        .iter()
+        .find(|p| p.anchor == "a.rs" && p.candidate == "b.rs")
+        .unwrap();
+    assert!(!next.changed_together);
+    assert_eq!(next.features.physical_lines, 3);
+    let mut split = dataset.temporal_split()?;
+    assert_eq!(
+        (
+            split.train.events.len(),
+            split.validation.events.len(),
+            split.test.events.len()
+        ),
+        (5, 2, 2)
+    );
+    dataset.verify_split(&split)?;
+    split.train.events.push(split.test.events[0].clone());
+    assert!(dataset.verify_split(&split).is_err());
+
+    let mut future = dataset.clone();
+    future.events[0].features_through = future.events[1].commit.clone();
+    assert!(future.validate().is_err());
+    let mut future = dataset.clone();
+    future.events[0].history_commits[0] = future.events[1].commit.clone();
+    assert!(future.validate().is_err());
+    let mut fork = dataset.clone();
+    fork.source.lineage = "mislabeled mirror".into();
+    assert!(transfer_split(&[dataset.clone(), fork], "unused", "mislabeled mirror").is_err());
+    let mut progress = Vec::new();
+    let experiment = strata::learning::temporal(&dataset, 73, |stage| {
+        progress.push(stage);
+        Ok(())
+    })?;
+    assert_eq!(experiment.held_out.len(), 4);
+    assert!(experiment
+        .held_out
+        .iter()
+        .all(|e| e.positives == 2 && e.anchors == 3));
+    let mut changed_test = dataset.clone();
+    let first_test = experiment.split.train.events.len() + experiment.split.validation.events.len();
+    changed_test.events[first_test].rows[0]
+        .features
+        .physical_lines += 300;
+    let modified = strata::learning::temporal(&changed_test, 73, |_| Ok(()))?;
+    assert_eq!(experiment.candidate.means, modified.candidate.means);
+    assert_eq!(experiment.candidate.weights, modified.candidate.weights);
+    assert!(matches!(
+        progress.last(),
+        Some(strata::learning::Progress::HeldOut)
+    ));
+    assert!(strata::learning::temporal(&dataset, 73, |stage| {
+        anyhow::ensure!(
+            !matches!(stage, strata::learning::Progress::Training { epoch: 2, .. }),
+            "Cancelled"
+        );
+        Ok(())
+    })
+    .is_err());
+    Ok(())
+}
