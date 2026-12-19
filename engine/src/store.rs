@@ -42,7 +42,7 @@ impl Store {
         let store = Self { root, repo, db };
         let mut c = store.connect()?;
         let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        ensure!(v <= 3, "Index needs a newer version of StratiGraph");
+        ensure!(v <= 4, "Index needs a newer version of StratiGraph");
         if v == 0 {
             c.pragma_update(None, "journal_mode", "WAL")?;
             let tx = c.transaction()?;
@@ -57,6 +57,11 @@ impl Store {
         if v < 3 {
             let tx = c.transaction()?;
             tx.execute_batch("CREATE TABLE IF NOT EXISTS parse_cache(file INTEGER PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,format INTEGER NOT NULL,payload TEXT NOT NULL); PRAGMA user_version=3;")?;
+            tx.commit()?;
+        }
+        if v < 4 {
+            let tx = c.transaction()?;
+            tx.execute_batch("CREATE TABLE IF NOT EXISTS similarity(snapshot INTEGER PRIMARY KEY REFERENCES snapshots ON DELETE CASCADE,pairs TEXT NOT NULL); PRAGMA user_version=4;")?;
             tx.commit()?;
         }
         Ok(store)
@@ -177,6 +182,14 @@ impl Store {
         tx.execute(
             "INSERT INTO structures VALUES(?,?)",
             params![id, crate::resolver::RULE],
+        )?;
+        let (pairs, limited) = crate::similarity::compare(&documents, || progress(&report))?;
+        if limited {
+            report.diagnostic("Similarity limited to 128 eligible files and 500 matches".into());
+        }
+        tx.execute(
+            "INSERT INTO similarity VALUES(?,?)",
+            params![id, serde_json::to_string(&pairs)?],
         )?;
         tx.execute("DELETE FROM snapshots WHERE id<>?", [id])?;
         report.elapsed_ms = start.elapsed().as_millis() as u64;

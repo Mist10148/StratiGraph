@@ -1,10 +1,11 @@
+use crate::similarity;
 use crate::{
     graph::Graph,
     resolver::{Site, RULE},
     Metrics, RepoId, Report, SnapshotId, Store,
 };
 use anyhow::{ensure, Context, Result};
-use rusqlite::params;
+use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
 use std::collections::BTreeMap;
 #[derive(Serialize)]
@@ -31,6 +32,7 @@ pub struct Finding {
     pub summary: String,
     pub recommendation: &'static str,
     pub suppression: Option<String>,
+    pub similarity: Option<similarity::Pair>,
 }
 #[derive(Serialize)]
 pub struct Analysis {
@@ -44,6 +46,7 @@ pub struct Analysis {
     pub definitions: &'static str,
     pub limitations: &'static str,
     pub unresolved: usize,
+    pub similarity_available: bool,
     pub nodes: BTreeMap<i64, Node>,
     pub sites: Vec<Site>,
     pub findings: Vec<Finding>,
@@ -116,7 +119,21 @@ impl Store {
                 members: cycle.members,
                 evidence: cycle.evidence,
                 suppression: None,
+                similarity: None,
             });
+        }
+        let stored: Option<String> = tx
+            .query_row(
+                "SELECT pairs FROM similarity WHERE snapshot=?",
+                [snapshot.0],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let similarity_available = stored.is_some();
+        if let Some(raw) = stored {
+            for pair in serde_json::from_str::<Vec<similarity::Pair>>(&raw)? {
+                findings.push(Finding{id:format!("pair-{}-{}",pair.left,pair.right),scope:nodes[&pair.left].path.clone(),members:vec![pair.left,pair.right],evidence:vec![],rule:similarity::RULE,status:"inferred",severity:"low",summary:format!("Similar Rust files · Jaccard {}/{} ({:.3})",pair.intersection,pair.union,pair.score),recommendation:"Compare both files before drawing conclusions. Five-token shingles, review threshold 0.80.",suppression:None,similarity:Some(pair)});
+            }
         }
         let mut unresolved = 0;
         for s in sites.iter().filter(|s| s.target.is_none()) {
@@ -135,6 +152,7 @@ impl Store {
                 recommendation: "Inspect this site manually before relying on the graph.",
                 members: vec![s.source],
                 evidence: vec![s.id],
+                similarity: None,
                 suppression: None,
             });
         }
@@ -147,7 +165,7 @@ impl Store {
         for f in &mut findings {
             f.suppression = reasons.remove(&f.id)
         }
-        Ok(Analysis{schema:2,repo:self.repo.clone(),snapshot,coverage:serde_json::from_str(&coverage)?,grammar,resolver,projection:"file.imports.v1 · distinct resolved consumer → provider",definitions:"rust.metrics.v1 · physical LF lines, code before comments, whitespace blank, complexity 1 + if/while/for/match arms per file",limitations:"Python, JavaScript and TypeScript are syntax-only. Rust static subset only. Direct sibling modules, simple free functions. No macro expansion, cfg evaluation, external resolution, trait dispatch or runtime guarantees. Up to eight candidates. Packages estimated by src directory.",nodes,sites,findings,unresolved})
+        Ok(Analysis{schema:2,repo:self.repo.clone(),snapshot,coverage:serde_json::from_str(&coverage)?,grammar,resolver,projection:"file.imports.v1 · distinct resolved consumer → provider",definitions:"rust.metrics.v1 · physical LF lines, code before comments, whitespace blank, complexity 1 + if/while/for/match arms per file",limitations:"Python, JavaScript and TypeScript are syntax-only. Rust static subset only. Direct sibling modules, simple free functions. No macro expansion, cfg evaluation, external resolution, trait dispatch or runtime guarantees. Up to eight candidates. Packages estimated by src directory.",nodes,sites,findings,unresolved,similarity_available})
     }
     pub fn suppress(
         &self,

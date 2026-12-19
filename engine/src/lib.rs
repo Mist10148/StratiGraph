@@ -1,6 +1,7 @@
 pub mod adapters;
 pub mod analysis;
 mod domain;
+mod similarity;
 mod syntax;
 pub mod view;
 pub use domain::*;

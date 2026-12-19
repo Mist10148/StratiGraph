@@ -16,6 +16,9 @@ pub(crate) fn extract(text: &str) -> Result<(Vec<Symbol>, bool, Facts)> {
     let mut out = vec![];
     visit(root, text, &mut vec![], &mut out, 0)?;
     let mut facts = Facts::default();
+    if !root.has_error() {
+        facts.fragment = crate::similarity::fragment(root, text.len());
+    }
     collect(root, text, "", "", &mut facts)?;
     let mut bytes = text.as_bytes().to_vec();
     for range in facts.comments.drain(..) {
@@ -118,6 +121,7 @@ use crate::Kind;
 #[derive(Default, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Facts {
     pub metrics: crate::Metrics,
+    pub fragment: Option<crate::similarity::Fragment>,
     comments: Vec<std::ops::Range<usize>>,
     decisions: usize,
     pub sites: Vec<RawSite>,

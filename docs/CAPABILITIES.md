@@ -35,6 +35,12 @@ An SCC yields one witness, with evidence IDs in traversal order. Its first membe
 
 The scan accepts up to 20,000 sites per file, 250,000 per snapshot and 50,000 shadow entries per file. Site and declaration metadata are retained in memory during resolution. Queries rebuild the full analysis from SQLite before returning bounded results. Large snapshots can be slow and memory intensive.
 
+## Similarity candidates
+
+`rust.shingles.v1` compares complete syntax-valid Rust files. It walks Tree-sitter leaves in order, excluding comments, attributes and use declarations. A token is a grammar kind ID, so names and literal spellings of the same kind collapse. Each file needs 45–4,096 retained tokens and at least 24 distinct contiguous five-token sequences. Short and repetitive boilerplate is excluded.
+
+An inverted index nominates files sharing a sequence. The score is the exact set intersection size divided by the union size. A candidate requires Jaccard ≥ 0.80. Both complete file spans are evidence. The score describes token similarity only. Review candidates manually. The first 128 eligible files in scan order and up to 500 matches are considered. Limits produce a diagnostic. Older snapshots require a rescan.
+
 ## Partial syntax adapters
 
 The [mixed repository fixture](../engine/tests/languages.rs) verifies named declarations, nested scopes, alias bindings and syntax diagnostics. Coverage counts extracted unsupported sites separately from syntax errors and failed files. Discovery skips before adapter selection stay in the global skip counts.

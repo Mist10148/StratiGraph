@@ -44,7 +44,7 @@ impl Analysis {
                 .all(|s| s.len() <= 512),
             "Filter exceeds limits"
         );
-        let mut result = json!({"snapshot":self.snapshot,"definitions":self.definitions,"projection":self.projection,"limitations":self.limitations,"unresolved":self.unresolved,"cycles":self.findings.len()-self.unresolved,"total":self.sites.len(),"files":self.nodes.len()});
+        let mut result = json!({"snapshot":self.snapshot,"definitions":self.definitions,"projection":self.projection,"limitations":self.limitations,"unresolved":self.unresolved,"similarity_available":self.similarity_available,"cycles":self.findings.iter().filter(|r|r.rule=="imports.cycle.v1").count(),"total":self.sites.len(),"files":self.nodes.len()});
         if f.depth == 0 {
             let query = f.scope.to_lowercase();
             let mut rows: Vec<_> = self
@@ -74,7 +74,8 @@ impl Analysis {
  let s=&self.sites[*id as usize-1];
  json!({"site":s,"path":self.nodes[&s.source].path,"target":s.target.map(|v|&self.nodes[&v].path)})
  }).collect();
- json!({"id":r.id,"scope":r.scope,"rule":r.rule,"summary":r.summary,"severity":r.severity,"status":r.status,"recommendation":r.recommendation,"suppression":r.suppression,"length":r.evidence.len(),"evidence":evidence})
+ let locations:Vec<_>=r.similarity.iter().flat_map(|pair|[pair.left,pair.right].into_iter().zip(&pair.spans)).map(|(file,span)|json!({"source":file,"span":span,"path":self.nodes[&file].path})).collect();
+ json!({"locations":locations,"id":r.id,"scope":r.scope,"rule":r.rule,"summary":r.summary,"severity":r.severity,"status":r.status,"recommendation":r.recommendation,"suppression":r.suppression,"length":r.evidence.len(),"evidence":evidence})
  }).collect();
             result["findings"] = json!(page);
             return Ok(result);

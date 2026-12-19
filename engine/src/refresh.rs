@@ -2,7 +2,7 @@ use crate::{resolver::RULE, scan::Document, Config, Refresh};
 use anyhow::Result;
 use rusqlite::{params, Connection, OptionalExtension};
 use std::collections::BTreeMap;
-pub const FORMAT: i64 = 1;
+pub const FORMAT: i64 = 2;
 
 #[derive(Default)]
 pub(crate) struct Baseline {
