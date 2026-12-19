@@ -62,7 +62,7 @@
 
 ### M1.05 Background runtime and cancellation
 
-- [ ] Implement open, start, status and cancel operations. Tag events with repository and job IDs. Suppress duplicate scans for one project and ignore events from superseded jobs.
+- [x] Implement open, start, status and cancel operations. Tag events with repository and job IDs. Suppress duplicate scans for one project and ignore events from superseded jobs.
 - [ ] Bound worker queues and throttle progress updates. Show totals only when known. Recover from missed events by querying status after the webview reconnects.
 - [ ] Check cancellation between discovery, parsing and write units. Test cancellation during each stage and race it against publication. Emit one terminal outcome matching the committed state.
 
