@@ -1,4 +1,725 @@
-import {createRoot} from 'react-dom/client'
-import {invoke} from '@tauri-apps/api/core'
-const root = createRoot(document.getElementById('root')!)
-invoke<number>('file_limit').then(bytes=>root.render(<main>StratiGraph · Open a Rust project · {bytes/1048576} MiB file limit</main>))
+import React, { useState, useEffect, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import { invoke } from "@tauri-apps/api/core";
+import {
+  Layers,
+  LayoutDashboard,
+  Files,
+  Settings2,
+  FolderOpen,
+  Folder,
+  RefreshCw,
+  Sun,
+  Moon,
+  CheckCircle2,
+  FileCode2,
+  Braces,
+  SkipForward,
+  ArrowRight,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  ShieldCheck,
+  Trash2,
+  Database,
+  Clock3,
+  AlertTriangle,
+  ScanLine,
+  PanelRight,
+  Square,
+  LoaderCircle,
+} from "lucide-react";
+import { splitSource } from "./span";
+import "./style.css";
+
+type Config = {
+  bytes: number;
+  files: number;
+  total: number;
+  exclude: string[];
+};
+type Report = {
+  indexed: number;
+  symbols: number;
+  failed: number;
+  discovered: number;
+  skipped: Record<string, number>;
+  diagnostics: string[];
+  elapsed_ms: number;
+  truncated: boolean;
+};
+type Job = {
+  job: number;
+  repo: string;
+  state: string;
+  error?: string;
+  report: Report;
+};
+type Snapshot = {
+  id: number;
+  created: number;
+  config: Config;
+  grammar: string;
+  report: Report;
+};
+type Project = {
+  repo: string;
+  root: string;
+  config: Config;
+  snapshot?: Snapshot;
+  event?: Job;
+  defaults: Config;
+};
+type Hit = {
+  file: number;
+  entity?: number;
+  path: string;
+  symbol?: {
+    name: string;
+    kind: string;
+    qualified: string;
+    span: { line: number; column: number; start: number; end: number };
+  };
+};
+const pages = ["Overview", "Explorer", "Settings"];
+const icons = [LayoutDashboard, Files, Settings2];
+function api<T>(repo: string | undefined, op: string, data: object = {}) {
+  return invoke<T>("request", { repo: repo ?? null, action: { op, ...data } });
+}
+function busy(job?: Job) {
+  return !!job && ["scanning", "cancelling", "publishing"].includes(job.state);
+}
+const fileName = (p: string) => p.split(/[\\/]/).pop();
+function App() {
+  const [p, set] = useState<Project>();
+  const [page, go] = useState(0);
+  const [light, theme] = useState(localStorage.theme === "light");
+  const [error, warn] = useState("");
+  const [pending, wait] = useState(false);
+  const [tick, refresh] = useState(0);
+  const version = useRef(0);
+  const job = p?.event,
+    snap = p?.snapshot,
+    running = busy(job);
+  async function act(op: string, data: object = {}) {
+    const id = ++version.current;
+    if (op !== "status") {
+      wait(true);
+      warn("");
+    }
+    try {
+      const result = await api<Project | Job>(p?.repo, op, data);
+      if (id !== version.current) return;
+      if (op === "start") {
+        set((old) => old && { ...old, event: result as Job });
+        return;
+      }
+      const next = result as Project;
+      if (op === "pick" && next.repo !== p?.repo) go(0);
+      set(next);
+    } catch (e) {
+      warn(String(e));
+    } finally {
+      if (id === version.current) wait(false);
+    }
+  }
+  useEffect(() => {
+    void act("status");
+  }, []);
+  useEffect(() => {
+    if (running && !pending) {
+      const t = setTimeout(() => {
+        void act("status");
+      }, 200);
+      return () => clearTimeout(t);
+    }
+  }, [p, pending, running, tick]);
+  useEffect(() => {
+    const t = setInterval(() => refresh((v) => v + 1), 30000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    document.documentElement.classList.toggle("light", light);
+    localStorage.theme = light ? "light" : "dark";
+  }, [light]);
+  const pick = (
+    <button disabled={pending || running} onClick={() => act("pick")}>
+      <FolderOpen />
+      Open folder
+    </button>
+  );
+  const scan = (
+    <button
+      className="primary"
+      disabled={pending || running}
+      onClick={() => act("start")}
+    >
+      <RefreshCw />
+      {snap ? "Rescan" : "Start scan"}
+    </button>
+  );
+  return (
+    <div className="app">
+      <aside>
+        <div className="brand">
+          <Layers />
+          StratiGraph
+        </div>
+        <small>Workspace</small>
+        {pages.map((name, i) => {
+          const Icon = icons[i];
+          return (
+            <button
+              disabled={!p?.repo && i !== 0}
+              key={name}
+              aria-current={page === i ? "page" : undefined}
+              onClick={() => go(i)}
+            >
+              <Icon />
+              {name}
+            </button>
+          );
+        })}
+        <div className="spacer" />
+        <div className="local">
+          <ShieldCheck />
+          Local only
+        </div>
+        <button onClick={() => theme(!light)}>
+          {light ? <Moon /> : <Sun />}
+          {light ? "Dark" : "Light"} theme
+        </button>
+      </aside>
+      <main>
+        <header>
+          <Folder />
+          <strong title={p?.root}>
+            {p?.root ? fileName(p.root) : "No project"}
+          </strong>
+          <ChevronRight />
+          {pages[page]}
+          <div className="spacer" />
+          {pick}
+          {p?.repo && scan}
+        </header>
+        {(error || job?.error) && (
+          <div className="warning" role="alert">
+            <AlertTriangle />
+            {error || job?.error}
+            <button
+              onClick={() => {
+                warn("");
+                void act("status");
+              }}
+            >
+              Reload
+            </button>
+          </div>
+        )}
+        {!p?.repo ? (
+          <section className="center">
+            <div className="emblem">
+              <Layers />
+            </div>
+            <small>StratiGraph / Rust</small>
+            <h1>Explore a local project</h1>
+            <p>
+              Choose a folder to index Rust declarations and inspect their
+              source.
+              <br />
+              Your files stay on this device and remain unchanged.
+            </p>
+            {pick}
+            <span>
+              Read-only · No Git required ·{" "}
+              {p?.defaults.bytes ? p.defaults.bytes / 1048576 : "…"} MiB per
+              file
+            </span>
+          </section>
+        ) : (
+          <React.Fragment key={p.repo}>
+            {page === 0 && <Overview p={p} scan={scan} explore={() => go(1)} />}
+            <div className="holder" hidden={page !== 1}>
+              {snap ? (
+                <Explorer key={snap.id} repo={p.repo} snapshot={snap.id} />
+              ) : (
+                <section className="center">
+                  <Files />
+                  <h2>No searchable snapshot</h2>
+                  {scan}
+                </section>
+              )}
+            </div>
+            {page === 2 && (
+              <Settings
+                key={JSON.stringify(p.config)}
+                p={p}
+                disabled={running || pending}
+                act={act}
+              />
+            )}
+          </React.Fragment>
+        )}
+        <footer>
+          {running ? <LoaderCircle className="spin" /> : <CheckCircle2 />}
+          <span role="status">{job?.state ?? "Ready"}</span>
+          {running && job && (
+            <>
+              {job.report.indexed} indexed · {job.report.discovered} discovered{" "}
+              <button
+                disabled={job.state !== "scanning" || pending}
+                onClick={() => act("cancel", { job: job.job })}
+              >
+                <Square />
+                Cancel
+              </button>
+            </>
+          )}
+          <div className="spacer" />
+          {snap && (
+            <>
+              Snapshot #{snap.id} ·{" "}
+              {Math.max(0, Math.floor((Date.now() / 1000 - snap.created) / 60))}{" "}
+              min ago
+            </>
+          )}
+          <Database />
+          SQLite
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+function Overview({
+  p,
+  scan,
+  explore,
+}: {
+  p: Project;
+  scan: React.ReactNode;
+  explore: () => void;
+}) {
+  const s = p.snapshot,
+    r = s?.report;
+  const skips = Object.entries(r?.skipped ?? {});
+  return (
+    <section className="scroll">
+      <small>Project overview</small>
+      <h1>{fileName(p.root)}</h1>
+      <code>{p.root}</code>
+      {!s || !r ? (
+        <article>
+          <ScanLine />
+          <h2>Ready to index</h2>
+          <p>
+            Scan this folder for Rust files. Review limits and exclusions in
+            Settings.
+          </p>
+          {scan}
+        </article>
+      ) : (
+        <>
+          <div className="row">
+            <h2>Last published snapshot</h2>
+            <div className="spacer" />
+            <Clock3 />
+            {new Date(s.created * 1000).toLocaleString()}
+          </div>
+          {(r.truncated ||
+            r.failed > 0 ||
+            skips.length > 0 ||
+            r.diagnostics.length > 0) && (
+            <p>Partial coverage · Review exclusions and diagnostics below.</p>
+          )}
+          {JSON.stringify(s.config) !== JSON.stringify(p.config) && (
+            <p className="warning">Settings changed. Rescan to apply.</p>
+          )}
+          <div className="cards">
+            {[
+              [FileCode2, "Rust files", r.indexed],
+              [Braces, "Declarations", r.symbols],
+              [SkipForward, "Skipped", skips.reduce((n, [, v]) => n + v, 0)],
+              [AlertTriangle, "Failed", r.failed],
+            ].map(([Icon, label, value]) => {
+              const I = Icon as typeof Files;
+              return (
+                <article key={String(label)}>
+                  <I />
+                  {String(label)}
+                  <b>{Number(value).toLocaleString()}</b>
+                </article>
+              );
+            })}
+          </div>
+          <article className="row">
+            <div>
+              <h2>Source explorer</h2>
+              <span>
+                {r.discovered} entries · {r.elapsed_ms} ms · {s.grammar}
+              </span>
+            </div>
+            <div className="spacer" />
+            <button onClick={explore}>
+              Explore source
+              <ArrowRight />
+            </button>
+          </article>
+          <h2>Coverage & diagnostics</h2>
+          {skips.map(([k, v]) => (
+            <div className="item" key={k}>
+              {k}
+              <strong>{v}</strong>
+            </div>
+          ))}
+          {r.diagnostics.map((d, i) => (
+            <div className="item" key={i}>
+              {d}
+            </div>
+          ))}
+          {!skips.length && !r.diagnostics.length && (
+            <p>No diagnostics reported.</p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function Settings({
+  p,
+  disabled,
+  act,
+}: {
+  p: Project;
+  disabled: boolean;
+  act: (op: string, data?: object) => Promise<void>;
+}) {
+  const [cfg, edit] = useState(p.config);
+  const [confirm, ask] = useState(false);
+  const [saved, notice] = useState(false);
+  return (
+    <section className="scroll">
+      <small>Project settings</small>
+      <h1>Index preferences</h1>
+      <p>
+        Rust declarations only. No macro expansion, type resolution or build
+        scripts. One background worker scans files in sequence.
+      </p>
+      <form
+        onChange={() => notice(false)}
+        onSubmit={async (e) => {
+          e.preventDefault();
+          await act("save", { config: cfg });
+          notice(true);
+        }}
+      >
+        {(["files", "bytes", "total"] as const).map((k, i) => (
+          <label key={k}>
+            {
+              ["Candidate file limit", "Bytes per file", "Total source bytes"][
+                i
+              ]
+            }
+            <input
+              required
+              type="number"
+              min="1"
+              max={p.defaults[k]}
+              value={cfg[k] || ""}
+              onChange={(e) => edit({ ...cfg, [k]: Number(e.target.value) })}
+            />
+          </label>
+        ))}
+        <label>
+          Excluded names · one per line
+          <textarea
+            placeholder={"vendor\nexamples"}
+            value={cfg.exclude.join("\n")}
+            onChange={(e) =>
+              edit({
+                ...cfg,
+                exclude: e.target.value ? e.target.value.split("\n") : [],
+              })
+            }
+          />
+        </label>
+        <button disabled={disabled} className="primary">
+          Save settings
+        </button>{" "}
+        {saved && JSON.stringify(cfg) === JSON.stringify(p.config)
+          ? "Saved. Rescan to apply."
+          : "Rescan after saving."}
+      </form>
+      <article>
+        <h2>Local index</h2>
+        <p>
+          Remove saved search results and diagnostics for {fileName(p.root)}.
+          Keep settings and all source files.
+        </p>
+        {confirm ? (
+          <div className="row">
+            <button onClick={() => ask(false)}>Keep index</button>
+            <button
+              disabled={disabled}
+              onClick={() => {
+                void act("remove");
+                ask(false);
+              }}
+            >
+              Confirm removal
+            </button>
+          </div>
+        ) : (
+          <button disabled={disabled || !p.snapshot} onClick={() => ask(true)}>
+            <Trash2 />
+            Remove index
+          </button>
+        )}
+      </article>
+    </section>
+  );
+}
+function Explorer({ repo, snapshot }: { repo: string; snapshot: number }) {
+  const [query, type] = useState(""),
+    [page, move] = useState(0),
+    [hits, show] = useState<Hit[]>(),
+    [files, filter] = useState(false);
+  const [hit, choose] = useState<Hit>(),
+    [error, warn] = useState(""),
+    [inspect, toggle] = useState(true);
+  useEffect(() => {
+    let live = true;
+    show(undefined);
+    warn("");
+    const timer = setTimeout(
+      () =>
+        api<Hit[]>(repo, "search", { snapshot, query, page, files })
+          .then((r) => {
+            if (live) show(r);
+          })
+          .catch((e) => {
+            if (live) warn(String(e));
+          }),
+      150,
+    );
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [repo, snapshot, query, page, files]);
+  const rows = hits?.slice(0, 25) ?? [];
+  const symbol = hit?.symbol;
+  const groups = new Map<string, Hit[]>();
+  for (const h of rows) {
+    const dir = h.path.slice(0, h.path.lastIndexOf("/") + 1) || "./";
+    if (!groups.has(dir)) groups.set(dir, []);
+    groups.get(dir)!.push(h);
+  }
+  return (
+    <div className="explorer">
+      <div className="results">
+        <div className="search">
+          <Search />
+          <input
+            type="search"
+            maxLength={128}
+            aria-label="Search symbols or paths"
+            placeholder="Symbol or path"
+            value={query}
+            onChange={(e) => {
+              type(e.target.value);
+              move(0);
+              choose(undefined);
+            }}
+          />
+        </div>
+        <div className="tabs">
+          {["All results", "Files"].map((label, i) => (
+            <button
+              key={label}
+              aria-pressed={files === !!i}
+              onClick={() => {
+                filter(!!i);
+                move(0);
+                choose(undefined);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="list">
+          {error ||
+            (!hits
+              ? "Searching…"
+              : !hits.length
+                ? "No matches. Try another name or check coverage."
+                : Array.from(groups, ([dir, items]) => (
+                    <details key={dir} open>
+                      <summary>{dir}</summary>
+                      {items.map((h) => (
+                        <button
+                          title={h.path}
+                          aria-pressed={hit === h}
+                          key={h.file + "-" + h.entity}
+                          onClick={() => choose(h)}
+                        >
+                          {h.symbol ? <Braces /> : <FileCode2 />}
+                          <div>
+                            <strong>
+                              {h.symbol?.qualified ?? fileName(h.path)}
+                            </strong>
+                            {h.symbol && (
+                              <span>
+                                {fileName(h.path)} · {h.symbol.span.line}
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      ))}
+                    </details>
+                  )))}
+        </div>
+        <div className="pager">
+          <button
+            aria-label="Previous"
+            disabled={!page}
+            onClick={() => move(page - 1)}
+          >
+            <ChevronLeft />
+          </button>
+          Page {page + 1}
+          <button
+            aria-label="Next"
+            disabled={!hits || hits.length < 26}
+            onClick={() => move(page + 1)}
+          >
+            <ChevronRight />
+          </button>
+        </div>
+      </div>
+      <div className="viewer">
+        {!hit ? (
+          <section className="center">
+            <FileCode2 />
+            <h2>Select a result</h2>
+            <p>Inspect its source in read-only mode.</p>
+          </section>
+        ) : (
+          <>
+            <div className="path">
+              <FileCode2 />
+              <strong title={hit.path}>{hit.path}</strong>
+              <button
+                aria-label="Toggle inspector"
+                aria-pressed={inspect}
+                onClick={() => toggle(!inspect)}
+              >
+                <PanelRight />
+              </button>
+            </div>
+            <Source
+              key={hit.file + "-" + hit.entity}
+              repo={repo}
+              snapshot={snapshot}
+              hit={hit}
+            />
+            {inspect && (
+              <div className="inspector">
+                <b>{symbol?.qualified ?? fileName(hit.path)}</b> ·{" "}
+                {symbol?.kind ?? "file"} · Observed{" "}
+                {symbol && (
+                  <span>
+                    Line {symbol.span.line}, column {symbol.span.column} · Bytes
+                    [{symbol.span.start}, {symbol.span.end})
+                  </span>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Source({
+  repo,
+  snapshot,
+  hit,
+}: {
+  repo: string;
+  snapshot: number;
+  hit: Hit;
+}) {
+  const [text, load] = useState<string>(),
+    [error, warn] = useState("");
+  const [scroll, offset] = useState(0);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let live = true;
+    api<string>(repo, "source", { snapshot, file: hit.file })
+      .then((t) => {
+        if (live) load(t);
+      })
+      .catch((e) => {
+        if (live) warn(String(e));
+      });
+    return () => {
+      live = false;
+    };
+  }, [repo, snapshot, hit]);
+  const span = hit.symbol?.span;
+  const parts = React.useMemo(
+    () => splitSource(text ?? "", text ? span : undefined),
+    [text, span],
+  );
+  const lines = React.useMemo(() => {
+    if (text === undefined) return [];
+    const starts = [0];
+    for (let i = 0; i < text.length; i++)
+      if (text[i] === "\n") starts.push(i + 1);
+    return starts;
+  }, [text]);
+  React.useLayoutEffect(() => {
+    if (ref.current)
+      ref.current.scrollTop = Math.max(0, ((span?.line ?? 1) - 5) * 23);
+  }, [text, span]);
+  if (error)
+    return (
+      <p className="warning" role="alert">
+        {error}
+      </p>
+    );
+  if (text === undefined) return <p>Loading source…</p>;
+  const first = Math.max(0, Math.floor(scroll / 23) - 10),
+    start = parts[0].length,
+    end = start + parts[1].length;
+  return (
+    <div
+      className="code"
+      ref={ref}
+      tabIndex={0}
+      onScroll={(e) => offset(e.currentTarget.scrollTop)}
+    >
+      <div style={{ height: lines.length * 23, paddingTop: first * 23 }}>
+        {lines.slice(first, first + 180).map((from, i) => {
+          const index = i + first,
+            to = (lines[index + 1] ?? text.length + 1) - 1;
+          const a = Math.max(from, Math.min(to, start)),
+            b = Math.max(a, Math.min(to, end));
+          return (
+            <div className="line" key={index}>
+              <i>{index + 1}</i>
+              {text.slice(from, a)}
+              {a < b && <mark>{text.slice(a, b)}</mark>}
+              {text.slice(b, to)}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

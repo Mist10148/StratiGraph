@@ -1,11 +1,157 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::{path::PathBuf, sync::Mutex};
+use strata::{Config, FileId, JobId, Jobs, RepoId, SnapshotId, Store};
+use tauri::Manager;
+
+struct Desktop {
+    data: PathBuf,
+    selected: Mutex<Option<Store>>,
+    jobs: Jobs,
+}
+#[derive(Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
+enum Request {
+    Status,
+    Pick,
+    Start,
+    Cancel {
+        job: JobId,
+    },
+    Save {
+        config: Config,
+    },
+    Remove,
+    Search {
+        snapshot: SnapshotId,
+        query: String,
+        page: usize,
+        files: bool,
+    },
+    Source {
+        snapshot: SnapshotId,
+        file: FileId,
+    },
+}
+impl Desktop {
+    fn handle(&self, request: Request, repo: Option<RepoId>) -> anyhow::Result<Value> {
+        let picked = if matches!(request, Request::Pick) {
+            rfd::FileDialog::new()
+                .set_title("Open a local Rust project")
+                .pick_folder()
+        } else {
+            None
+        };
+        let mut selected = self.selected.lock().unwrap();
+        let event = self.jobs.status();
+        let busy = event.as_ref().is_some_and(|e| e.running());
+        if let Some(path) = picked {
+            anyhow::ensure!(!busy, "Wait for the active scan");
+            *selected = Some(Store::open(&path, &self.data)?);
+        }
+        let Some(store) = selected.as_ref() else {
+            return Ok(json!({"defaults":Config::default()}));
+        };
+        if !matches!(request, Request::Status | Request::Pick) {
+            anyhow::ensure!(repo.as_ref() == Some(&store.repo), "Project changed");
+        }
+        match request {
+            Request::Status | Request::Pick => {}
+            Request::Start => return Ok(json!(self.jobs.start(store.clone())?)),
+            Request::Cancel { job } => self.jobs.cancel(store.repo.clone(), job)?,
+            Request::Save { config } => {
+                anyhow::ensure!(!busy, "Scan in progress");
+                store.save(&config)?;
+            }
+            Request::Remove => {
+                anyhow::ensure!(!busy, "Scan in progress");
+                store.remove()?;
+            }
+            Request::Search {
+                snapshot,
+                query,
+                page,
+                files,
+            } => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.search(snapshot, &query, page, files)?));
+            }
+            Request::Source { snapshot, file } => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.source(snapshot, file)?));
+            }
+        }
+        // Read the job first so a completed event always includes its snapshot.
+        let event = self.jobs.status().filter(|e| e.repo == store.repo);
+        Ok(json!({
+            "repo": store.repo, "root": store.root, "event": event,
+            "config": store.config()?, "defaults": Config::default(),
+            "snapshot": store.snapshot()?
+        }))
+    }
+}
 #[tauri::command]
-fn file_limit() -> usize {
-    strata::MAX_FILE
+async fn request(
+    state: tauri::State<'_, Desktop>,
+    action: Request,
+    repo: Option<RepoId>,
+) -> Result<Value, String> {
+    state.handle(action, repo).map_err(|e| format!("{e:#}"))
 }
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![file_limit])
+        .setup(|app| {
+            let data = app.path().app_local_data_dir()?.join("indexes");
+            let selected = std::env::args_os()
+                .nth(1)
+                .map(PathBuf::from)
+                .filter(|p| p.is_dir())
+                .and_then(|p| Store::open(&p, &data).ok());
+            app.manage(Desktop {
+                data,
+                selected: Mutex::new(selected),
+                jobs: Jobs::default(),
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![request])
         .run(tauri::generate_context!())
         .expect("launch StratiGraph");
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn selection_owns_requests() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let data = tempfile::tempdir()?;
+        let store = Store::open(dir.path(), data.path())?;
+        let id = store.repo.clone();
+        let desktop = Desktop {
+            data: data.path().to_owned(),
+            selected: Mutex::new(Some(store)),
+            jobs: Jobs::default(),
+        };
+        assert_eq!(desktop.handle(Request::Status, None)?["repo"], id.0);
+        assert!(desktop
+            .handle(Request::Start, Some(RepoId("other".into())))
+            .is_err());
+        assert!(serde_json::from_value::<Request>(
+            json!({"op":"source","file":1,"snapshot":1,"path":"C:/outside"})
+        )
+        .is_err());
+        let config = Config {
+            files: 17,
+            ..Default::default()
+        };
+        assert_eq!(
+            desktop.handle(Request::Save { config }, Some(id))?["config"]["files"],
+            17
+        );
+        assert!(Store::open(&dir.path().join("absent"), data.path()).is_err());
+        Ok(())
+    }
 }

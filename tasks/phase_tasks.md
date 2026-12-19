@@ -37,13 +37,13 @@
 ### M1.01 Workspace and first window
 
 - [x] Initialize a stable Rust workspace with a runtime independent of the desktop shell. Keep domain types free of Tauri, SQLite and parser types. Start with modules where separate crates add no value.
-- [ ] Connect a Tauri 2 shell to React and TypeScript. Prove a typed command round trip using actual runtime configuration. Restrict webview permissions to required commands.
+- [x] Connect a Tauri 2 shell to React and TypeScript. Prove a typed command round trip using actual runtime configuration. Restrict webview permissions to required commands.
 - [ ] Pin compatible dependencies and commit lockfiles. Document tested Windows prerequisites, package manager, clean installation, development launch and production build commands in the README.
 - [ ] Set up formatting, Rust checks, frontend type checking, tests and a production build in CI. Confirm a clean checkout opens the empty project state without keys or a running backend service.
 
 ### M1.02 Contracts and independent fixtures
 
-- [ ] Define typed repository, snapshot, file, entity and job IDs. Specify normalized relative paths, byte hashes, half-open UTF-8 spans and one-based display coordinates. Test serialization across the desktop boundary.
+- [x] Define typed repository, snapshot, file, entity and job IDs. Specify normalized relative paths, byte hashes, half-open UTF-8 spans and one-based display coordinates. Test serialization across the desktop boundary.
 - [ ] Define configuration defaults, validation errors and a scan report with counts, timings, coverage and skipped reasons. Distinguish a valid empty project from a failed scan.
 - [x] Create a redistributable Rust fixture with nested modules, duplicate names, impls, traits, tests, malformed syntax, CRLF and non-ASCII text. Include ignored and unsupported paths.
 - [x] Hand-label the expected paths, kinds, qualified names and byte slices. Keep expected values independent of the parser. Capture input hashes before and after each integration run.
@@ -51,7 +51,7 @@
 ### M1.03 Folder selection and access control
 
 - [ ] Let the user choose a folder or cancel without losing the active project. Validate existence, directory type and access. Show actionable failures for missing, inaccessible and invalid selections.
-- [ ] Canonicalize the root in Rust, assign a repository ID and bind subsequent requests to that repository. Reject foreign snapshot IDs, absolute child paths and traversal outside the root.
+- [x] Canonicalize the root in Rust, assign a repository ID and bind subsequent requests to that repository. Reject foreign snapshot IDs, absolute child paths and traversal outside the root.
 - [ ] Recheck containment when files are opened. Test symlinks, Windows junctions, replaced paths and files removed during a scan. Report unavailable platform tests explicitly.
 
 ### M1.04 Discovery and limits
@@ -63,7 +63,7 @@
 ### M1.05 Background runtime and cancellation
 
 - [x] Implement open, start, status and cancel operations. Tag events with repository and job IDs. Suppress duplicate scans for one project and ignore events from superseded jobs.
-- [ ] Bound worker queues and throttle progress updates. Show totals only when known. Recover from missed events by querying status after the webview reconnects.
+- [x] Bound worker queues and throttle progress updates. Show totals only when known. Recover from missed events by querying status after the webview reconnects.
 - [ ] Check cancellation between discovery, parsing and write units. Test cancellation during each stage and race it against publication. Emit one terminal outcome matching the committed state.
 
 ### M1.06 Rust declaration extraction
@@ -77,20 +77,20 @@
 - [x] Create versioned SQLite migrations in the local application data directory. Store repository identity, snapshots, file fingerprints, declarations, diagnostics and coverage. Enable foreign keys and serialize writes.
 - [x] Stage each scan separately. Publish the active pointer in the same transaction as successful completion. Label partial coverage explicitly. Never expose cancelled rows as a complete snapshot.
 - [x] Inject a write failure and interrupt a scan before publication. Reopen the database, verify the previous snapshot and clean inactive staging safely. Test migration from an earlier fixture database.
-- [ ] Implement explicit rescan and confirmed removal of a local index. Verify deleting one index leaves its source, other projects and separately managed artifacts intact.
+- [x] Implement explicit rescan and confirmed removal of a local index. Verify deleting one index leaves its source, other projects and separately managed artifacts intact.
 
 ### M1.08 Search and source inspection
 
 - [x] Index paths, names and qualified names. Define normalization and stable ordering. Use parameterized FTS5 queries or a documented bounded fallback. Test empty, quoted, malformed and oversized queries.
-- [ ] Page results with deterministic tie-breaking. Check that two equal names on different pages remain independently selectable and that switching projects clears stale results.
+- [x] Page results with deterministic tie-breaking. Check that two equal names on different pages remain independently selectable and that switching projects clears stale results.
 - [x] Read source on demand by snapshot and file ID. Check the hash and range before slicing. Convert byte positions to display coordinates without treating JavaScript string indexes as byte offsets.
-- [ ] Test edited, deleted and truncated files. Replace unreliable highlights with an explanation and a rescan action. Render source as plain text.
+- [x] Test edited, deleted and truncated files. Replace unreliable highlights with an explanation and a rescan action. Render source as plain text.
 
 ### M1.09 Integrated desktop workflow
 
-- [ ] Build Overview with root, snapshot age, status, counts and diagnostics. Keep the last complete snapshot labeled and browsable during rescans.
-- [ ] Build Explorer with a bounded tree, path and symbol search, line numbers, selection and inspector. Preserve focus and scroll position when switching panes.
-- [ ] Build Settings for exclusions, limits, capability inspection and confirmed cache removal. Persist validated settings and explain when a new scan is needed.
+- [x] Build Overview with root, snapshot age, status, counts and diagnostics. Keep the last complete snapshot labeled and browsable during rescans.
+- [x] Build Explorer with a bounded tree, path and symbol search, line numbers, selection and inspector. Preserve focus and scroll position when switching panes.
+- [x] Build Settings for exclusions, limits, capability inspection and confirmed cache removal. Persist validated settings and explain when a new scan is needed.
 - [ ] Exercise first launch, picker cancellation, scan failure, retry, empty results, keyboard-only navigation, resizing, both themes and restart. Verify the UI remains responsive under a full worker queue.
 
 ### M1 exit
