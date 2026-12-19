@@ -1,0 +1,52 @@
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.tools input,
+.tools select,
+.tools button {
+  font: inherit;
+  font-size: 13px;
+  width: auto;
+  max-width: 100%;
+  padding: 8px 10px;
+}
+.tools select {
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+.tools label {
+  padding: 4px;
+  border: 0;
+  font-size: 13px;
+  gap: 6px;
+}
+.tools button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.analysis article h2 {
+  margin-top: 10px;
+}
+.analysis article {
+  overflow-wrap: anywhere;
+}
+dialog {
+  padding: 0;
+  width: 80vw;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+dialog::backdrop {
+  background: #0009;
+}
+dialog .viewer {
+  height: 70vh;
+}

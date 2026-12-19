@@ -1,3 +1,5 @@
+import { Findings, Summary } from "./structure";
+import { ListChecks } from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
@@ -70,7 +72,7 @@ type Project = {
   event?: Job;
   defaults: Config;
 };
-type Hit = {
+export type Hit = {
   file: number;
   entity?: number;
   path: string;
@@ -81,9 +83,13 @@ type Hit = {
     span: { line: number; column: number; start: number; end: number };
   };
 };
-const pages = ["Overview", "Explorer", "Settings"];
-const icons = [LayoutDashboard, Files, Settings2];
-function api<T>(repo: string | undefined, op: string, data: object = {}) {
+const pages = ["Overview", "Explorer", "Analysis", "Settings"];
+const icons = [LayoutDashboard, Files, ListChecks, Settings2];
+export function api<T>(
+  repo: string | undefined,
+  op: string,
+  data: object = {},
+) {
   return invoke<T>("request", { repo: repo ?? null, action: { op, ...data } });
 }
 function busy(job?: Job) {
@@ -250,7 +256,16 @@ function App() {
                 </section>
               )}
             </div>
-            {page === 2 && (
+            {page === 2 &&
+              (snap ? (
+                <Findings key={snap.id} repo={p.repo} snapshot={snap.id} />
+              ) : (
+                <section className="center">
+                  <h2>Scan to analyze Rust files</h2>
+                  {scan}
+                </section>
+              ))}
+            {page === 3 && (
               <Settings p={p} disabled={running || pending} act={act} />
             )}
           </React.Fragment>
@@ -347,6 +362,7 @@ function Overview({
               );
             })}
           </div>
+          <Summary repo={p.repo} snapshot={s.id} />
           <article className="row">
             <div>
               <h2>Source explorer</h2>
@@ -398,8 +414,9 @@ function Settings({
       <small>Project settings</small>
       <h1>Index preferences</h1>
       <p>
-        Rust declarations only. No macro expansion, type resolution or build
-        scripts. One background worker scans files in sequence.
+        Rust declarations, simple scoped calls and imports. No macro expansion,
+        type resolution or build scripts. One background worker scans files in
+        sequence.
       </p>
       <form
         onChange={() => notice(false)}
@@ -644,7 +661,7 @@ function Explorer({ repo, snapshot }: { repo: string; snapshot: number }) {
   );
 }
 
-function Source({
+export function Source({
   repo,
   snapshot,
   hit,
