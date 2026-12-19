@@ -189,6 +189,12 @@ impl Store {
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .context("Snapshot expired. Refresh results.")?;
+        ensure!(
+            Path::new(&path)
+                .components()
+                .all(|p| matches!(p, std::path::Component::Normal(_))),
+            "Invalid stored path"
+        );
         let bytes = scan::read(&self.root, &self.root.join(path), MAX_FILE)
             .context("Source unavailable or changed. Rescan this project.")?;
         ensure!(

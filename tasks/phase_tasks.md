@@ -44,7 +44,7 @@
 ### M1.02 Contracts and independent fixtures
 
 - [x] Define typed repository, snapshot, file, entity and job IDs. Specify normalized relative paths, byte hashes, half-open UTF-8 spans and one-based display coordinates. Test serialization across the desktop boundary.
-- [ ] Define configuration defaults, validation errors and a scan report with counts, timings, coverage and skipped reasons. Distinguish a valid empty project from a failed scan.
+- [x] Define configuration defaults, validation errors and a scan report with counts, timings, coverage and skipped reasons. Distinguish a valid empty project from a failed scan.
 - [x] Create a redistributable Rust fixture with nested modules, duplicate names, impls, traits, tests, malformed syntax, CRLF and non-ASCII text. Include ignored and unsupported paths.
 - [x] Hand-label the expected paths, kinds, qualified names and byte slices. Keep expected values independent of the parser. Capture input hashes before and after each integration run.
 
@@ -52,7 +52,7 @@
 
 - [ ] Let the user choose a folder or cancel without losing the active project. Validate existence, directory type and access. Show actionable failures for missing, inaccessible and invalid selections.
 - [x] Canonicalize the root in Rust, assign a repository ID and bind subsequent requests to that repository. Reject foreign snapshot IDs, absolute child paths and traversal outside the root.
-- [ ] Recheck containment when files are opened. Test symlinks, Windows junctions, replaced paths and files removed during a scan. Report unavailable platform tests explicitly.
+- [x] Recheck containment when files are opened. Test symlinks, Windows junctions, replaced paths and files removed during a scan. Report unavailable platform tests explicitly.
 
 ### M1.04 Discovery and limits
 
@@ -64,7 +64,7 @@
 
 - [x] Implement open, start, status and cancel operations. Tag events with repository and job IDs. Suppress duplicate scans for one project and ignore events from superseded jobs.
 - [x] Bound worker queues and throttle progress updates. Show totals only when known. Recover from missed events by querying status after the webview reconnects.
-- [ ] Check cancellation between discovery, parsing and write units. Test cancellation during each stage and race it against publication. Emit one terminal outcome matching the committed state.
+- [x] Check cancellation between discovery, parsing and write units. Test cancellation during each stage and race it against publication. Emit one terminal outcome matching the committed state.
 
 ### M1.06 Rust declaration extraction
 

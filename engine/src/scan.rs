@@ -95,10 +95,14 @@ impl Walk<'_> {
             }
         }
         self.rules.push(builder.build()?);
-        let mut entries = fs::read_dir(dir)?
-            .take(100001)
-            .collect::<std::io::Result<Vec<_>>>()?;
-        ensure!(entries.len() <= 100000, "Directory entry limit exceeded");
+        let mut entries = Vec::new();
+        for entry in fs::read_dir(dir)? {
+            if entries.len() % 128 == 0 {
+                self.sink.progress(&self.report)?;
+            }
+            ensure!(entries.len() < 100000, "Directory entry limit exceeded");
+            entries.push(entry?);
+        }
         entries.sort_by_key(|e| e.file_name());
         for entry in entries {
             self.sink.progress(&self.report)?;
@@ -158,6 +162,11 @@ impl Walk<'_> {
                     continue;
                 }
                 r.discovered -= 1;
+                if fs::read_dir(&p).is_err() {
+                    r.discovered += 1;
+                    r.skip("unreadable");
+                    continue;
+                }
                 self.visit(&p)?;
                 continue;
             }
