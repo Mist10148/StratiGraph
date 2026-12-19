@@ -123,8 +123,8 @@
 
 ### M2.04 Initial CLI and export
 
-- [ ] Route scan, search, analyze and export through the shared runtime. Send structured JSON to standard output and diagnostics to standard error. Document exit codes and schema versions.
-- [ ] Include repository identity, snapshot, coverage, findings, evidence and limitations. Default to relative paths. Test malformed arguments, missing snapshots and export write failures.
+- [x] Route scan, search, analyze and export through the shared runtime. Send structured JSON to standard output and diagnostics to standard error. Document exit codes and schema versions.
+- [x] Include repository identity, snapshot, coverage, findings, evidence and limitations. Default to relative paths. Test malformed arguments, missing snapshots and export write failures.
 
 ### M2 exit
 

@@ -33,6 +33,21 @@ The executable embeds the frontend. It needs no development server, API key or G
 
 Indexes live under `%LOCALAPPDATA%\app.stratigraph.desktop\indexes`. Settings → **Remove index** deletes that project's snapshot records while retaining settings and source. The database can retain allocated space. For test commands see [Contributing](CONTRIBUTING.md).
 
+## Windows CLI
+
+Build with `cargo build --release --locked -p strata --bin strata`. Run from the workspace in PowerShell.
+
+```powershell
+.\target\release\strata.exe scan .
+.\target\release\strata.exe search . Store 0
+.\target\release\strata.exe analyze .
+.\target\release\strata.exe export . "$env:TEMP\strata-report.json"
+```
+
+Scan replaces the selected folder’s desktop snapshot using its saved limits. Search takes a literal query and optional zero-based page. Analyze reads the published snapshot. Export writes the same report to a new file outside the project. Review paths, symbols and suppression notes before sharing.
+
+Success writes schema 1 JSON to stdout and exits 0. Errors go to stderr. Exit 2 indicates command syntax, exit 1 an operational error such as a missing snapshot or unwritable report. Scan and search include repository ID, snapshot and coverage. Analysis adds definitions, limitations, file nodes keyed by ID, sites with candidate declarations and optional resolved target, and findings referencing site IDs. IDs are local to the snapshot.
+
 ## From source to evidence
 
 Suppose two modules define `parse`. The explorer should show both definitions with their paths. Later graph analysis can trace a caller to one definition when scope and imports support that link. If the call remains ambiguous, the graph must preserve that uncertainty.
