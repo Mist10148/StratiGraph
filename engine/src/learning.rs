@@ -574,3 +574,6 @@ fn score(
         ranking_ms: clock.elapsed().as_secs_f64() * 1000.0,
     })
 }
+
+#[cfg(feature = "neural")]
+pub mod neural;
