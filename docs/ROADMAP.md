@@ -25,7 +25,8 @@ Use the [phase checklist](../tasks/phase_tasks.md) for implementation order, dep
 | M3 | FR-11–15 |
 | M4 | FR-16–19 |
 | M5 | FR-20–24 |
-| M6 | FR-25–30, subject to data and provider gates |
+| M6 | FR-25–30 and FR-33, subject to data and provider gates |
+| Desktop wiki | FR-31–32 after the snapshot, source evidence and refresh contracts |
 | M7 | Regression and packaging checks across shipped features |
 
 ## First week estimate

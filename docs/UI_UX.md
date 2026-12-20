@@ -34,7 +34,7 @@ Show only Overview, Explorer and Settings in M1. Collapse the inspector first on
 
 ## M2 structural views
 
-Explorer opens the containing file’s graph. Architecture groups files by estimated package in a parallel list. Select a node to see file metrics. Center changes the starting file, and Expand adds a traversal level up to five. Scope the graph by path, package, direction and link type. Up to 80 files and 150 links can appear. Limited view indicates omitted neighbors, edges or package choices. Drag or focus the map and use arrow keys to pan. Zoom with the plus and minus buttons.
+Explorer opens the containing file’s graph. Architecture groups files by estimated package in a parallel list. Select a node to see file metrics. Center changes the starting file, and Expand adds a traversal level up to five. Scope the graph by path, package, direction and link type. Up to 80 files and 150 links can appear. Limited view indicates omitted neighbors, edges or package choices. Drag or focus the map and use arrow keys to pan. Ctrl + scroll zooms at the pointer. Focus the map and press `+` or `-` to zoom and `0` to reset. The toolbar shows zoom and offers the same actions.
 
 Parallel links share a curve. Select it repeatedly to cycle through sites, or use Up and Down on the relationship list. Tab to evidence and press Enter. Escape closes the source dialog. Analysis pages ten findings at a time with ten witness steps per group. Derived and unresolved are evidence statuses. A suppression follows the same finding across refreshes while the rule and evidence still match. Review hidden findings with Include suppressed.
 
@@ -43,6 +43,12 @@ Parallel links share a curve. Select it repeatedly to cycle through sites, or us
 Refresh rechecks the entire tree. Rescan also reparses every file. Overview shows reused parses, changes, possible renames, fallback reasons and language totals. Review partial syntax coverage before using the graph. Unavailable measurements display N/A. Filter Analysis by inferred status to find similar Rust files. Both span links open the hash-checked source dialog.
 
 ## Interaction and appearance
+
+### Explorer and repository wiki
+
+Source syntax colors are shared by Explorer and evidence dialogs. Keywords, comments, literals and declarations use the active theme. A distinct outline preserves the selected evidence range. Above the viewer, keep the path and file actions together. The viewer remains read-only and falls back to plain text for unsupported or large files.
+
+The Wiki opens after indexing. Its directory list and file actions lead to references, type cards and static call paths, with direct access to Architecture. The guide identifies its snapshot and shows index coverage and update state. Source links open the same read-only evidence dialog. Tracked GitHub pages also link to an exact revision in the browser. The Q&A panel retains local evidence when a Gemini request fails or is discarded.
 
 ### Impact and Evolution
 

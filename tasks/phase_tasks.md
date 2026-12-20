@@ -12,6 +12,7 @@
 | [M4](#m4-history-and-impact) | Compare revisions and explain impact | M3 establishes stable snapshot comparisons |
 | [M5](#m5-local-models) | Evaluate reproducible local predictions | M4 supplies versioned history and graph data |
 | [M6](#m6-research-and-explanations) | Evaluate neural models, retrieval and explanations | M5 supplies frozen baselines for model comparisons |
+| [Desktop wiki](#desktop-wiki-and-github-tracking) | Browse and refresh source-linked repository guides | Published snapshots, source evidence and refresh are available |
 | [M7](#m7-release-readiness) | Package and verify the supported feature set | Release scope is declared and its dependencies pass |
 
 ## Working through the backlog
@@ -280,6 +281,26 @@ See the [Windows acceptance record](../docs/M4_RESULTS.md) for M4.01–M4.04 / F
 - [ ] Attach the neural comparison and deterministic summary tests. For each optional track, record evidence or a deferral. List unavailable capabilities accurately.
 - [ ] Run a clean offline build with no weights, keys or provider configuration. Verify indexing, graph inspection, search and deterministic summaries with outbound networking blocked.
 
+## Desktop wiki and GitHub tracking
+
+### DX.01 Source and graph controls
+
+- [x] Verify syntax colors through Explorer, including exact UTF-8 spans and both themes. Exercise graph wheel, keyboard, reset and ordinary scroll behavior in the desktop window.
+
+### DX.02 Snapshot and evidence guide
+
+- [x] Exercise file navigation, source links, declared types, static call paths, and local changes through a completed replacement snapshot. Verify stale source, cancellation and bounded evidence.
+
+### DX.03 GitHub branch tracking
+
+- [x] Exercise a public GitHub branch through a completed commit-pinned index and verify its source links. Reject invalid origins and archive links. Reopen cached source without a network request.
+- [ ] Verify private repository credentials against a real test repository, including access revocation and disconnect. Use a disposable read-only token and publish only sanitized results.
+
+### DX.04 Wiki Q&A and consent
+
+- [x] Exercise offline evidence search and a Gemini preview without sending. Verify that approval is snapshot-bound and single-use, cancellation clears the request, and unknown citations are rejected.
+- [ ] Verify a reviewed live Gemini answer against independently labeled evidence when a test key is available.
+
 ## M7 Release readiness
 
 **Goal** — A new user can install the declared build, reproduce its documented workflow and remove local data safely. Apply these checks to the features included in each release.
@@ -321,10 +342,10 @@ Each row links the PRD requirement to its primary work. M7 rechecks every requir
 | FR-03 Rust parser adapter | [M1.06 Rust declaration extraction](#m106-rust-declaration-extraction) |
 | FR-04 Durable versioned index | [M1.07 Storage and publication](#m107-storage-and-publication) |
 | FR-05 Symbol and file search | [M1.08 Search and source inspection](#m108-search-and-source-inspection) |
-| FR-06 Source inspection | [M1.08 Search and source inspection](#m108-search-and-source-inspection) |
+| FR-06 Source inspection | [M1.08 Search and source inspection](#m108-search-and-source-inspection) · [DX.01 Source and graph controls](#dx01-source-and-graph-controls) |
 | FR-07 Background jobs | [M1.05 Background runtime and cancellation](#m105-background-runtime-and-cancellation) · [M1.09 Integrated desktop workflow](#m109-integrated-desktop-workflow) |
 | FR-08 Scoped reference resolution and graph | [M2.01 Resolution and graph storage](#m201-resolution-and-graph-storage) |
-| FR-09 Interactive architecture map | [M2.03 Architecture and Analysis views](#m203-architecture-and-analysis-views) |
+| FR-09 Interactive architecture map | [M2.03 Architecture and Analysis views](#m203-architecture-and-analysis-views) · [DX.01 Source and graph controls](#dx01-source-and-graph-controls) |
 | FR-10 Structural metrics | [M2.02 Metrics and cycles](#m202-metrics-and-cycles) |
 | FR-11 Incremental indexing | [M3.01 Invalidation and recovery](#m301-invalidation-and-recovery) |
 | FR-12 Adapter system | [M3.02 Adapter contracts and fixtures](#m302-adapter-contracts-and-fixtures) |
@@ -346,8 +367,22 @@ Each row links the PRD requirement to its primary work. M7 rechecks every requir
 | FR-28 Local pretrained code encoder | [M6B.01 Local encoder](#m6b01-local-encoder-optional) |
 | FR-29 Evidence-constrained local explanation | [M6C.01 Deterministic evidence summaries](#m6c01-deterministic-evidence-summaries) · [M6C.02 Loopback provider](#m6c02-loopback-provider-optional) |
 | FR-30 Hosted LLM explanation fallback | [M6D.01 Hosted explanations](#m6d01-hosted-explanations-optional) |
+| FR-31 Interactive repository wiki | [DX.02 Snapshot and evidence guide](#dx02-snapshot-and-evidence-guide) |
+| FR-32 Desktop GitHub tracking | [DX.03 GitHub branch tracking](#dx03-github-branch-tracking) |
+| FR-33 Wiki Q&A | [DX.04 Wiki Q&A and consent](#dx04-wiki-qa-and-consent) |
 
 ## Completion record
+
+### Desktop wiki Windows verification
+
+DX.01–DX.04 cover FR-06, FR-09 and FR-31–33. The code under test ended at `3b13865` on Windows x64 (build 26300), with Rust 1.99.1, Node 24.11.1 and npm 11.6.2.
+
+- `npm ci`, `npm test`, `npm run build`, `cargo fmt --all -- --check`, `cargo check --workspace`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace` passed. Rust fixtures covered source ownership and staleness, cancellation and publication, cached archive reopen, static call paths, approval replay, and unknown Gemini citations.
+- `npm run tauri build -- --no-bundle` passed with a separate Cargo target directory. The standalone WebView2 window exercised both themes, exact source selection, plain wheel and Ctrl + wheel behavior, keyboard zoom and reset, wiki links, types and call paths, a local edit that published a new wiki, and a Gemini preview discarded before sending.
+- `cargo test -p strata github::tests::public_github_end_to_end -- --ignored` passed on the public `rust-lang/log` repository. The Windows window also opened and indexed that default branch, displayed the pinned commit and opened cached source. An unexpected GitHub URL host was rejected and the window recovered. The public test connection and cache were removed afterward.
+- A live private GitHub repository and an approved live Gemini response were unavailable for verification. Remote branch advances and live credential revocation remain unverified. Local refresh and cancellation used labeled fixtures.
+
+### Template
 
 Copy this template into the relevant review, issue or release notes. Use sanitized fixture references so another contributor can repeat the check.
 

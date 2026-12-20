@@ -34,9 +34,17 @@ Both clients call Store operations. Analysis reads one SQLite transaction, recon
 
 ## M3 refresh and comparison
 
-Schema 3 introduces a per-file parse cache. Schema 4 stores versioned similarity results through the snapshot analysis contract. Fresh scans populate both. Refresh discovers and fingerprints every supported file again. Only matching relative paths, hashes, settings, grammar registry, resolver and cache format can reuse parse records. Missing or unreadable payloads are reparsed. Renames are counted as candidate matches between unique lost and added hashes. Resolution, search, metrics, SCCs and similarity are rebuilt from the resulting inputs. No automatic watcher is installed.
+Schema 3 introduces a per-file parse cache. Schema 4 stores versioned similarity results through the snapshot analysis contract. Fresh scans populate both. Refresh discovers and fingerprints every supported file again. Only matching relative paths, hashes, settings, grammar registry, resolver and cache format can reuse parse records. Missing or unreadable payloads are reparsed. Renames are counted as candidate matches between unique lost and added hashes. Resolution, search, metrics, SCCs and similarity are rebuilt from the resulting inputs.
 
 The publication transaction reconciles new suppression keys against versioned evidence and drops obsolete rows. Earlier snapshot-only decisions are not carried forward. Desktop and CLI use the same typed scan jobs or synchronous Store operations. See [M3 verification](M3_RESULTS.md) for the comparison contract.
+
+## Repository wiki
+
+The wiki reads the same completed SQLite snapshot as Explorer and Architecture. Its directory and file queries return bounded guides and evidence links. Type cards group observed declarations and scopes. A static call path follows a uniquely resolved callee until a branch, cycle, unresolved step, or depth limit. The desktop watches selected local roots and debounces changes into the existing refresh job after the initial scan.
+
+A selected GitHub branch is checked periodically. Rust resolves its head to a commit, downloads a bounded archive, and stages supported regular files in application data using hashed cache names. The archive supplies logical paths for indexing and cannot select disk paths. Indexing reuses the parser, writer and resolver. The cache is complete before SQLite publishes the snapshot. Source inspection reads from the matching revision and verifies the stored content hash. The last GitHub selection can reopen from its cached index after restart.
+
+Wiki Q&A searches declarations in Rust. For an optional Gemini request, the desktop holds the serialized payload in memory until the user approves its one-use preview for that repository and snapshot. Gemini returns text and citation IDs. The renderer opens those IDs as existing source evidence. See the [privacy contract](PRIVACY.md#repository-wiki-and-github).
 
 ## Proposed modules
 
@@ -83,7 +91,7 @@ M1 covers discovery, declaration extraction, storage and publication. Add resolu
 5. Normalize graph nodes/edges. Compute metrics over named projections. Record evidence with producer versions.
 6. Stage immutable snapshot and diagnostics in storage. Publish active pointer within transaction only when required stages finish. Keep prior complete snapshot after failure/cancel.
 7. Notify UI with completion event and stable snapshot. Pagination for search/graphs.
-8. Later: refresh watchers with debouncing. Compare file hashes. Remove stale outgoing/incoming records, re-resolve dependent scopes, detect changed manifests/branch/config. Full reconcile if invalidation cannot safely be bounded.
+8. Debounce local changes into refresh and compare file hashes. Rebuild references and publish the current index. GitHub refresh resolves an exact commit before indexing.
 
 ## Storage
 

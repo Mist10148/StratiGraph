@@ -44,10 +44,10 @@ P0 covers the first usable explorer. P1 adds structural analysis. P2 covers hist
 | FR-03 | P0 | Rust parser adapter | Independently labeled declarations include kind, scope, qualified name, file and exact span. Syntax errors are visible |
 | FR-04 | P0 | Durable versioned index | SQLite migrations, reopen previous complete snapshot, atomic publication. No dangling relationships |
 | FR-05 | P0 | Symbol and file search | Known exact names and normalized query matches returned with bounded/paged results. Malformed queries handled |
-| FR-06 | P0 | Source inspection | Jump to exact file and span. Source hash mismatch marked stale. No repository edits |
+| FR-06 | P0 | Source inspection | Jump to exact file and span. Supported syntax colors preserve evidence ranges. Source hash mismatch marked stale. No repository edits |
 | FR-07 | P0 | Background jobs | Start/progress/cancel/error/completion. Responsive UI. Cancellation never marks partial output complete |
 | FR-08 | P1 | Scoped reference resolution and graph | Known unique scoped links resolve. Ambiguous/dynamic links remain candidates or unresolved. Endpoints valid |
-| FR-09 | P1 | Interactive architecture map | Filter and expand bounded neighborhoods, inspect each edge's evidence, show direction and type |
+| FR-09 | P1 | Interactive architecture map | Filter and expand bounded neighborhoods, inspect each edge's evidence, show direction and type. Pointer and keyboard zoom preserve selections |
 | FR-10 | P1 | Structural metrics | Defined LOC, fan-in/out, complexity and cycles match fixture oracles. Unknown never becomes 0 |
 | FR-11 | P1 | Incremental indexing | Edit/create/delete/rename/config change yields equivalent normalized semantic data to a clean scan |
 | FR-12 | P1 | Adapter system | Rust then Python and JS/TS. Honest capability matrix, fixtures and diagnostics per language |
@@ -69,6 +69,9 @@ P0 covers the first usable explorer. P1 adds structural analysis. P2 covers hist
 | FR-28 | P3 | Local pretrained code encoder | Import trusted compatible model/tokenizer/version, test vector dimensions and ranking against FTS/token/graph baselines. No model = normal search |
 | FR-29 | P3 | Evidence-constrained local explanation | Structured retrieval, bounded evidence IDs and deterministic fallback. Local loopback provider off by default, citation checks, timeouts/cancellation |
 | FR-30 | P3 | Hosted LLM explanation fallback | Disabled by default. User selects provider, approved HTTPS endpoint and credentials. Explicit payload preview/consent, limits, redaction, no automatic retry/escalation or graph mutation. Offline and no-key core tests pass |
+| FR-31 | P2 | Interactive repository wiki | Show snapshot coverage, guides, declarations, an architecture map, observed types and bounded static call paths. Evidence links open the exact source. Local change refresh retains the previous wiki until publication |
+| FR-32 | P2 | Desktop GitHub tracking | Open public and authenticated private GitHub repositories, follow a branch while selected, index a pinned revision, and use commit-specific links. Failed or cancelled updates preserve the latest complete cached wiki and source |
+| FR-33 | P3 | Wiki Q&A | Retrieve bounded local declaration evidence. An optional Gemini request requires approval of its exact payload. Answers cite local evidence or abstain, and provider failure leaves local results available |
 
 ## Evidence and accuracy
 

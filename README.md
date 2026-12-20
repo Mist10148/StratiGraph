@@ -28,15 +28,23 @@ The executable embeds the frontend. It needs no development server, API key or G
 
 1. Choose **Open folder** and select a local folder containing supported source files. Review the scan limits and excluded names in **Settings**.
 2. Select **Start scan**. Overview reports indexed files, declarations, skipped entries and syntax diagnostics.
-3. Open **Explorer**. Search by relative path or qualified name, such as `Store::source` in this repository. Select a result to see its source and byte range.
-4. After editing source externally, use **Refresh** to reuse unchanged parses or **Rescan** for a full build. Cancelling leaves the previous snapshot searchable. Reopen the same folder after restart to load its index.
-5. Select **File graph** from a result or open **Architecture**. Choose a node, adjust direction and link type, then expand. Use the relationship list and open evidence or a definition. Fan counts refer to imports across the snapshot.
+3. Open **Explorer**. Search by relative path or qualified name, such as `Store::source` in this repository. Select a result to see syntax colors and its exact source range.
+4. StratiGraph refreshes an indexed local project after changes while it is selected. Use **Refresh** to check immediately or **Rescan** for a full build. Cancelling leaves the previous snapshot searchable. Reopen the same folder after restart to load its index.
+5. Select **File graph** from a result or open **Architecture**. Choose a node, adjust direction and link type, then expand. Zoom with Ctrl + scroll or focus the map and press `+` or `-`. Press `0` to reset. Use the relationship list to open evidence or a definition.
 6. Open **Analysis** to inspect cycle paths and unresolved calls. Filter by path, rule, severity or certainty. Confirm the finding scope and enter a reason to suppress it. Choose **Include suppressed** to restore it. New suppressions expire if the rule or its evidence changes. Review similarity candidates using both file links and the Jaccard score.
 
 7. Open **Impact** or use the button beside a file in Explorer. Choose an indexed snapshot and trace direct and transitive consumers. Expand a path to open its source evidence. Historical co-change has its own list.
 8. Open **Evolution** to inspect a bounded Git history and index two commits for comparison. Select the base and head snapshots to review coverage, files, declarations, edges, cycles and metric changes. Historical evidence opens the indexed commit's bytes.
 
 Older indexes preserve search. Rescan after upgrading to create current structural data. Schema 5 indexes need an M4 or newer build. Indexes live under `%LOCALAPPDATA%\app.stratigraph.desktop\indexes`. Settings → **Remove index** deletes that project's snapshot records while retaining settings and source. The database can retain allocated space. For test commands see [Contributing](CONTRIBUTING.md).
+
+## Repository wiki and GitHub tracking
+
+Open **Wiki** after indexing to browse a repository guide, file references, declared types, and static call paths. Follow source links to the indexed lines or open the Architecture map for a selected file. The wiki shows its snapshot and updates when a replacement index completes. Ask the wiki to find local evidence by file or symbol name.
+
+To follow a GitHub repository, choose **Open GitHub**, paste its `https://github.com/owner/repository` URL, and enter a branch or leave it blank to use the default branch. A private repository requires a fine-grained GitHub token with read access to that repository’s contents. StratiGraph checks the tracked branch while it is selected and links remote citations to the indexed commit on GitHub. The last complete wiki is available offline. Use **Settings** to disconnect or remove the cached index and source.
+
+Optional Gemini answers use `STRATIGRAPH_GEMINI_API_KEY` from the environment that launches StratiGraph. Set `STRATIGRAPH_GEMINI_MODEL` to choose another Gemini model. Use **Preview Gemini request** after finding local evidence and review the destination and exact payload before approving. [Privacy and local data](docs/PRIVACY.md#repository-wiki-and-github).
 
 ## Windows CLI
 

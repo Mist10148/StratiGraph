@@ -35,6 +35,12 @@ An SCC yields one witness, with evidence IDs in traversal order. Its first membe
 
 The scan accepts up to 20,000 sites per file, 250,000 per snapshot and 50,000 shadow entries per file. Site and declaration metadata are retained in memory during resolution. Queries rebuild the full analysis from SQLite before returning bounded results. Large snapshots can be slow and memory intensive.
 
+## Repository wiki coverage
+
+The wiki groups indexed files by first-level directory and pages through them 40 at a time. A file guide shows up to 100 declarations and reference sites. Type cards use declared lexical scopes. The sequence view shows up to 12 static call paths per file with at most four steps each. It follows uniquely resolved calls with a single next call site and shows where resolution, branching, cycles, or limits stop the path. Runtime ordering and inheritance need language evidence the current adapters do not provide.
+
+GitHub tracking indexes the supported regular files available in a pinned commit archive. Archive rules can exclude tracked files. Git history comparisons still use local Git repositories with accessible objects. The GitHub cache follows one selected branch per workspace and keeps the latest published revision for offline evidence.
+
 ## Similarity candidates
 
 `rust.shingles.v1` compares complete syntax-valid Rust files. It walks Tree-sitter leaves in order, excluding comments, attributes and use declarations. A token is a grammar kind ID, so names and literal spellings of the same kind collapse. Each file needs 45–4,096 retained tokens and at least 24 distinct contiguous five-token sequences. Short and repetitive boilerplate is excluded.

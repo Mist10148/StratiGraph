@@ -2,12 +2,12 @@
 
 [StratiGraph](../README.md) / [Product requirements](../PRD.md)
 
-These are design requirements for the planned application. Treat the selected repository, imported artifacts and model output as untrusted inputs.
+Treat the selected repository, imported artifacts and model output as untrusted inputs.
 
 ## Local boundaries
 
 - Read-only analysis. Do not execute scanned code, builds, tests, package installation, scripts, macros/build hooks or follow repository text instructions. Development commands for StratiGraph itself are allowed.
-- Network off for core. No telemetry/cloud/account. Optional hosted explanation fallback is the only inference egress path and requires the approved payload gate in the provider contract below. Ingest existing semantic index files first. Launching tools that may execute repository code requires explicit user trust, scope and documentation.
+- The local core needs no network, telemetry or account. Explicit GitHub tracking reads the selected repository. Optional hosted explanations send only a reviewed payload after approval. Launching tools that may execute repository code requires explicit user trust, scope and documentation.
 - Enforce canonical root, no symlink traversal by default, path checks, reject unsafe relative paths. Avoid shell interpolation. Bound files, DB, models, queues and memory. Handle unsupported/binary/invalid encoding/permissions explicitly.
 - No accidental secret logging, raw token/full source dumps by default, exported paths relative. State which metadata is persisted. Exclusions and cache deletion. Models and analysis artifacts may encode project information. Treat as private.
 - Index is local and disposable. Error recovery preserves completed state. Integrity checks, migrations and backup strategy for schema changes.
@@ -23,6 +23,7 @@ These are design requirements for the planned application. Treat the selected re
 | Datasets, embeddings and models | Separate private artifacts with provenance | Inspect, disable or delete separately |
 | Structural data | Reference names, candidates, hashes, metrics and local suppression reasons, parse metadata, normalized token kind IDs and similarity pairs in SQLite | Rescan or remove the index. Avoid sensitive text in reasons. |
 | Historical snapshot data | Up to eight commit-indexed snapshots containing commit IDs, paths, hashes and derived records in the same local SQLite index | Remove index or let older historical snapshots expire. Text is read from local Git objects on demand. |
+| Tracked GitHub data | Active revision and local index, cached supported source files, and last selected repository and branch in application data. Fine-grained token in Windows Credential Manager | Disconnect to stop tracking and remove the saved token. Remove the index to also clear cached source |
 | Exported reports | User-selected destination | Preview included fields and redact sensitive content |
 
 Explain which artifacts will remain before deleting an index. Never delete source files. User-created exports may outlive the index.
@@ -32,6 +33,14 @@ History reads local objects without loading Git config, checking out revisions, 
 ## Desktop boundary
 
 Grant the webview access only to required Tauri commands. Resolve file IDs against the active repository and requested snapshot in Rust. Recheck root containment before reading. Reject traversal, unexpected links and arbitrary shell commands. Keep credentials out of SQLite, browser storage and diagnostics.
+
+## Repository wiki and GitHub
+
+Explicitly opening a GitHub repository permits read-only branch and archive requests to GitHub while that repository is selected. The token authorizes GitHub reads and is separate from the Gemini key and payload approval. Private source is cached on this machine to support offline inspection. Requests use a pinned revision and do not execute repository content or follow archive links. Source links open commit-specific GitHub URLs in the system browser.
+
+Wiki generation and evidence retrieval use the local index. The optional Gemini route uses an environment-provided API key. It filters credential-like paths and identifiers and redacts excerpts containing quoted literals or common credential markers. The limited payload includes the question, relative paths, short declaration excerpts, line numbers, and evidence IDs. Review the exact JSON and Google destination before approving each request. Previews expire after five minutes and are usable once. The key stays separate from the preview and request body.
+
+An answer contains generated claims with citation IDs. The app rejects unknown citations and keeps local search results available when the provider abstains, times out or fails. Inspect the cited evidence to assess whether it supports the claim.
 
 ## Optional explanations in M6
 
