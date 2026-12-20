@@ -36,7 +36,20 @@ fn check(base: &Path, path: &Path) -> Result<()> {
         here.push(part);
         ensure!(!link(&fs::symlink_metadata(&here)?), "Link skipped");
     }
-    ensure!(dunce::canonicalize(path)? == path, "Path changed");
+    let canonical = dunce::canonicalize(path)?;
+    if canonical != path {
+        // Windows retains the verbatim prefix for a long descendant even
+        // when the short root has none. Compare both in verbatim form.
+        #[cfg(windows)]
+        {
+            let root = fs::canonicalize(base)?;
+            ensure!(dunce::simplified(&root) == base, "Root changed");
+            let expected = root.join(here.strip_prefix(base)?);
+            ensure!(canonical == expected, "Path changed");
+        }
+        #[cfg(not(windows))]
+        anyhow::bail!("Path changed");
+    }
     Ok(())
 }
 pub(crate) fn read(base: &Path, path: &Path, limit: usize) -> Result<Vec<u8>> {
