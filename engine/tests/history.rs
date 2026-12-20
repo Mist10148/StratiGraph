@@ -474,6 +474,12 @@ fn dataset_freezes_parent_features_and_rejects_leakage() -> Result<()> {
             || (pair[0].score == pair[1].score && pair[0].path < pair[1].path)));
     let card = registry.import(&artifact)?;
     assert!(!card.active);
+    let output = data.path().join("model.json");
+    registry.export(&card.id, &output)?;
+    assert!(registry.export(&card.id, &output).is_err());
+    let exported = strata::models::read_report(&output)?;
+    assert_eq!(exported.checksum, card.id);
+    exported.replay(&dataset)?;
     registry.select(Some(&card.id))?;
     assert!(registry.import(&damaged).is_err());
     let reopened = strata::models::Registry::open(&data.path().join("models"))?;

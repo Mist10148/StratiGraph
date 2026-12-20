@@ -135,6 +135,30 @@ impl Registry {
         Ok(new_card)
     }
 
+    /// Never overwrite a file, including a report imported earlier.
+    pub fn export(&self, id: &str, path: &Path) -> Result<()> {
+        use std::io::Write;
+        let json: String = self
+            .connect()?
+            .query_row("SELECT artifact FROM models WHERE id=?", [id], |r| r.get(0))
+            .context("Local model is unavailable")?;
+        let artifact = stored(id, &json)?;
+        artifact.decode()?;
+        let bytes = serde_json::to_vec(&serde_json::json!({"artifact":artifact}))?;
+        let parent = path.parent().context("Missing output folder")?;
+        ensure!(
+            path.file_name()
+                .is_some_and(|n| !n.to_string_lossy().contains(':')),
+            "Invalid output name"
+        );
+        let mut temp = tempfile::NamedTempFile::new_in(parent)?;
+        temp.write_all(&bytes)?;
+        temp.as_file().sync_all()?;
+        temp.persist_noclobber(path)
+            .map_err(|_| anyhow::anyhow!("Choose a new writable file"))?;
+        Ok(())
+    }
+
     pub fn select(&self, id: Option<&str>) -> Result<()> {
         let mut c = self.connect()?;
         let tx = c.transaction_with_behavior(TransactionBehavior::Immediate)?;
