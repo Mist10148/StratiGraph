@@ -94,6 +94,10 @@
 .wiki-types section {
   flex-direction: column;
 }
+.wiki-gemini {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
 .wiki-call-path {
   border-inline-start: 2px solid var(--accent);
   padding-inline-start: 10px;
@@ -105,6 +109,17 @@
 }
 .wiki-call-path small {
   color: var(--sub);
+}
+.gemini-review pre {
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 12px;
 }
 .wiki-ask textarea {
   min-height: 85px;

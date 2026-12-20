@@ -4,6 +4,7 @@ use serde_json::{json, Value};
 use std::{path::PathBuf, sync::Mutex};
 use strata::{Config, FileId, JobId, Jobs, RepoId, SnapshotId, Store};
 use tauri::Manager;
+mod explanations;
 mod tracking;
 
 struct Desktop {
@@ -12,6 +13,7 @@ struct Desktop {
     tracking: tracking::Tracking,
     selected: Mutex<Option<Store>>,
     jobs: Jobs,
+    explanations: explanations::Explanations,
 }
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
@@ -105,6 +107,17 @@ enum Request {
         file: FileId,
         line: Option<usize>,
     },
+    WikiGeminiPreview {
+        snapshot: SnapshotId,
+        question: String,
+    },
+    WikiGeminiSend {
+        snapshot: SnapshotId,
+        id: u64,
+    },
+    WikiGeminiCancel {
+        id: u64,
+    },
 }
 
 #[derive(Deserialize)]
@@ -159,12 +172,14 @@ impl Desktop {
             self.tracking.select(&store, token.as_deref())?;
             let secret = self.tracking.token(&store)?;
             self.jobs.github(store.clone(), secret, false)?;
+            self.explanations.clear();
             *selected = Some(store);
         }
         if let Some(path) = picked {
             anyhow::ensure!(!busy, "Wait for the active scan");
             let store = Store::open(&path, &self.data)?;
             self.tracking.clear_selection()?;
+            self.explanations.clear();
             *selected = Some(store);
         }
         let Some(store) = selected.as_ref() else {
@@ -183,6 +198,7 @@ impl Desktop {
                 anyhow::ensure!(!busy, "Wait for the active scan");
                 anyhow::ensure!(store.remote().is_some(), "No tracked GitHub repository");
                 self.tracking.disconnect(store)?;
+                self.explanations.clear();
                 if remove_cache {
                     store.remove()?;
                 }
@@ -317,6 +333,16 @@ impl Desktop {
                 open::that_detached(s.github_permalink(snapshot, file, line)?)?;
                 return Ok(Value::Null);
             }
+            Request::WikiGeminiPreview { snapshot, question } => {
+                let s = store.clone();
+                drop(selected);
+                return self.explanations.preview(&s, snapshot, &question);
+            }
+            Request::WikiGeminiCancel { id } => {
+                self.explanations.cancel(id);
+                return Ok(Value::Null);
+            }
+            Request::WikiGeminiSend { .. } => unreachable!("Gemini requests use the async route"),
         }
         // Read the job first so a completed event always includes its snapshot.
         let event = self.jobs.status().filter(|e| e.repo == store.repo);
@@ -337,6 +363,30 @@ async fn request(
     action: Request,
     repo: Option<RepoId>,
 ) -> Result<Value, String> {
+    if let Request::WikiGeminiSend { snapshot, id } = action {
+        let handle = app.clone();
+        let (preview, cancel) = tauri::async_runtime::spawn_blocking(move || {
+            let state = handle.state::<Desktop>();
+            let selection = state.selected.lock().unwrap();
+            let store = selection
+                .as_ref()
+                .filter(|s| repo.as_ref() == Some(&s.repo))
+                .ok_or("Project changed".to_owned())?;
+            state
+                .explanations
+                .begin(store, &snapshot, id)
+                .map_err(|e| e.to_string())
+        })
+        .await
+        .map_err(|_| "Gemini request interrupted".to_owned())??;
+        let outcome = tokio::select! {
+            biased;
+            _ = cancel => Err("Gemini request cancelled".to_owned()),
+            answer = preview.send() => answer.map(|answer| json!(answer)).map_err(|err| err.to_string()),
+        };
+        app.state::<Desktop>().explanations.cancel(id);
+        return outcome;
+    }
     tauri::async_runtime::spawn_blocking(move || {
         app.state::<Desktop>()
             .handle(action, repo)
@@ -363,6 +413,7 @@ fn main() {
                 tracking,
                 selected: Mutex::new(selected),
                 jobs: Jobs::default(),
+                explanations: explanations::Explanations::default(),
             });
             tracking::start(app.handle().clone())?;
             Ok(())
@@ -386,6 +437,7 @@ mod tests {
             tracking: tracking::Tracking::new(data.path().join("github")),
             selected: Mutex::new(Some(store)),
             jobs: Jobs::default(),
+            explanations: explanations::Explanations::default(),
         };
         assert_eq!(desktop.handle(Request::Status, None)?["repo"], id.0);
         assert!(desktop

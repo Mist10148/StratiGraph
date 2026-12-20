@@ -7,7 +7,7 @@ import {
   Network,
   Search,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type Hit, type Report } from "./main";
 import { Evidence, type Context, type Site } from "./structure";
 import "./wiki.css";
@@ -35,6 +35,16 @@ type Guide = {
   more_links: boolean;
   call_paths: { steps: Link[]; stop: string }[];
 };
+type Preview = {
+  id: number;
+  preview: {
+    destination: string;
+    model: string;
+    body: string;
+    evidence: Hit[];
+  };
+};
+type Answer = { claims: { text: string; citations: number[] }[] };
 
 function useWiki<T>(ctx: Context, operation: string, args: object | null) {
   const [value, set] = useState<T>();
@@ -106,6 +116,155 @@ function SourceLink({
       )}
       {error && <span role="alert">{error}</span>}
     </span>
+  );
+}
+
+function Gemini({
+  ctx,
+  question,
+  showSource,
+}: {
+  ctx: Context;
+  question: string;
+  showSource: (hit: Hit) => React.ReactNode;
+}) {
+  const [review, setReview] = useState<Preview>();
+  const [answer, setAnswer] = useState<Answer>();
+  const [phase, setPhase] = useState<"idle" | "preview" | "sending">("idle");
+  const [error, warn] = useState("");
+  const current = useRef<number | undefined>(undefined);
+  const serial = useRef(0);
+  const { repo, snapshot } = ctx;
+  useEffect(
+    () => () => {
+      serial.current++;
+      if (current.current !== undefined)
+        void api(repo, "wiki_gemini_cancel", { id: current.current }).catch(
+          () => {},
+        );
+    },
+    [repo, snapshot],
+  );
+
+  async function propose() {
+    const version = ++serial.current;
+    warn("");
+    setReview(undefined);
+    setAnswer(undefined);
+    setPhase("preview");
+    try {
+      const result = await api<Preview>(repo, "wiki_gemini_preview", {
+        snapshot,
+        question,
+      });
+      if (version !== serial.current) {
+        void api(repo, "wiki_gemini_cancel", { id: result.id }).catch(() => {});
+        return;
+      }
+      current.current = result.id;
+      setReview(result);
+    } catch (reason) {
+      if (version === serial.current) warn(String(reason));
+    } finally {
+      if (version === serial.current) setPhase("idle");
+    }
+  }
+
+  async function send() {
+    if (!review) return;
+    const version = ++serial.current;
+    const { id } = review;
+    warn("");
+    setPhase("sending");
+    try {
+      const result = await api<Answer>(repo, "wiki_gemini_send", {
+        snapshot,
+        id,
+      });
+      if (version === serial.current) setAnswer(result);
+    } catch (reason) {
+      if (version === serial.current) {
+        warn(String(reason));
+        setReview(undefined);
+      }
+    } finally {
+      if (version === serial.current) {
+        setPhase("idle");
+        current.current = undefined;
+      }
+    }
+  }
+
+  function cancel() {
+    serial.current++;
+    if (current.current !== undefined)
+      void api(repo, "wiki_gemini_cancel", { id: current.current }).catch(
+        () => {},
+      );
+    current.current = undefined;
+    setReview(undefined);
+    setPhase("idle");
+  }
+
+  return (
+    <div className="wiki-gemini">
+      <button
+        disabled={phase !== "idle" || (!!review && !answer)}
+        onClick={() => void propose()}
+      >
+        Preview Gemini request
+      </button>
+      {phase === "preview" && <p role="status">Preparing source evidence…</p>}
+      {error && <p role="alert">{error}</p>}
+      {review && !answer && (
+        <div className="gemini-review">
+          <h3>Review before sending</h3>
+          <p>{review.preview.model}</p>
+          <p>{review.preview.destination}</p>
+          <pre tabIndex={0} aria-label="Exact request payload">
+            {review.preview.body}
+          </pre>
+          <p>
+            This sends the question and the source details shown above to
+            Google.
+          </p>
+          <div className="row">
+            <button onClick={cancel}>
+              {phase === "sending" ? "Cancel request" : "Discard"}
+            </button>
+            <button
+              className="primary"
+              disabled={phase === "sending"}
+              onClick={() => void send()}
+            >
+              Approve and send
+            </button>
+          </div>
+          {phase === "sending" && <p role="status">Waiting for Gemini…</p>}
+        </div>
+      )}
+      {answer && review && (
+        <>
+          <h3>Gemini answer</h3>
+          <p>{review.preview.model} · Generated interpretation</p>
+          {answer.claims.length ? (
+            <ul>
+              {answer.claims.map((claim, index) => (
+                <li key={index}>
+                  <p>{claim.text}</p>
+                  {[...new Set(claim.citations)].map((id) => {
+                    const hit = review.preview.evidence[id - 1];
+                    return hit ? showSource(hit) : null;
+                  })}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Gemini could not answer from the supplied evidence.</p>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -442,6 +601,12 @@ export function Wiki({
                   </li>
                 ))}
               </ul>
+              <Gemini
+                key={question}
+                ctx={ctx}
+                question={question}
+                showSource={showSource}
+              />
             </>
           ) : (
             <p>
