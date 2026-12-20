@@ -221,6 +221,12 @@ function Gemini({
           <h3>Review before sending</h3>
           <p>{review.preview.model}</p>
           <p>{review.preview.destination}</p>
+          <p>
+            {new TextEncoder().encode(review.preview.body).length} of 12,000
+            request bytes · {review.preview.evidence.length} declarations.
+            File-only matches and sensitive paths are omitted. Signatures may be
+            redacted. One request, 30-second timeout.
+          </p>
           <pre tabIndex={0} aria-label="Exact request payload">
             {review.preview.body}
           </pre>
@@ -570,7 +576,10 @@ export function Wiki({
           <textarea
             id="wiki-question"
             value={draft}
-            onChange={(e) => write(e.target.value)}
+            onChange={(e) => {
+              write(e.target.value);
+              if (e.target.value.trim() !== question) ask("");
+            }}
             maxLength={300}
             placeholder="Where is the project indexed?"
           />
