@@ -34,6 +34,10 @@ export function ModelLab({
   const [removing, setRemoving] = useState<ModelCard>();
   const dialog = useRef<HTMLDialogElement>(null);
   const version = useRef(0);
+  const trainButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (removing) dialog.current?.showModal();
+  }, [removing]);
   const [job, setJob] = useState("");
   const [stage, setStage] = useState("");
   const running = useRef("");
@@ -87,6 +91,8 @@ export function ModelLab({
         running.current = "";
         setJob("");
         setBusy(false);
+        if (action.kind === "train")
+          requestAnimationFrame(() => trainButton.current?.focus());
       }
     }
   }
@@ -117,6 +123,7 @@ export function ModelLab({
           <FolderOpen /> Import experiment report
         </button>
         <button
+          ref={trainButton}
           disabled={busy}
           onClick={() => void run({ kind: "train", job: crypto.randomUUID() })}
         >
@@ -207,7 +214,6 @@ export function ModelLab({
               disabled={busy}
               onClick={() => {
                 setRemoving(model);
-                dialog.current?.showModal();
               }}
             >
               Remove model
