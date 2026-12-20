@@ -7,6 +7,8 @@ type ModelCard = {
   task: string;
   feature_schema: string;
   feature_order: string[];
+  limitations: string;
+  split_policy: string | null;
   dataset_hash: string;
   split_hashes: [string, string, string];
   seed: number;
@@ -180,13 +182,15 @@ export function ModelLab({
           {model.held_out_mrr < model.frequency_mrr && (
             <p className="limit">This experiment ranked below its baseline.</p>
           )}
+          <p>{model.limitations}</p>
           <details>
             <summary>Training provenance</summary>
             <p>
               {model.task} · Seed {model.seed}
             </p>
             <p>
-              Dataset <code>{model.dataset_hash}</code>
+              {model.split_policy ?? "Legacy split hashes"} · Dataset{" "}
+              <code>{model.dataset_hash}</code>
             </p>
             {["Train", "Validation", "Test"].map((name, i) => (
               <p key={name}>
