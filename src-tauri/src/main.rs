@@ -6,10 +6,12 @@ use strata::{Config, FileId, JobId, Jobs, RepoId, SnapshotId, Store};
 use tauri::Manager;
 mod explanations;
 mod tracking;
+mod training;
 
 struct Desktop {
     data: PathBuf,
     models: PathBuf,
+    training: training::Training,
     tracking: tracking::Tracking,
     selected: Mutex<Option<Store>>,
     jobs: Jobs,
@@ -125,6 +127,10 @@ enum Request {
 enum ModelRequest {
     List,
     Import,
+    Train { job: String },
+    Progress { job: String },
+    Stop { job: String },
+    Export { id: String },
     Select { id: String },
     Disable,
     Remove { id: String },
@@ -135,6 +141,29 @@ impl Desktop {
         let registry = strata::models::Registry::open(&self.models)?;
         match request {
             ModelRequest::List => {}
+            ModelRequest::Progress { job } => return self.training.status(&job, false),
+            ModelRequest::Stop { job } => return self.training.status(&job, true),
+            ModelRequest::Train { job } => {
+                let Some(path) = rfd::FileDialog::new()
+                    .set_title("Train on a trusted StratiGraph temporal dataset")
+                    .add_filter("Dataset", &["json"])
+                    .pick_file()
+                else {
+                    return Ok(Value::Null);
+                };
+                self.training.run(job, &registry, &path)?;
+            }
+            ModelRequest::Export { id } => {
+                let Some(path) = rfd::FileDialog::new()
+                    .set_title("Export local artifact to a new file")
+                    .set_file_name("co-change.json")
+                    .add_filter("JSON", &["json"])
+                    .save_file()
+                else {
+                    return Ok(Value::Null);
+                };
+                registry.export(&id, &path)?;
+            }
             ModelRequest::Import => {
                 if let Some(path) = rfd::FileDialog::new()
                     .set_title("Import a trusted StratiGraph experiment report")
@@ -412,6 +441,7 @@ fn main() {
                 models: local.join("models"),
                 tracking,
                 selected: Mutex::new(selected),
+                training: Default::default(),
                 jobs: Jobs::default(),
                 explanations: explanations::Explanations::default(),
             });
@@ -436,6 +466,7 @@ mod tests {
             models: data.path().join("models"),
             tracking: tracking::Tracking::new(data.path().join("github")),
             selected: Mutex::new(Some(store)),
+            training: Default::default(),
             jobs: Jobs::default(),
             explanations: explanations::Explanations::default(),
         };
