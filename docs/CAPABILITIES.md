@@ -95,6 +95,9 @@ SCC means strongly connected component. BFS means breadth-first search. Record t
 | Similar code | Token normalization, k-shingles, candidate hashes, exact Jaccard or verified similarity. Exclude boilerplate/short snippets using documented rules |
 | Potential dead code | No known static incoming uses in a documented projection. Exclude exports, tests and likely dynamic entry points. Explicitly heuristic |
 | Impact | Reverse BFS, deduplicated direct/transitive consumers with shortest explanation paths and truncation. Not runtime failure prediction |
+| Impact ranking | On complete local Git snapshots, rank 1–500 other indexed Rust files by prior changes or an explicitly selected compatible logistic model. Show up to 20 in the desktop view. Predict the next eligible event conditional on the anchor changing. Scores are uncalibrated. [Model card](M5_HOLDOUT.md) |
+| ML Lab | Seeded temporal CPU training, replay, selection and portable JSON. Transfer training runs through the CLI. Burn requires the optional research feature. The structural study compares three-neighbor distances with robust deviation and reports cluster agreement without semantic labels. |
+| Wiki evidence | Local symbol and path search checks up to eight hits against snapshot source, with a 32 KiB record bound. It reports indexed locations and abstains on stale source. Gemini requires a separate review of each payload. |
 | Churn | Added/deleted lines per file per bounded revision history, document merges/renames/binary/submodule treatment |
 | Change coupling | Commit co-occurrence/support and normalized association over explicit window, cap bulk commits, no causal interpretation |
 | Drift | Graph snapshot diff, new cycles, metric changes and boundary violations. Comparable adapter/rule versions and coverage checked |

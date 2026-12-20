@@ -70,7 +70,13 @@ History, impact and diff use schema 3. History returns JSON `null` for a plain f
 
 Suppose two modules define `parse`. The explorer should show both definitions with their paths. The graph can trace a caller to one definition when scope and imports support that link. If the call remains ambiguous, the graph must preserve that uncertainty.
 
-Research features will compare local models against simpler baselines. Core analysis works without an account, API key or network connection.
+## Local ranking and ML Lab
+
+Use **Evolution → Index revision** on a local Git repository. In **Impact**, select that revision and enter an indexed Rust path. The separate co-change list ranks other Rust files by prior changes. A working-tree scan or GitHub archive alone lacks the pinned history this needs. Static paths remain available independently.
+
+In **ML Lab**, train from a trusted temporal dataset JSON or import an experiment report. Review the held-out comparison before selecting a model. Training leaves selection unchanged. Disable the selected model to restore frequency ranking. Export to a new JSON file outside the project. Use only trusted inputs. A checksum detects changes but cannot establish authorship.
+
+Frequency led the fresh transfer comparison. The [model card and reproduction commands](docs/M5_HOLDOUT.md) include the CPU Burn experiment. Core analysis requires no weights, account, API key or network connection.
 
 ## Documentation
 
