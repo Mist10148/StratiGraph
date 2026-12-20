@@ -1,5 +1,5 @@
 import { positions } from "./layout";
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Minus, Plus, Focus, ArrowRight } from "lucide-react";
 import {
   useView,
@@ -294,10 +294,43 @@ function Canvas({
   select: (id: number) => void;
   inspect: (id: number) => void;
 }) {
-  const [z, zoom] = useState(1),
-    [pos, pan] = useState({ x: 0, y: 0 });
+  const [{ z, x, y }, setViewport] = useState({ z: 1, x: 0, y: 0 });
+  const svg = useRef<SVGSVGElement>(null);
+  const marker = useId();
   const drag = useRef<{ x: number; y: number } | null>(null);
-  const scale = (n: number) => zoom(Math.max(0.2, Math.min(3, n)));
+  const scale = (factor: number, at = { x: 320, y: 210 }) => {
+    setViewport((v) => {
+      const z = Math.max(0.2, Math.min(3, v.z * factor));
+      const ratio = z / v.z;
+      return {
+        z,
+        x: v.x * ratio + (at.x - 320) * (1 - ratio),
+        y: v.y * ratio + (at.y - 210) * (1 - ratio),
+      };
+    });
+  };
+  const reset = () => setViewport({ z: 1, x: 0, y: 0 });
+  const pan = (dx: number, dy: number) =>
+    setViewport((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
+  useEffect(() => {
+    const node = svg.current;
+    if (!node) return;
+    const wheel = (event: WheelEvent) => {
+      if (!event.ctrlKey || !event.deltaY) return;
+      const transform = node.getScreenCTM();
+      if (!transform) return;
+      event.preventDefault();
+      const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+        transform.inverse(),
+      );
+      const pixels =
+        event.deltaY *
+        (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 420 : 1);
+      scale(Math.exp(-Math.max(-200, Math.min(200, pixels)) / 400), at);
+    };
+    node.addEventListener("wheel", wheel, { passive: false });
+    return () => node.removeEventListener("wheel", wheel);
+  }, []);
   const nodes = [...data.nodes].sort((a, b) =>
     a.id === data.center
       ? -1
@@ -315,37 +348,47 @@ function Canvas({
   return (
     <>
       <div className="tools zoom">
-        <button aria-label="Zoom out" onClick={() => scale(z - 0.2)}>
+        <button
+          aria-label="Zoom out"
+          disabled={z <= 0.2}
+          onClick={() => scale(1 / 1.2)}
+        >
           <Minus />
         </button>
         <button
-          onClick={() => {
-            zoom(1);
-            pan({ x: 0, y: 0 });
-          }}
+          aria-label={`Reset view, current zoom ${Math.round(z * 100)} percent`}
+          title="Reset view (0)"
+          onClick={reset}
         >
-          Reset
+          {Math.round(z * 100)}%
         </button>
-        <button aria-label="Zoom in" onClick={() => scale(z + 0.2)}>
+        <button
+          aria-label="Zoom in"
+          disabled={z >= 3}
+          onClick={() => scale(1.2)}
+        >
           <Plus />
         </button>
+        <span className="zoom-hint">Ctrl + scroll to zoom</span>
       </div>
       <svg
+        ref={svg}
         className="network"
         viewBox="0 0 640 420"
         tabIndex={0}
-        aria-label="Dependency graph. Arrow keys pan. Use the relationship list below for selection."
+        aria-label="Dependency graph. Arrow keys pan, plus and minus zoom, zero resets. Use the relationship list below for selection."
         onKeyDown={(e) => {
+          if (e.altKey || e.metaKey) return;
           if (e.key.startsWith("Arrow")) {
             e.preventDefault();
-            pan({
-              x:
-                pos.x +
-                (e.key === "ArrowLeft" ? 30 : e.key === "ArrowRight" ? -30 : 0),
-              y:
-                pos.y +
-                (e.key === "ArrowUp" ? 30 : e.key === "ArrowDown" ? -30 : 0),
-            });
+            pan(
+              e.key === "ArrowLeft" ? 30 : e.key === "ArrowRight" ? -30 : 0,
+              e.key === "ArrowUp" ? 30 : e.key === "ArrowDown" ? -30 : 0,
+            );
+          } else if (["+", "=", "-", "0"].includes(e.key)) {
+            e.preventDefault();
+            if (e.key === "0") reset();
+            else scale(e.key === "-" ? 1 / 1.2 : 1.2);
           }
         }}
         onPointerDown={(e) => {
@@ -356,17 +399,17 @@ function Canvas({
         onPointerMove={(e) => {
           if (!drag.current) return;
           const factor = 1 / (e.currentTarget.getScreenCTM()?.a || 1);
-          pan({
-            x: pos.x + (e.clientX - drag.current.x) * factor,
-            y: pos.y + (e.clientY - drag.current.y) * factor,
-          });
+          pan(
+            (e.clientX - drag.current.x) * factor,
+            (e.clientY - drag.current.y) * factor,
+          );
           drag.current = { x: e.clientX, y: e.clientY };
         }}
         onLostPointerCapture={() => (drag.current = null)}
       >
         <defs>
           <marker
-            id="tip"
+            id={marker}
             viewBox="0 0 10 10"
             refX="9"
             refY="5"
@@ -378,7 +421,7 @@ function Canvas({
           </marker>
         </defs>
         <g
-          transform={`translate(${320 + pos.x} ${210 + pos.y}) scale(${z}) translate(-320 -210)`}
+          transform={`translate(${320 + x} ${210 + y}) scale(${z}) translate(-320 -210)`}
         >
           {Array.from(links, ([key, group]) => {
             const s = group[0],
@@ -405,7 +448,7 @@ function Canvas({
                     ? "var(--accent)"
                     : "var(--sub)"
                 }
-                markerEnd="url(#tip)"
+                markerEnd={`url(#${marker})`}
                 onClick={() =>
                   inspect(
                     group[
