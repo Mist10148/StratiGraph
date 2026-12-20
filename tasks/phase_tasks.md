@@ -218,24 +218,24 @@ See the [Windows acceptance record](../docs/M4_RESULTS.md) for M4.01–M4.04 / F
 - [ ] Train a seeded classical candidate on CPU with bounded resources, cancellation and progress. Tune on validation data only. Preserve the previous usable model after cancellation.
 - [x] Freeze configuration before held-out evaluation. Report precision and recall at stated cutoffs, mean reciprocal rank, cohort counts, variance and latency. Show a baseline comparison even when the candidate loses.
 
-See the [M5 experimental record](../docs/M5_RESULTS.md) for the target and feature contract, source pins and licensed pilot inputs, frozen splits, controlled failures and held-out results.
+See the [expanded model card](../docs/M5_HOLDOUT.md) for the new lineage holdout, limitations and deployment decision. See the [M5 experimental record](../docs/M5_RESULTS.md) for the target and feature contract, source pins and licensed pilot inputs, frozen splits, controlled failures and held-out results.
 
 ### M5.03 Artifact registry and inference
 
 - [ ] Store model identity, task, checksum, feature schema, preprocessing, training manifest, version, metrics and limitations together. Use bounded, non-executable formats from trusted sources.
-- [ ] Test export and reload against fixed inputs with a documented numeric tolerance. Reject corrupt, incompatible, oversized or incomplete artifacts before activation.
-- [ ] Implement import, inspect, select, disable and delete in ML Lab. Show the reason when data, features or a compatible model are absent. Verify ordinary search still works.
+- [x] Test export and reload against fixed inputs with a documented numeric tolerance. Reject corrupt, incompatible, oversized or incomplete artifacts before activation.
+- [x] Implement import, inspect, select, disable and delete in ML Lab. Show the reason when data, features or a compatible model are absent. Verify ordinary search still works.
 
 ### M5.04 Anomalies, clusters and ranked candidates
 
-- [ ] Compare anomaly scores with a simple robust baseline using reviewed or injected cases. Show the comparison cohort and contributing measurements.
-- [ ] Compare seeded clustering with simple feature neighbors. Report stability and silhouette where defined. Avoid attaching unreviewed architectural or defect labels to clusters.
-- [ ] Add a separate co-change ranking to Impact with anchor, target, candidate coverage and model card. Preserve deterministic paths even if inference fails.
+- [x] Compare anomaly scores with a simple robust baseline using reviewed or injected cases. Show the comparison cohort and contributing measurements.
+- [x] Compare seeded clustering with simple feature neighbors. Report stability and silhouette where defined. Avoid attaching unreviewed architectural or defect labels to clusters.
+- [x] Add a separate co-change ranking to Impact with anchor, target, candidate coverage and model card. Preserve deterministic paths even if inference fails.
 
 ### M5 exit
 
-- [ ] Recreate a run from its manifest, verify split isolation and compare reloaded predictions. Record genuine held-out baseline and candidate results with resource use.
-- [ ] Publish a model card with intended use, limitations and failure cases. If data is insufficient, record the missing evidence and leave prediction unavailable. Synthetic tests alone cannot close the evaluation task.
+- [x] Recreate a run from its manifest, verify split isolation and compare reloaded predictions. Record genuine held-out baseline and candidate results with resource use.
+- [x] Publish a model card with intended use, limitations and failure cases. If data is insufficient, record the missing evidence and leave prediction unavailable. Synthetic tests alone cannot close the evaluation task.
 
 ## M6 Research and explanations
 
@@ -243,9 +243,9 @@ See the [M5 experimental record](../docs/M5_RESULTS.md) for the target and featu
 
 ### M6A.01 Neural comparison
 
-- [ ] Reuse the M5 frozen features, candidate sets, splits and strongest classical baseline. Verify Burn on CPU with a tiny known input before training.
-- [ ] Train a small multilayer perceptron with recorded architecture, loss, imbalance strategy, optimizer, seeds and early stopping. Tune on validation data and check cancellation and artifact reload.
-- [ ] Compare held-out ranking quality, memory, training time and inference latency. Publish a model card and explain whether any measured gain justifies deployment. Retain the simpler model if it performs as well.
+- [x] Reuse the M5 frozen features, candidate sets, splits and strongest classical baseline. Verify Burn on CPU with a tiny known input before training.
+- [x] Train a small multilayer perceptron with recorded architecture, loss, imbalance strategy, optimizer, seeds and early stopping. Tune on validation data and check cancellation and artifact reload.
+- [x] Compare held-out ranking quality, memory, training time and inference latency. Publish a model card and explain whether any measured gain justifies deployment. Retain the simpler model if it performs as well.
 
 ### M6A.02 Defect and graph studies (optional)
 
@@ -261,8 +261,8 @@ See the [M5 experimental record](../docs/M5_RESULTS.md) for the target and featu
 
 ### M6C.01 Deterministic evidence summaries
 
-- [ ] Retrieve a bounded set of snapshot-specific records by evidence ID. Respect exclusions, scope and byte limits. Give the explanation component access only to this set.
-- [ ] Produce a deterministic summary with links to source spans, methods, uncertainty and missing evidence. Verify the same input yields the same summary offline without credentials.
+- [x] Retrieve a bounded set of snapshot-specific records by evidence ID. Respect exclusions, scope and byte limits. Give the explanation component access only to this set.
+- [x] Produce a deterministic summary with links to source spans, methods, uncertainty and missing evidence. Verify the same input yields the same summary offline without credentials.
 - [ ] Test empty, stale, mixed-snapshot and contradictory evidence. Abstain when support is missing. Verify summaries cannot write findings, update graphs or execute repository instructions.
 
 ### M6C.02 Loopback provider (optional)
@@ -310,8 +310,8 @@ See the [M5 experimental record](../docs/M5_RESULTS.md) for the target and featu
 ### M7.01 Regression and resilience
 
 - [ ] Freeze the release scope. Match each claimed requirement to fixture results, supported constructs, platforms and known limitations. Run the [contributor checks](../CONTRIBUTING.md) from a clean checkout.
-- [ ] Exercise schema upgrades, interrupted writes, damaged caches, disk exhaustion and permission loss. Verify recovery or a clear rebuild path without touching source files.
-- [ ] Test large trees, long paths, non-ASCII names, deep nesting, malformed input and repeated scan/cancel cycles. Record peak memory, queue limits and skip reasons.
+- [x] Exercise schema upgrades, interrupted writes, damaged caches, disk exhaustion and permission loss. Verify recovery or a clear rebuild path without touching source files.
+- [x] Test large trees, long paths, non-ASCII names, deep nesting, malformed input and repeated scan/cancel cycles. Record peak memory, queue limits and skip reasons.
 - [ ] Test CLI output against versioned examples and verify help, exit codes, relative paths, schema compatibility and redaction for every shipped command.
 
 ### M7.02 Performance and accessibility
