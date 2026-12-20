@@ -208,6 +208,11 @@ impl Registry {
             "Invalid prediction scope or limit"
         );
         let unavailable = |reason| Ok(Prediction::Unavailable { reason });
+        if store.remote().is_some() {
+            return unavailable(
+                "GitHub archives lack commit history. Index a revision in a local Git folder",
+            );
+        }
         let artifact = self.active()?;
         let model = artifact
             .as_ref()
