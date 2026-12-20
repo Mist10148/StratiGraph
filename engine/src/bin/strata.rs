@@ -245,8 +245,14 @@ fn run(args: &[String]) -> Result<()> {
     writeln!(output)?;
     Ok(())
 }
+const USAGE: &str = "Usage: strata scan ROOT | refresh ROOT | search ROOT QUERY [PAGE] | analyze ROOT | export ROOT NEW_FILE\n       strata history ROOT [REV [COMMITS [PATH]]]\n       strata impact ROOT PATH [DEPTH [RESULTS [SELECTOR]]]\n       strata diff ROOT BASE HEAD [RESULTS]\n       strata dataset ROOT REV COMMITS SOURCE_URL LINEAGE LICENSE\n       strata dataset-transfer VALIDATION_LINEAGE TEST_LINEAGE FILE FILE FILE [FILE...]\n       strata experiment DATASET_FILE SEED\n       strata experiment-transfer VALIDATION_LINEAGE TEST_LINEAGE SEED FILE FILE FILE [FILE...]\n       strata replay-transfer VALIDATION_LINEAGE TEST_LINEAGE REPORT FILE FILE FILE [FILE...]\n       strata model-replay EXPERIMENT_FILE DATASET_FILE\n       strata study ROOT [SELECTOR [SEED]]\n       SELECTOR, BASE and HEAD accept HEAD, a full commit ID, snapshot:ID or worktree.";
+
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
+    if args.len() == 1 && matches!(args[0].as_str(), "-h" | "--help") {
+        println!("{USAGE}");
+        return ExitCode::SUCCESS;
+    }
     if !matches!(
         (args.first().map(String::as_str), args.len()),
         (Some("scan" | "analyze" | "refresh"), 2)
@@ -264,7 +270,7 @@ fn main() -> ExitCode {
     ) || (args.first().is_some_and(|op| op == "search")
         && args.get(3).is_some_and(|s| s.parse::<usize>().is_err()))
     {
-        eprintln!("Usage: strata scan ROOT | refresh ROOT | search ROOT QUERY [PAGE] | analyze ROOT | export ROOT NEW_FILE\n       strata history ROOT [REV [COMMITS [PATH]]]\n       strata impact ROOT PATH [DEPTH [RESULTS [SELECTOR]]]\n       strata diff ROOT BASE HEAD [RESULTS]\n       strata dataset ROOT REV COMMITS SOURCE_URL LINEAGE LICENSE\n       strata dataset-transfer VALIDATION_LINEAGE TEST_LINEAGE FILE FILE FILE [FILE...]\n       strata experiment DATASET_FILE SEED\n       strata experiment-transfer VALIDATION_LINEAGE TEST_LINEAGE SEED FILE FILE FILE [FILE...]\n       strata replay-transfer VALIDATION_LINEAGE TEST_LINEAGE REPORT FILE FILE FILE [FILE...]\n       strata model-replay EXPERIMENT_FILE DATASET_FILE\n       strata study ROOT [SELECTOR [SEED]]\n       SELECTOR, BASE and HEAD accept HEAD, a full commit ID, snapshot:ID or worktree.");
+        eprintln!("{USAGE}");
         return ExitCode::from(2);
     }
     if let Err(e) = run(&args) {

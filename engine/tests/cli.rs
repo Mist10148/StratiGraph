@@ -14,6 +14,32 @@ fn command_contract() -> Result<()> {
             .output()
             .unwrap()
     };
+    let help = run(&["--help"]);
+    assert!(help.status.success() && help.stderr.is_empty());
+    let usage = String::from_utf8(help.stdout)?;
+    for command in [
+        "scan",
+        "refresh",
+        "search",
+        "analyze",
+        "export",
+        "history",
+        "impact",
+        "diff",
+        "dataset",
+        "dataset-transfer",
+        "experiment",
+        "experiment-transfer",
+        "model-replay",
+        "replay-transfer",
+        "study",
+    ] {
+        assert!(usage.contains(&format!("strata {command} ")));
+        let invalid = run(&[command]);
+        assert_eq!(invalid.status.code(), Some(2));
+        assert!(invalid.stdout.is_empty());
+        assert_eq!(String::from_utf8(invalid.stderr)?, usage);
+    }
     fs::write(root.path().join("lib.rs"), "fn jump(){jump();}")?;
     for (args, code) in [(vec!["search", path], 2), (vec!["analyze", path], 1)] {
         let o = run(&args);
