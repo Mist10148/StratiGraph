@@ -33,6 +33,7 @@ type Guide = {
   links: Link[];
   more_declarations: boolean;
   more_links: boolean;
+  call_paths: { steps: Link[]; stop: string }[];
 };
 
 function useWiki<T>(ctx: Context, operation: string, args: object | null) {
@@ -76,21 +77,19 @@ function SourceLink({
   const [error, warn] = useState("");
   return (
     <span className="wiki-source">
-      {symbol && (
-        <Evidence
-          ctx={ctx}
-          path={hit.path}
-          label={symbol.qualified}
-          site={{
-            source: hit.file,
-            name: symbol.qualified,
-            kind: symbol.kind,
-            span: symbol.span,
-            rule: "Declaration",
-            status: "Observed",
-          }}
-        />
-      )}
+      <Evidence
+        ctx={ctx}
+        path={hit.path}
+        label={symbol?.qualified ?? "View file source"}
+        site={{
+          source: hit.file,
+          name: symbol?.qualified ?? hit.path,
+          kind: symbol?.kind ?? "File",
+          span: symbol?.span,
+          rule: symbol ? "Declaration" : "Indexed file",
+          status: "Observed",
+        }}
+      />
       {remote && revision && (
         <button
           onClick={() => {
@@ -157,8 +156,6 @@ export function Wiki({
       "union",
     ].includes(hit.symbol?.kind ?? ""),
   );
-  const calls =
-    guide.value?.links.filter(({ site }) => site.kind === "Calls") ?? [];
   const showSource = (hit: Hit) => (
     <SourceLink
       key={`${hit.file}-${hit.entity}`}
@@ -288,14 +285,7 @@ export function Wiki({
             <button onClick={() => graph(file)}>
               <Network /> Open architecture map
             </button>
-            {remote && revision && (
-              <SourceLink
-                hit={file}
-                ctx={ctx}
-                remote={remote}
-                revision={revision}
-              />
-            )}
+            {showSource(file)}
             <div className="tabs wiki-tabs">
               {(["Reference", "Types", "Sequence"] as const).map((item) => (
                 <button
@@ -369,25 +359,38 @@ export function Wiki({
             )}
             {guide.value && tab === "Sequence" && (
               <>
-                <h2>Static call sites</h2>
+                <h2>Static call paths</h2>
                 <p>
-                  Calls are shown by source location. Execution order and
-                  dynamic targets may be unknown.
+                  Follow resolved call sites across files. Paths stop at a
+                  branch, cycle, unresolved target, or the four-step limit. This
+                  view describes possible calls from source, with runtime order
+                  unknown.
                 </p>
-                {calls.map(({ site, path, target_path }) => (
-                  <div className="wiki-edge" key={site.id}>
-                    <strong>{site.owner || "File scope"}</strong>
-                    <span aria-hidden="true">→</span>
-                    <Evidence
-                      site={site}
-                      path={path}
-                      ctx={ctx}
-                      label={site.name}
-                    />
-                    <span>{target_path ?? site.status}</span>
-                  </div>
+                {guide.value.call_paths.map(({ steps, stop }) => (
+                  <section className="wiki-call-path" key={steps[0].site.id}>
+                    <ol>
+                      {steps.map(({ site, path, target_path }) => (
+                        <li className="wiki-edge" key={site.id}>
+                          <strong>{site.owner || "File scope"}</strong>
+                          <span aria-hidden="true">→</span>
+                          <Evidence
+                            site={site}
+                            path={path}
+                            ctx={ctx}
+                            label={site.name}
+                          />
+                          <span>{target_path ?? site.status}</span>
+                        </li>
+                      ))}
+                    </ol>
+                    <small>{stop}</small>
+                  </section>
                 ))}
-                {!calls.length && <p>No indexed call sites in this file.</p>}
+                {!guide.value.call_paths.length && (
+                  <p>No indexed call sites in this file.</p>
+                )}
+                {guide.value.links.filter(({ site }) => site.kind === "Calls")
+                  .length > 12 && <p>Showing the first 12 call paths.</p>}
               </>
             )}
             {(guide.value?.more_declarations || guide.value?.more_links) && (

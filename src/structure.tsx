@@ -88,7 +88,9 @@ export function Evidence({
   ctx,
   label,
 }: {
-  site: Pick<Site, "source" | "name" | "kind" | "span" | "rule" | "status">;
+  site: Pick<Site, "source" | "name" | "kind" | "rule" | "status"> & {
+    span?: Site["span"];
+  };
   path: string;
   ctx: Context;
   label?: string;
@@ -102,7 +104,7 @@ export function Evidence({
           select({
             file: site.source,
             path,
-            symbol: {
+            symbol: site.span && {
               name: site.name,
               qualified: site.name,
               kind: site.kind,
@@ -113,7 +115,8 @@ export function Evidence({
         }}
       >
         <FileCode2 />
-        {label ?? path} · L{site.span.line}
+        {label ?? path}
+        {site.span && ` · L${site.span.line}`}
       </button>
       <dialog
         aria-label="Source evidence"
@@ -124,8 +127,8 @@ export function Evidence({
           <div className="viewer">
             <div className="path">
               <strong>
-                {path} · {site.rule} · {site.status} · {site.span.line}:
-                {site.span.column}
+                {path} · {site.rule} · {site.status}
+                {site.span && ` · ${site.span.line}:${site.span.column}`}
               </strong>
               <button
                 aria-label="Close evidence"

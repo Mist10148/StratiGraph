@@ -94,8 +94,17 @@
 .wiki-types section {
   flex-direction: column;
 }
-.wiki-source a {
-  color: var(--accent);
+.wiki-call-path {
+  border-inline-start: 2px solid var(--accent);
+  padding-inline-start: 10px;
+  margin-block: 14px;
+}
+.wiki-call-path ol {
+  padding: 0;
+  margin: 0 0 7px;
+}
+.wiki-call-path small {
+  color: var(--sub);
 }
 .wiki-ask textarea {
   min-height: 85px;

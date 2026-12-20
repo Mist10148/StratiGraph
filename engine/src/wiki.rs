@@ -24,11 +24,17 @@ pub struct Wiki {
     unresolved: usize,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub struct Link {
     site: Site,
     path: String,
     target_path: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct CallPath {
+    steps: Vec<Link>,
+    stop: &'static str,
 }
 
 #[derive(Serialize)]
@@ -38,6 +44,7 @@ pub struct FileGuide {
     more_declarations: bool,
     links: Vec<Link>,
     more_links: bool,
+    call_paths: Vec<CallPath>,
 }
 
 impl Store {
@@ -138,12 +145,54 @@ impl Store {
         }
         let more_links = links.len() > 100;
         links.truncate(100);
+        let mut outgoing = c.prepare(
+            "SELECT s.evidence,f.path,t.path FROM sites s JOIN files f ON f.id=s.source
+            LEFT JOIN files t ON t.id=s.target WHERE s.snapshot=? AND s.source=? AND s.kind='Calls'
+            AND json_extract(s.evidence,'$.owner')=? ORDER BY s.id LIMIT 2",
+        )?;
+        let call_paths = links
+            .iter()
+            .filter(|link| link.site.kind == crate::Kind::Calls)
+            .take(12)
+            .map(|entry| -> Result<CallPath> {
+                let mut steps = vec![entry.clone()];
+                let mut seen = BTreeSet::from([entry.site.id]);
+                let stop = loop {
+                    let last = &steps.last().unwrap().site;
+                    let ([target], Some(file)) = (last.candidates.as_slice(), last.target) else {
+                        break "Unresolved target";
+                    };
+                    if steps.len() == 4 {
+                        break "Depth limit reached";
+                    }
+                    let mut rows = outgoing.query(params![snapshot.0, file, target.symbol])?;
+                    let Some(row) = rows.next()? else {
+                        break "No further indexed calls";
+                    };
+                    let site: Site = serde_json::from_str(&row.get::<_, String>(0)?)?;
+                    let next = Link {
+                        site,
+                        path: row.get(1)?,
+                        target_path: row.get(2)?,
+                    };
+                    if rows.next()?.is_some() {
+                        break "Multiple outgoing calls";
+                    }
+                    if !seen.insert(next.site.id) {
+                        break "Cycle reached";
+                    }
+                    steps.push(next);
+                };
+                Ok(CallPath { steps, stop })
+            })
+            .collect::<Result<_>>()?;
         Ok(FileGuide {
             path,
             declarations,
             more_declarations,
             links,
             more_links,
+            call_paths,
         })
     }
 
@@ -181,5 +230,55 @@ impl Store {
             }
         }
         Ok(hits)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn file_guide_follows_resolved_calls_and_refreshes_with_snapshot() -> Result<()> {
+        let project = tempfile::tempdir()?;
+        let data = tempfile::tempdir()?;
+        let source = project.path().join("lib.rs");
+        std::fs::write(&source, "pub struct Sample;\npub fn start() { middle(); }\nfn middle() { finish(); }\nfn finish() {}\n")?;
+        let store = Store::open(project.path(), data.path())?;
+        store.index(|_| Ok(()), |tx| Ok(tx.commit()?))?;
+        let before = store.snapshot()?.unwrap().id;
+        let index = store.wiki(before.clone(), None, 0)?;
+        assert_eq!(index.report.symbols, 4);
+        let guide = store.wiki_file(before.clone(), index.files[0].file.clone())?;
+        let first = guide
+            .call_paths
+            .iter()
+            .find(|p| p.steps[0].site.owner == "start")
+            .unwrap();
+        assert_eq!(
+            first
+                .steps
+                .iter()
+                .map(|s| s.site.name.as_str())
+                .collect::<Vec<_>>(),
+            ["middle", "finish"]
+        );
+        assert_eq!(
+            store.wiki_search(before.clone(), "Where is Sample declared?")?[0]
+                .symbol
+                .as_ref()
+                .unwrap()
+                .name,
+            "Sample"
+        );
+        std::fs::write(source, "pub fn replacement() {}\n")?;
+        assert!(store
+            .source(before.clone(), index.files[0].file.clone())
+            .is_err());
+        store.refresh(|_| Ok(()), |tx| Ok(tx.commit()?))?;
+        let after = store.snapshot()?.unwrap().id;
+        assert_ne!(before, after);
+        assert!(store.wiki(before, None, 0).is_err());
+        assert_eq!(store.wiki(after, None, 0)?.report.symbols, 1);
+        Ok(())
     }
 }
