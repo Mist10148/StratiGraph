@@ -41,6 +41,7 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { splitSource } from "./span";
+import { highlightLines } from "./syntax";
 import "./style.css";
 
 type Config = {
@@ -773,6 +774,7 @@ function Explorer({
             <div className="path">
               <FileCode2 />
               <strong title={hit.path}>{hit.path}</strong>
+              <div className="spacer" />
               <button onClick={() => graph(hit)}>
                 <Network />
                 File graph
@@ -850,6 +852,10 @@ export function Source({
     () => splitSource(text ?? "", text ? span : undefined),
     [text, span],
   );
+  const syntax = React.useMemo(
+    () => highlightLines(text ?? "", hit.path),
+    [text, hit.path],
+  );
   const lines = React.useMemo(() => {
     if (text === undefined) return [];
     const starts = [0];
@@ -871,6 +877,21 @@ export function Source({
   const first = Math.max(0, Math.floor(scroll / 23) - 10),
     start = parts[0].length,
     end = start + parts[1].length;
+  function paint(line: number, from: number, to: number) {
+    const chunks: React.ReactNode[] = [];
+    let cursor = from;
+    for (const token of syntax.get(line) ?? []) {
+      if (token.from >= to) break;
+      if (token.to <= cursor) continue;
+      const left = Math.max(cursor, token.from);
+      const right = Math.min(to, token.to);
+      if (cursor < left) chunks.push(text!.slice(cursor, left));
+      chunks.push(<span key={left} className={token.className}>{text!.slice(left, right)}</span>);
+      cursor = right;
+    }
+    if (cursor < to) chunks.push(text!.slice(cursor, to));
+    return chunks;
+  }
   return (
     <div
       className="code"
@@ -887,9 +908,9 @@ export function Source({
           return (
             <div className="line" key={index}>
               <i>{index + 1}</i>
-              {text.slice(from, a)}
-              {a < b && <mark>{text.slice(a, b)}</mark>}
-              {text.slice(b, to)}
+              {paint(index, from, a)}
+              {a < b && <mark>{paint(index, a, b)}</mark>}
+              {paint(index, b, to)}
             </div>
           );
         })}

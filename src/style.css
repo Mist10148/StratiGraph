@@ -13,6 +13,10 @@
   --soft: #302649;
   --green: #64d9b1;
   --warn: #ffbf72;
+  --syntax-keyword: #c7a7ff;
+  --syntax-string: #91d8b2;
+  --syntax-number: #ebbb96;
+  --syntax-name: #9dcaff;
 }
 .light {
   color-scheme: light;
@@ -26,6 +30,10 @@
   --soft: #ebe6ff;
   --green: #007554;
   --warn: #904700;
+  --syntax-keyword: #6738a5;
+  --syntax-string: #186747;
+  --syntax-number: #8d4126;
+  --syntax-name: #235c9f;
 }
 * {
   box-sizing: border-box;
@@ -407,10 +415,12 @@ summary {
   padding: 6px 12px;
 }
 .path button {
-  margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .code {
   overflow: auto;
+  background: var(--bg);
   font:
     14px/23px Consolas,
     monospace;
@@ -425,11 +435,31 @@ summary {
 .line i {
   font-style: normal;
   display: inline-block;
-  width: 72px;
+  width: 60px;
   text-align: right;
   color: var(--sub);
   padding-right: 18px;
   user-select: none;
+}
+.code :is(.hljs-keyword, .hljs-meta, .hljs-selector-tag) {
+  color: var(--syntax-keyword);
+}
+.code :is(.hljs-string, .hljs-regexp) {
+  color: var(--syntax-string);
+}
+.code :is(.hljs-number, .hljs-literal) {
+  color: var(--syntax-number);
+}
+.code :is(.hljs-title, .hljs-type, .hljs-built_in) {
+  color: var(--syntax-name);
+}
+.code .hljs-comment {
+  color: var(--sub);
+  font-style: italic;
+}
+.code mark {
+  color: inherit;
+  outline: 1px solid var(--accent);
 }
 mark {
   background: var(--soft);
