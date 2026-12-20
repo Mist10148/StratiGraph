@@ -131,6 +131,11 @@ impl Store {
         Ok(())
     }
     pub fn remove(&self) -> Result<()> {
+        let _lock = self
+            .remote
+            .is_some()
+            .then(|| self.lock_github())
+            .transpose()?;
         self.connect()?.execute("DELETE FROM snapshots", [])?;
         if self.remote.is_some() {
             self.prune_github(None)?;
@@ -211,6 +216,7 @@ impl Store {
         mut progress: impl FnMut(&Report) -> Result<()>,
         publish: impl FnOnce(rusqlite::Transaction<'_>) -> Result<()>,
     ) -> Result<(String, Report)> {
+        let _lock = self.lock_github()?;
         let previous = self.github_revision()?;
         self.prune_github(previous.as_deref())?;
         let remote = self
@@ -244,6 +250,18 @@ impl Store {
         // The database is already committed on success; deferred cleanup can run next refresh.
         let _ = self.prune_github(keep);
         Ok((sha, result?))
+    }
+
+    fn lock_github(&self) -> Result<std::fs::File> {
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(self.root.join("refresh.lock"))?;
+        file.try_lock()
+            .context("Another StratiGraph instance is using this GitHub cache")?;
+        Ok(file)
     }
 
     pub(crate) fn index_cached_github(

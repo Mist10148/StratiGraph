@@ -201,7 +201,7 @@ pub(crate) fn limited_json<T: serde::de::DeserializeOwned>(response: Response) -
         bytes.len() <= 256 * 1024,
         "Service response exceeds the limit"
     );
-    Ok(serde_json::from_slice(&bytes).context("Invalid service response")?)
+    serde_json::from_slice(&bytes).context("Invalid service response")
 }
 
 pub(crate) struct Download {
