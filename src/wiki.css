@@ -122,6 +122,7 @@
   font-size: 12px;
 }
 .wiki-ask textarea {
+  width: 100%;
   min-height: 85px;
   font: inherit;
   color: var(--text);

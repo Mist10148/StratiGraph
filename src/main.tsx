@@ -726,7 +726,7 @@ function Settings({
         <h2>Local index</h2>
         <p>
           Remove saved search results and diagnostics for{" "}
-          {p.remote?.label ?? fileName(p.root)}.
+          {p.remote?.label ?? fileName(p.root)}.{" "}
           {p.remote
             ? "Also disconnect GitHub and remove cached source from this device."
             : "Keep settings and all source files."}

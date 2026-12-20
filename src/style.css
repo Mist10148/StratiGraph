@@ -487,6 +487,13 @@ dialog.github-dialog {
 .github-dialog h2 {
   margin-top: 0;
 }
+.github-dialog label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 9px 0;
+  border: 0;
+}
 .github-dialog input {
   min-width: 0;
   width: 100%;
