@@ -440,10 +440,20 @@ fn dataset_freezes_parent_features_and_rejects_leakage() -> Result<()> {
     let working = store.snapshot()?.unwrap().id;
     let revision = dataset.events[2].parent.clone();
     let (historical, _) = store.index_revision(&revision, |_| Ok(()), |tx| Ok(tx.commit()?))?;
-    assert!(matches!(
-        registry.rank(&store, historical.clone(), "a.rs", 1)?,
-        Prediction::Unavailable { .. }
-    ));
+    let Prediction::Available(baseline) = registry.rank(&store, historical.clone(), "a.rs", 100)?
+    else {
+        anyhow::bail!("Expected frequency without an artifact");
+    };
+    assert!(baseline.model.is_none());
+    assert_eq!(baseline.candidates.len(), 3);
+    for row in &baseline.candidates {
+        assert_eq!(row.score, row.features.prior_changes as f64);
+    }
+    assert!(baseline
+        .candidates
+        .windows(2)
+        .all(|pair| pair[0].score > pair[1].score
+            || (pair[0].score == pair[1].score && pair[0].path < pair[1].path)));
     let card = registry.import(&artifact)?;
     assert!(!card.active);
     registry.select(Some(&card.id))?;
@@ -458,6 +468,7 @@ fn dataset_freezes_parent_features_and_rejects_leakage() -> Result<()> {
     else {
         anyhow::bail!("Expected a compatible historical model ranking");
     };
+    assert_eq!(ranking.model.as_ref().unwrap().id, card.id);
     assert_eq!(ranking.revision, revision);
     assert_eq!(ranking.eligible_candidates, 3);
     assert!(ranking.truncated);
@@ -465,7 +476,7 @@ fn dataset_freezes_parent_features_and_rejects_leakage() -> Result<()> {
     reopened.select(None)?;
     assert!(matches!(
         reopened.rank(&store, historical, "a.rs", 1)?,
-        Prediction::Unavailable { .. }
+        Prediction::Available(result) if result.model.is_none()
     ));
     reopened.remove(&card.id)?;
     assert!(reopened.list()?.is_empty());

@@ -75,7 +75,7 @@ type Prediction =
       revision: string;
       snapshot: number;
       anchor: string;
-      model: {
+      model: null | {
         id: string;
         feature_schema: string;
         held_out_mrr: number;
@@ -511,22 +511,36 @@ function PredictionResults({
         in the next commit.
       </p>
       <p className="muted">
-        Model <code title={value.model.id}>{value.model.id.slice(0, 12)}</code>{" "}
-        · {value.model.feature_schema} · {value.eligible_candidates} candidates
-        · {value.eligible_history_commits} prior commits
+        {value.model ? (
+          <>
+            Model{" "}
+            <code title={value.model.id}>{value.model.id.slice(0, 12)}</code> ·{" "}
+            {value.model.feature_schema}
+          </>
+        ) : (
+          "Prior change frequency"
+        )}{" "}
+        · {value.eligible_candidates} candidates ·{" "}
+        {value.eligible_history_commits} prior commits
       </p>
-      <p className="muted">
-        Held-out MRR {value.model.held_out_mrr.toFixed(3)} · Frequency baseline{" "}
-        {value.model.frequency_mrr.toFixed(3)}
-      </p>
-      {value.model.held_out_mrr < value.model.frequency_mrr && (
+      {value.model && (
+        <p className="muted">
+          Held-out MRR {value.model.held_out_mrr.toFixed(3)} · Frequency
+          baseline {value.model.frequency_mrr.toFixed(3)}
+        </p>
+      )}
+      {value.model && value.model.held_out_mrr < value.model.frequency_mrr && (
         <p className="limit">This experiment ranked below its baseline.</p>
       )}
       {value.candidates.map((candidate) => (
         <details key={candidate.path}>
           <summary>
             <strong>{candidate.path}</strong>
-            <span>Ranking score {candidate.score.toFixed(3)}</span>
+            <span>
+              {value.model
+                ? `Ranking score ${candidate.score.toFixed(3)}`
+                : `Prior changes ${candidate.score}`}
+            </span>
           </summary>
           <div className="metric-changes">
             {Object.entries(candidate.features).map(([name, feature]) => (

@@ -40,7 +40,7 @@ pub struct Ranking {
     pub revision: String,
     pub snapshot: SnapshotId,
     pub anchor: String,
-    pub model: ModelCard,
+    pub model: Option<ModelCard>,
     pub eligible_candidates: usize,
     pub eligible_history_commits: usize,
     pub truncated: bool,
@@ -184,10 +184,11 @@ impl Registry {
             "Invalid prediction scope or limit"
         );
         let unavailable = |reason| Ok(Prediction::Unavailable { reason });
-        let Some(artifact) = self.active()? else {
-            return unavailable("Select an imported model in ML Lab");
-        };
-        let model = artifact.decode()?;
+        let artifact = self.active()?;
+        let model = artifact
+            .as_ref()
+            .map(PortableArtifact::decode)
+            .transpose()?;
         let mut c = store.connect()?;
         let tx = c.transaction()?;
         let meta = identity(&tx, snapshot.clone())?;
@@ -196,13 +197,15 @@ impl Registry {
                 "Select a historical snapshot to pin source and history to the same commit",
             );
         };
-        if meta.adapters != model.adapters
-            || meta.resolver != model.resolver
-            || serde_json::to_string(&meta.config)? != serde_json::to_string(&model.config)?
-        {
-            return unavailable(
-                "Snapshot producer versions or scan settings differ from model training",
-            );
+        if let Some(model) = &model {
+            if meta.adapters != model.adapters
+                || meta.resolver != model.resolver
+                || serde_json::to_string(&meta.config)? != serde_json::to_string(&model.config)?
+            {
+                return unavailable(
+                    "Snapshot producer versions or scan settings differ from model training",
+                );
+            }
         }
         if meta.coverage.truncated {
             return unavailable("Snapshot indexing was truncated");
@@ -248,7 +251,9 @@ impl Registry {
                 RankedFile {
                     file: FileId(node.id),
                     path: node.path.clone(),
-                    score: model.score(&features),
+                    score: model
+                        .as_ref()
+                        .map_or(prior_changes as f64, |model| model.score(&features)),
                     features,
                 }
             })
@@ -260,7 +265,7 @@ impl Registry {
             revision,
             snapshot,
             anchor: anchor.into(),
-            model: card(&artifact, true)?,
+            model: artifact.as_ref().map(|a| card(a, true)).transpose()?,
             eligible_candidates,
             eligible_history_commits: prior.len(),
             truncated: candidates.len() < eligible_candidates,
