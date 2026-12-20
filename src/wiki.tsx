@@ -1,0 +1,444 @@
+import {
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  FileCode2,
+  GitBranch,
+  Network,
+  Search,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { api, type Hit, type Report } from "./main";
+import { Evidence, type Context, type Site } from "./structure";
+import "./wiki.css";
+
+type Index = {
+  revision?: string;
+  producer: string;
+  report: Report;
+  packages: { path: string; files: number }[];
+  files: Hit[];
+  more_packages: boolean;
+  more_files: boolean;
+  unresolved: number;
+};
+type Link = {
+  site: Site & { owner: string };
+  path: string;
+  target_path?: string;
+};
+type Guide = {
+  path: string;
+  declarations: Hit[];
+  links: Link[];
+  more_declarations: boolean;
+  more_links: boolean;
+};
+
+function useWiki<T>(ctx: Context, operation: string, args: object | null) {
+  const [value, set] = useState<T>();
+  const [error, warn] = useState("");
+  const signature = args === null ? null : JSON.stringify(args);
+  const { repo, snapshot } = ctx;
+  useEffect(() => {
+    let active = true;
+    set(undefined);
+    warn("");
+    if (signature !== null) {
+      api<T>(repo, operation, { snapshot, ...JSON.parse(signature) }).then(
+        (result) => {
+          if (active) set(result);
+        },
+        (reason) => {
+          if (active) warn(String(reason));
+        },
+      );
+    }
+    return () => {
+      active = false;
+    };
+  }, [repo, snapshot, operation, signature]);
+  return { value, error };
+}
+
+function SourceLink({
+  hit,
+  ctx,
+  remote,
+  revision,
+}: {
+  hit: Hit;
+  ctx: Context;
+  remote?: string;
+  revision?: string;
+}) {
+  const symbol = hit.symbol;
+  const url =
+    remote &&
+    revision &&
+    `${remote}/blob/${revision}/${hit.path.split("/").map(encodeURIComponent).join("/")}${symbol ? `#L${symbol.span.line}` : ""}`;
+  return (
+    <span className="wiki-source">
+      {symbol && (
+        <Evidence
+          ctx={ctx}
+          path={hit.path}
+          label={symbol.qualified}
+          site={{
+            source: hit.file,
+            name: symbol.qualified,
+            kind: symbol.kind,
+            span: symbol.span,
+            rule: "Declaration",
+            status: "Observed",
+          }}
+        />
+      )}
+      {url && (
+        <a href={url} target="_blank" rel="noreferrer">
+          GitHub source
+        </a>
+      )}
+    </span>
+  );
+}
+
+export function Wiki({
+  graph,
+  remote,
+  updating,
+  ...ctx
+}: Context & {
+  graph: (hit: Hit) => void;
+  remote?: string;
+  updating: boolean;
+}) {
+  const [packagePath, choosePackage] = useState<string>();
+  const [page, move] = useState(0);
+  const [file, chooseFile] = useState<Hit>();
+  const [tab, chooseTab] = useState<"Reference" | "Types" | "Sequence">(
+    "Reference",
+  );
+  const [draft, write] = useState("");
+  const [question, ask] = useState("");
+  const index = useWiki<Index>(ctx, "wiki", {
+    package: packagePath ?? null,
+    page,
+  });
+  const guide = useWiki<Guide>(
+    ctx,
+    "wiki_file",
+    file ? { file: file.file } : null,
+  );
+  const answers = useWiki<Hit[]>(
+    ctx,
+    "wiki_search",
+    question ? { question } : null,
+  );
+  const revision = index.value?.revision;
+  const report = index.value?.report;
+  const declarations = guide.value?.declarations ?? [];
+  const types = declarations.filter((hit) =>
+    [
+      "struct",
+      "enum",
+      "trait",
+      "class",
+      "interface",
+      "type",
+      "type_alias",
+      "union",
+    ].includes(hit.symbol?.kind ?? ""),
+  );
+  const calls =
+    guide.value?.links.filter(({ site }) => site.kind === "Calls") ?? [];
+  const showSource = (hit: Hit) => (
+    <SourceLink
+      key={`${hit.file}-${hit.entity}`}
+      hit={hit}
+      ctx={ctx}
+      remote={remote}
+      revision={revision}
+    />
+  );
+  return (
+    <div className="wiki">
+      <nav className="wiki-index" aria-label="Wiki navigation">
+        <button aria-pressed={!file} onClick={() => chooseFile(undefined)}>
+          <BookOpen /> Repository guide
+        </button>
+        <label htmlFor="wiki-directory">Directory</label>
+        <select
+          id="wiki-directory"
+          value={packagePath === undefined ? "*" : `/${packagePath}`}
+          onChange={(e) => {
+            choosePackage(
+              e.target.value === "*" ? undefined : e.target.value.slice(1),
+            );
+            chooseFile(undefined);
+            move(0);
+          }}
+        >
+          <option value="*">All indexed files</option>
+          {index.value?.packages.map(({ path, files }) => (
+            <option key={path} value={`/${path}`}>
+              {path || "Root"} ({files})
+            </option>
+          ))}
+        </select>
+        {index.value?.more_packages && (
+          <small>Showing the first 80 directories.</small>
+        )}
+        <div className="wiki-files">
+          {index.value?.files.map((hit) => (
+            <button
+              key={hit.file}
+              title={hit.path}
+              aria-pressed={file?.file === hit.file}
+              onClick={() => {
+                chooseFile(hit);
+                chooseTab("Reference");
+              }}
+            >
+              <FileCode2 />
+              <span>{hit.path}</span>
+            </button>
+          ))}
+        </div>
+        <div className="wiki-pages">
+          <button
+            aria-label="Previous files"
+            disabled={!page}
+            onClick={() => move(page - 1)}
+          >
+            <ChevronLeft />
+          </button>
+          <span>Page {page + 1}</span>
+          <button
+            aria-label="Next files"
+            disabled={!index.value?.more_files}
+            onClick={() => move(page + 1)}
+          >
+            <ChevronRight />
+          </button>
+        </div>
+      </nav>
+      <article className="wiki-document">
+        <p className="wiki-provenance">
+          <GitBranch />{" "}
+          {revision
+            ? `Commit ${revision.slice(0, 12)}`
+            : `Snapshot #${ctx.snapshot}`}{" "}
+          {updating && "· Updating"}
+        </p>
+        {index.error && <p role="alert">{index.error}</p>}
+        {!index.value && !index.error && (
+          <p role="status">Loading repository guide…</p>
+        )}
+        {!file && report && (
+          <>
+            <h1>Repository guide</h1>
+            <p>
+              {report.indexed} indexed files · {report.symbols} declarations ·{" "}
+              {index.value?.unresolved} unresolved reference sites
+            </p>
+            <p>
+              Choose a directory or file to see its declarations, dependencies,
+              and statically observed calls.
+            </p>
+            <h2>Coverage</h2>
+            <ul>
+              {Object.entries(report.languages ?? {}).map(
+                ([language, stats]) => (
+                  <li key={language}>
+                    {language} · {stats.files} files · {stats.symbols}{" "}
+                    declarations · {stats.syntax_errors} syntax errors
+                  </li>
+                ),
+              )}
+            </ul>
+            {report.truncated && (
+              <p>
+                Index limits were reached. Some files are missing from this
+                guide.
+              </p>
+            )}
+            <p>{index.value?.producer}</p>
+            <button
+              disabled={!index.value?.files.length}
+              onClick={() =>
+                index.value?.files[0] && graph(index.value.files[0])
+              }
+            >
+              <Network /> Browse architecture
+            </button>
+          </>
+        )}
+        {file && (
+          <>
+            <h1>{file.path.split("/").pop()}</h1>
+            <p>{file.path}</p>
+            <button onClick={() => graph(file)}>
+              <Network /> Open architecture map
+            </button>
+            {remote && revision && (
+              <SourceLink
+                hit={file}
+                ctx={ctx}
+                remote={remote}
+                revision={revision}
+              />
+            )}
+            <div className="tabs wiki-tabs">
+              {(["Reference", "Types", "Sequence"] as const).map((item) => (
+                <button
+                  key={item}
+                  aria-pressed={item === tab}
+                  onClick={() => chooseTab(item)}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+            {guide.error && <p role="alert">{guide.error}</p>}
+            {!guide.value && !guide.error && (
+              <p role="status">Loading file guide…</p>
+            )}
+            {guide.value && tab === "Reference" && (
+              <>
+                <h2>Declarations</h2>
+                <div className="wiki-references">
+                  {declarations.map(showSource)}
+                </div>
+                {!declarations.length && (
+                  <p>No indexed declarations in this file.</p>
+                )}
+                <h2>References</h2>
+                {guide.value.links.map(({ site, path, target_path }) => (
+                  <div className="wiki-edge" key={site.id}>
+                    <Evidence
+                      site={site}
+                      path={path}
+                      ctx={ctx}
+                      label={site.name}
+                    />
+                    <span>
+                      {site.kind} → {target_path ?? site.status}
+                    </span>
+                  </div>
+                ))}
+                {!guide.value.links.length && (
+                  <p>No indexed reference sites in this file.</p>
+                )}
+              </>
+            )}
+            {guide.value && tab === "Types" && (
+              <>
+                <h2>Type declarations</h2>
+                <div className="wiki-types">
+                  {types.map((hit) => (
+                    <section key={hit.entity}>
+                      <small>{hit.symbol?.kind}</small>
+                      {showSource(hit)}
+                      {declarations
+                        .filter((child) =>
+                          child.symbol?.qualified.startsWith(
+                            `${hit.symbol?.qualified}::`,
+                          ),
+                        )
+                        .slice(0, 12)
+                        .map(showSource)}
+                    </section>
+                  ))}
+                </div>
+                {!types.length && (
+                  <p>No indexed class or type declarations in this file.</p>
+                )}
+                <p>
+                  Shows declared types and observed nesting. Inheritance and
+                  dynamic dispatch coverage depend on the language adapter.
+                </p>
+              </>
+            )}
+            {guide.value && tab === "Sequence" && (
+              <>
+                <h2>Static call sites</h2>
+                <p>
+                  Calls are shown by source location. Execution order and
+                  dynamic targets may be unknown.
+                </p>
+                {calls.map(({ site, path, target_path }) => (
+                  <div className="wiki-edge" key={site.id}>
+                    <strong>{site.owner || "File scope"}</strong>
+                    <span aria-hidden="true">→</span>
+                    <Evidence
+                      site={site}
+                      path={path}
+                      ctx={ctx}
+                      label={site.name}
+                    />
+                    <span>{target_path ?? site.status}</span>
+                  </div>
+                ))}
+                {!calls.length && <p>No indexed call sites in this file.</p>}
+              </>
+            )}
+            {(guide.value?.more_declarations || guide.value?.more_links) && (
+              <p>Showing up to 100 declarations and references per file.</p>
+            )}
+          </>
+        )}
+      </article>
+      <section className="wiki-ask" aria-label="Ask the wiki">
+        <h2>Ask the wiki</h2>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            ask(draft.trim());
+          }}
+        >
+          <label htmlFor="wiki-question">Question about this snapshot</label>
+          <textarea
+            id="wiki-question"
+            value={draft}
+            onChange={(e) => write(e.target.value)}
+            maxLength={300}
+            placeholder="Where is the project indexed?"
+          />
+          <button type="submit" disabled={!draft.trim()}>
+            <Search /> Find evidence
+          </button>
+        </form>
+        {answers.error && <p role="alert">{answers.error}</p>}
+        {question && !answers.value && !answers.error && (
+          <p role="status">Looking for evidence…</p>
+        )}
+        {answers.value &&
+          (answers.value.length ? (
+            <>
+              <p>Matching declarations and paths for “{question}”</p>
+              <ul>
+                {answers.value.map((hit) => (
+                  <li key={`${hit.file}-${hit.entity}`}>
+                    <button
+                      onClick={() => {
+                        chooseFile(hit);
+                        chooseTab("Reference");
+                      }}
+                    >
+                      {hit.path}
+                    </button>
+                    {showSource(hit)}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p>
+              No matching evidence in this snapshot. Try a file name or symbol.
+            </p>
+          ))}
+      </section>
+    </div>
+  );
+}

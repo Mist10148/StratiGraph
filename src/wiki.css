@@ -1,0 +1,131 @@
+.wiki {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(170px, 225px) minmax(0, 1fr) minmax(
+      215px,
+      285px
+    );
+}
+.wiki-index,
+.wiki-document,
+.wiki-ask {
+  min-width: 0;
+  overflow: auto;
+  padding: 18px;
+  overflow-wrap: anywhere;
+}
+.wiki-index,
+.wiki-ask {
+  background: var(--surface);
+}
+.wiki-document {
+  border-inline: 1px solid var(--border);
+  padding: clamp(18px, 3vw, 38px);
+}
+.wiki-index,
+.wiki-files,
+.wiki-ask form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wiki-files {
+  gap: 3px;
+}
+.wiki-files button {
+  justify-content: flex-start;
+  text-align: left;
+}
+.wiki-files button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wiki-pages,
+.wiki-provenance,
+.wiki-source,
+.wiki-edge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.wiki-provenance,
+.wiki-edge span,
+.wiki-document p {
+  color: var(--sub);
+}
+.wiki-document h1 {
+  margin: 12px 0;
+  font-size: clamp(22px, 3vw, 36px);
+}
+.wiki-document h2,
+.wiki-ask h2 {
+  font-size: 16px;
+}
+.wiki-document p,
+.wiki-ask p {
+  line-height: 1.6;
+}
+.wiki-tabs {
+  margin-top: 18px;
+}
+.wiki-edge,
+.wiki-types section {
+  margin-block: 8px;
+  padding: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.wiki-types {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+}
+.wiki-types section,
+.wiki-references {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wiki-types section {
+  flex-direction: column;
+}
+.wiki-source a {
+  color: var(--accent);
+}
+.wiki-ask textarea {
+  min-height: 85px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 8px;
+  border-radius: 8px;
+  resize: vertical;
+}
+.wiki-ask ul {
+  padding: 0;
+  list-style: none;
+}
+.wiki-ask li {
+  margin: 8px 0;
+}
+@media (max-width: 1080px) {
+  .wiki {
+    grid-template-columns: 175px minmax(0, 1fr);
+    overflow: auto;
+  }
+  .wiki-index,
+  .wiki-document,
+  .wiki-ask {
+    overflow: visible;
+  }
+  .wiki-ask {
+    grid-column: 2;
+    border-top: 1px solid var(--border);
+  }
+}

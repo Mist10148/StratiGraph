@@ -2,12 +2,14 @@ import { Findings, Summary } from "./structure";
 import { Architecture } from "./architecture";
 import { Evolution, Impact } from "./evolution";
 import { ModelLab } from "./model-lab";
+import { Wiki } from "./wiki";
 import {
   Boxes,
   Network,
   ListChecks,
   GitCompare,
   GitPullRequest,
+  BookOpen,
 } from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -121,6 +123,7 @@ const pages = [
   "Impact",
   "Evolution",
   "ML Lab",
+  "Wiki",
   "Settings",
 ];
 const icons = [
@@ -131,6 +134,7 @@ const icons = [
   GitPullRequest,
   GitCompare,
   Boxes,
+  BookOpen,
   Settings2,
 ];
 export function api<T>(
@@ -378,6 +382,25 @@ function App() {
                 index={(revision) => void act("index_revision", { revision })}
               />
             )}
+            {pages[page] === "Wiki" &&
+              (snap ? (
+                <Wiki
+                  key={snap.id}
+                  repo={p.repo}
+                  snapshot={snap.id}
+                  updating={running}
+                  graph={(hit) => {
+                    focusFile(hit);
+                    go(2);
+                  }}
+                />
+              ) : (
+                <section className="center">
+                  <BookOpen />
+                  <h2>Scan to build the repository wiki</h2>
+                  {scan}
+                </section>
+              ))}
             {pages[page] === "Settings" && (
               <Settings p={p} disabled={running || pending} act={act} />
             )}
@@ -886,7 +909,11 @@ export function Source({
       const left = Math.max(cursor, token.from);
       const right = Math.min(to, token.to);
       if (cursor < left) chunks.push(text!.slice(cursor, left));
-      chunks.push(<span key={left} className={token.className}>{text!.slice(left, right)}</span>);
+      chunks.push(
+        <span key={left} className={token.className}>
+          {text!.slice(left, right)}
+        </span>,
+      );
       cursor = right;
     }
     if (cursor < to) chunks.push(text!.slice(cursor, to));

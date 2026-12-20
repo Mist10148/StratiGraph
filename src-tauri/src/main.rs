@@ -77,6 +77,19 @@ enum Request {
         snapshot: SnapshotId,
         file: FileId,
     },
+    Wiki {
+        snapshot: SnapshotId,
+        package: Option<String>,
+        page: usize,
+    },
+    WikiFile {
+        snapshot: SnapshotId,
+        file: FileId,
+    },
+    WikiSearch {
+        snapshot: SnapshotId,
+        question: String,
+    },
 }
 
 #[derive(Deserialize)]
@@ -231,6 +244,25 @@ impl Desktop {
                 let s = store.clone();
                 drop(selected);
                 return Ok(json!(s.source(snapshot, file)?));
+            }
+            Request::Wiki {
+                snapshot,
+                package,
+                page,
+            } => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.wiki(snapshot, package.as_deref(), page)?));
+            }
+            Request::WikiFile { snapshot, file } => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.wiki_file(snapshot, file)?));
+            }
+            Request::WikiSearch { snapshot, question } => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.wiki_search(snapshot, &question)?));
             }
         }
         // Read the job first so a completed event always includes its snapshot.
