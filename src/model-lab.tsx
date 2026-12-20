@@ -132,7 +132,11 @@ export function ModelLab({
         )}
       </div>
       <div role="status" className="muted">
-        {busy ? "Reading local model data…" : message}
+        {busy
+          ? job
+            ? stage || "Choose a dataset..."
+            : "Reading local model data..."
+          : message}
       </div>
       {error && (
         <div className="warning" role="alert">
