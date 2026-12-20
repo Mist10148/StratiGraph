@@ -622,3 +622,32 @@ pub fn transfer_events(
     };
     Ok((groups.into_iter().flatten().collect(), split))
 }
+
+#[derive(serde::Deserialize)]
+pub struct DatasetFile {
+    pub dataset: Dataset,
+    split: Option<SplitManifest>,
+}
+
+pub fn load_dataset(path: impl AsRef<Path>) -> Result<DatasetFile> {
+    use std::{fs::File, io::Read};
+    const MAX_BYTES: u64 = 128 * 1024 * 1024;
+    let file = File::open(path).context("Dataset file unavailable")?;
+    let metadata = file.metadata()?;
+    ensure!(
+        metadata.is_file() && metadata.len() <= MAX_BYTES,
+        "Unsupported dataset file size"
+    );
+    let mut bytes = Vec::new();
+    file.take(MAX_BYTES + 1).read_to_end(&mut bytes)?;
+    ensure!(
+        bytes.len() as u64 <= MAX_BYTES,
+        "Dataset file grew beyond limit"
+    );
+    let input: DatasetFile = serde_json::from_slice(&bytes)?;
+    input.dataset.validate()?;
+    if let Some(split) = &input.split {
+        input.dataset.verify_split(split)?;
+    }
+    Ok(input)
+}

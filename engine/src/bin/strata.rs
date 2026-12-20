@@ -3,39 +3,13 @@ use serde_json::json;
 use std::{
     env,
     fs::File,
-    io::{self, Read, Write},
+    io::{self, Write},
     path::PathBuf,
     process::ExitCode,
 };
 use strata::{impact::Limits, SnapshotId, Store};
 
-#[derive(serde::Deserialize)]
-struct DatasetFile {
-    dataset: strata::dataset::Dataset,
-    split: Option<strata::dataset::SplitManifest>,
-}
-
-fn load_dataset(path: &str) -> Result<DatasetFile> {
-    const MAX_BYTES: u64 = 128 * 1024 * 1024;
-    let file = File::open(path).context("Dataset file unavailable")?;
-    let metadata = file.metadata()?;
-    ensure!(
-        metadata.is_file() && metadata.len() <= MAX_BYTES,
-        "Unsupported dataset file size"
-    );
-    let mut bytes = Vec::new();
-    file.take(MAX_BYTES + 1).read_to_end(&mut bytes)?;
-    ensure!(
-        bytes.len() as u64 <= MAX_BYTES,
-        "Dataset file grew beyond limit"
-    );
-    let input: DatasetFile = serde_json::from_slice(&bytes)?;
-    input.dataset.validate()?;
-    if let Some(split) = &input.split {
-        input.dataset.verify_split(split)?;
-    }
-    Ok(input)
-}
+use strata::dataset::load_dataset;
 
 fn number(args: &[String], index: usize, default: usize) -> Result<usize> {
     Ok(args
