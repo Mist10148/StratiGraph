@@ -22,3 +22,9 @@ reqwest = { version = "0.13.5", default-features = false, features = ["blocking"
 flate2 = "1"
 tar = "0.4"
 tempfile = "3"
+
+burn-ndarray = { version = "=0.18.0", optional = true, default-features = false, features = ["std"] }
+burn-tensor = { version = "=0.18.0", optional = true, default-features = false, features = ["std"] }
+
+[features]
+neural = ["dep:burn-ndarray", "dep:burn-tensor"]
