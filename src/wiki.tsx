@@ -585,10 +585,23 @@ export function Wiki({
         {answers.value &&
           (answers.value.length ? (
             <>
-              <p>Matching declarations and paths for “{question}”</p>
+              <p role="status">
+                Snapshot #{ctx.snapshot} · Local search returned{" "}
+                {answers.value.filter((hit) => hit.symbol).length} declaration
+                matches and {answers.value.filter((hit) => !hit.symbol).length}{" "}
+                path matches for “{question}”.
+              </p>
+              <p>
+                Showing up to eight matches. These establish locations only.
+                Runtime behavior is unknown.
+              </p>
               <ul>
-                {answers.value.map((hit) => (
+                {answers.value.map((hit, i) => (
                   <li key={`${hit.file}-${hit.entity}`}>
+                    [{i + 1}]{" "}
+                    {hit.symbol
+                      ? `${hit.symbol.kind} at line ${hit.symbol.span.line}`
+                      : "Indexed file"}{" "}
                     <button
                       onClick={() => {
                         chooseFile(hit);

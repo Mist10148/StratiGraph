@@ -196,6 +196,23 @@ impl Store {
         })
     }
 
+    /// Build a local, read-only answer from this snapshot alone.
+    pub fn wiki_summary(&self, snapshot: SnapshotId, question: &str) -> Result<Vec<Hit>> {
+        let hits = self.wiki_search(snapshot.clone(), question)?;
+        for hit in &hits {
+            let source = self.source(snapshot.clone(), hit.file.clone())?;
+            if let Some(symbol) = &hit.symbol {
+                let span = &symbol.span;
+                ensure!(
+                    span.start < span.end && source.get(span.start..span.end).is_some(),
+                    "Source evidence is incomplete. Refresh the index."
+                );
+            }
+        }
+        validate_evidence(&hits)?;
+        Ok(hits)
+    }
+
     pub fn wiki_search(&self, snapshot: SnapshotId, question: &str) -> Result<Vec<Hit>> {
         ensure!(
             !question.trim().is_empty() && question.len() <= 1000,
@@ -231,6 +248,25 @@ impl Store {
         }
         Ok(hits)
     }
+}
+
+fn validate_evidence(hits: &[Hit]) -> Result<()> {
+    ensure!(
+        hits.len() <= 8 && serde_json::to_vec(hits)?.len() <= 32 * 1024,
+        "Evidence exceeds the local summary limit. Narrow the query."
+    );
+    let mut paths = std::collections::BTreeMap::new();
+    let mut ids = BTreeSet::new();
+    for hit in hits {
+        let prior = paths.insert(hit.file.0, &hit.path);
+        ensure!(
+            prior.is_none_or(|path| path == &hit.path)
+                && hit.entity.is_some() == hit.symbol.is_some()
+                && ids.insert((hit.file.0, hit.entity.as_ref().map(|id| id.0))),
+            "Conflicting evidence. Refresh the index."
+        );
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -270,7 +306,19 @@ mod tests {
                 .name,
             "Sample"
         );
+        let summary = || store.wiki_summary(before.clone(), "Sample");
+        let mut hits = summary()?;
+        assert!(!hits.is_empty());
+        assert_eq!(serde_json::to_vec(&hits)?, serde_json::to_vec(&summary()?)?);
+        assert!(store
+            .wiki_summary(before.clone(), "nonexistent_xyz")?
+            .is_empty());
+        let mut other = summary()?.remove(0);
+        other.path = "different.rs".into();
+        hits.push(other);
+        assert!(validate_evidence(&hits).is_err());
         std::fs::write(source, "pub fn replacement() {}\n")?;
+        assert!(summary().is_err());
         assert!(store
             .source(before.clone(), index.files[0].file.clone())
             .is_err());

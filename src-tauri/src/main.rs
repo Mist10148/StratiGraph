@@ -350,7 +350,7 @@ impl Desktop {
             Request::WikiSearch { snapshot, question } => {
                 let s = store.clone();
                 drop(selected);
-                return Ok(json!(s.wiki_search(snapshot, &question)?));
+                return Ok(json!(s.wiki_summary(snapshot, &question)?));
             }
             Request::OpenGithubSource {
                 snapshot,
