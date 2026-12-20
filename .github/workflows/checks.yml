@@ -19,8 +19,8 @@ jobs:
       - run: cargo check --workspace --locked
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
-      - run: npm run tauri build -- --no-bundle
-      - run: cargo build --release --locked -p strata --bin strata
+      - name: Build Windows preview and check local paths
+        run: pwsh -NoProfile -File scripts/windows_release.ps1
       - name: Save Windows preview
         uses: actions/upload-artifact@v4
         with:
