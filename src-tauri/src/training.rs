@@ -53,7 +53,7 @@ impl Training {
                 cancelled: false,
             });
         }
-        let result = (|| {
+        let result: Result<_> = (|| {
             let input = load_dataset(path)?;
             let experiment = temporal(&input.dataset, 73, |stage| {
                 let mut slot = self.0.lock().unwrap();
@@ -77,8 +77,33 @@ impl Training {
             !run.cancelled,
             "Training cancelled. The selected model is unchanged."
         );
-        let artifact: Result<_> = result;
-        registry.import(&artifact?)?;
+        registry.import(&result?)?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_current_job_can_cancel_or_read_progress() -> Result<()> {
+        let training = Training(Mutex::new(Some(Run {
+            id: "current".into(),
+            stage: Progress::Training {
+                trial: 2,
+                epoch: 3,
+                epochs: 8,
+            },
+            cancelled: false,
+        })));
+        assert_eq!(training.status("previous", true)?, Value::Null);
+        assert_eq!(
+            training.status("current", false)?,
+            "Trial 2 of 4, epoch 3 of 8"
+        );
+        assert_eq!(training.status("current", true)?, "Cancelling training");
+        assert!(training.0.lock().unwrap().as_ref().unwrap().cancelled);
         Ok(())
     }
 }
