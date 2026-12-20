@@ -61,6 +61,35 @@ Evolution shows a first-parent timeline with exclusions, commit changes and chur
 - Use the Forge dark palette as a starting point. Base `#09090B`, panels `#111113`, inputs `#18181B`, primary text `#FAFAFA`, secondary text `#A1A1AA` and violet accent `#8B5CF6`. Verify contrast in light and dark themes, including focus, selection and disabled states.
 - Use Inter or a system sans serif for controls and a monospace face for code. Scale text without hiding essential actions. Pair every status color with text or an icon.
 
+## Planned repository workbench
+
+See the [workbench plan](WORKBENCH_PLAN.md) for references and delivery order. The workspace combines the existing views around a shared repository, snapshot, and selected file or symbol.
+
+```text
+Repository · snapshot · freshness                 Search this snapshot
+───────────────────┬────────────────────────────┬────────────────────────
+Browse             │ Walkthrough                │ Evidence
+Repository guide   │ scan → index → publish     │ Selected call site
+Directory tree     │ Steps and focused map      │ Source and related links
+───────────────────┴────────────────────────────┴────────────────────────
+Index status · coverage · cancellation when available
+```
+
+| Region | Proposed behavior |
+|---|---|
+| Top bar | Show repository, snapshot or pinned revision, freshness, and search. Filter results by path, symbol kind, or language and label resolved references and text matches. |
+| Navigation pane | Show the repo guide, directory/module tree, and available walkthroughs. Keep a breadcrumb for drilling down and returning to a prior scope. |
+| Main pane | Show the guide, source walkthrough, architecture graph, revision comparison, or metrics. Carry the selected file or symbol into views that support it. |
+| Evidence panel | Show the selected source range, relationship direction, measurement details, or revision evidence. Preserve the surrounding context when opening or closing it. |
+| Status strip | Show index progress, cancellation, coverage, and stale or missing source. Keep the last complete view available during refresh. |
+
+On narrow windows, stack or collapse the navigation and evidence panes while keeping search, snapshot, and the selected result available. Return focus to the invoking control when an inspector closes. Support keyboard navigation and provide a list or table for every essential graph and chart action.
+
+- **Wiki and walkthrough.** Open a module guide, pick a Rust entry point, and select a step to focus its graph node and source span. Show a readable stop reason at a branch, cycle, unresolved target, unsupported construct, or query limit. Use a separate direction control for incoming and outgoing relationships.
+- **Change story.** Show base and head revisions together. Separate changed entities, changed edges, metric deltas, and review paths. Base and head evidence open their respective source. Surface incompatible measures and coverage before showing deltas.
+- **Metrics and hotspots.** Provide a sortable table and a treemap that resize tiles by a named measure such as lines of code and color them by an independently labeled measure such as approximate complexity. Show units, scope, legend, and raw values. Clicking a tile, row, or trend point opens its file, module, or revision evidence. Show unavailable values and gaps explicitly. Keep Git churn and co-change in their own view, with the history window and support counts visible.
+- **Investigations and sharing.** Keep saved questions, answers, citations, and open questions under the relevant repository. Show the original snapshot on reopen. Preview a proposed export and its source inclusions before writing. Keep narration optional and expose a readable transcript or captions.
+
 ## Views by milestone
 
 | View | Required actions | Gate |

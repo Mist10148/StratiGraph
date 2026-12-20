@@ -46,6 +46,15 @@ A selected GitHub branch is checked periodically. Rust resolves its head to a co
 
 Wiki Q&A searches declarations in Rust. For an optional Gemini request, the desktop holds the serialized payload in memory until the user approves its one-use preview for that repository and snapshot. Gemini returns text and citation IDs. The renderer opens those IDs as existing source evidence. See the [privacy contract](PRIVACY.md#repository-wiki-and-github).
 
+## Planned workbench projections
+
+The [workbench plan](WORKBENCH_PLAN.md) builds on the same Rust runtime and published snapshots. Rust owns the scope, evidence lookup, and derived results. Tauri exposes bounded typed queries, and React owns selection, layout, and accessible interaction.
+
+- **Workspace context.** Scope every request to a repository and published snapshot. Comparisons carry both snapshot IDs. Validate file, entity, and evidence ownership in Rust. On refresh, keep the previous view usable until publication. Only carry selection forward when there is supported identity evidence. Never retarget an older evidence link to a newer snapshot.
+- **Walkthrough and change story.** Project steps from resolved reference sites, and story entries from existing snapshot comparisons and impact queries. Return evidence IDs, direction, coverage, and a stop or truncation reason. Keep uncertain links and Git co-change distinct from resolved static dependencies. Read both sides of a comparison consistently before computing compatible deltas.
+- **Metrics.** Project file and module rows from existing versioned measures. Return units, scope, coverage, aggregation method and denominators where applicable. Preserve unavailable values and emit gaps for incompatible history samples. Frontend visuals use these records without recalculating analysis.
+- **Saved investigations and export.** Plan local repository-scoped storage for notes, questions, answers, pinned snapshot and evidence references. Keep user records separate from derived analysis. On deletion or eviction, show affected links as unavailable. Use the shared source hash and ownership checks on every evidence open. Apply a local export preview and existing hosted consent controls, including any future hosted narration.
+
 ## Proposed modules
 
 Start with modules in one stable Rust crate if useful. Split packages as responsibilities grow. Use Tree-sitter grammars for syntax, ignore rules for discovery, BLAKE3 for fingerprints and rusqlite with FTS5 for search. Later candidates include clap, petgraph and git2. Verify dependencies in small builds before pinning versions.
