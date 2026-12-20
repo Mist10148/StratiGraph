@@ -28,6 +28,13 @@ Use the [phase checklist](../tasks/phase_tasks.md) for implementation order, dep
 | M6 | FR-25–30 and FR-33, subject to data and provider gates |
 | Desktop wiki | FR-31–32 after the snapshot, source evidence and refresh contracts |
 | M7 | Regression and packaging checks across shipped features |
+| Repository workbench | FR-34–39 once the wiki, source inspection, and relevant graph and history contracts are available |
+
+## Repository workbench
+
+Build on the existing desktop wiki, graph, history, and metrics. The first increment is a shared repository workspace and a source-linked Rust walkthrough. Follow with revision change stories, a metrics dashboard and hotspots, saved investigations and recaps, then shareable explainers with optional narration.
+
+The [workbench plan](WORKBENCH_PLAN.md) records the product research, dependencies, and open choices. The [workbench tasks](../tasks/phase_tasks.md#repository-workbench) define acceptance for each increment. M7 remains the release gate for whichever workbench increments a build claims.
 
 ## First week estimate
 

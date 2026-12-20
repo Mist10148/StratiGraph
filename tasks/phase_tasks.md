@@ -13,6 +13,7 @@
 | [M5](#m5-local-models) | Evaluate reproducible local predictions | M4 supplies versioned history and graph data |
 | [M6](#m6-research-and-explanations) | Evaluate neural models, retrieval and explanations | M5 supplies frozen baselines for model comparisons |
 | [Desktop wiki](#desktop-wiki-and-github-tracking) | Browse and refresh source-linked repository guides | Published snapshots, source evidence and refresh are available |
+| [Repository workbench](#repository-workbench) | Connect guided exploration, change stories, statistics and saved investigations | The wiki and source inspection work. Each task names additional dependencies |
 | [M7](#m7-release-readiness) | Package and verify the supported feature set | Release scope is declared and its dependencies pass |
 
 ## Working through the backlog
@@ -303,6 +304,40 @@ See the [expanded model card](../docs/M5_HOLDOUT.md) for the new lineage holdout
 - [x] Exercise offline evidence search and a Gemini preview without sending. Verify that approval is snapshot-bound and single-use, cancellation clears the request, and unknown citations are rejected.
 - [ ] Verify a reviewed live Gemini answer against independently labeled evidence when a test key is available.
 
+## Repository workbench
+
+**Goal** — Help a developer trace a feature, review a revision, and inspect a metric in the same repository workspace. See the [workbench plan](../docs/WORKBENCH_PLAN.md) for research and [desktop guide](../docs/UI_UX.md#planned-repository-workbench) for interaction details.
+
+### WB.01 Workspace and navigation
+
+- [ ] Use the existing Wiki, Explorer and Architecture views to preserve repository, snapshot, selected symbol or file, and source context. Verify repo switching, refresh during inspection, and returning from the evidence panel.
+- [ ] Add bounded path, symbol kind, and language filters. Distinguish exact indexed definitions and resolved references from text matches. Verify keyboard-only selection, narrow-window layout, focus return, and both themes.
+
+### WB.02 Rust entry-point walkthroughs
+
+- [ ] After WB.01 and DX.02, project a bounded static path from a selected Rust symbol. Link each step to its exact call site and available target. Synchronize the outline, map, and source preview.
+- [ ] Use independently labeled fixtures for a cross-file call, branch, cycle, unresolved target, stale span, and truncation. Compare the walkthrough with ordinary Wiki and graph browsing on the same questions in a real indexed repository.
+
+### WB.03 Revision change stories
+
+- [ ] After WB.02 and M4.03, build a readable report from a pinned base/head pair. Show changed modules, edges and cycles, with scoped impact evidence and separate historical co-change.
+- [ ] Verify the revision behind each source link, incompatible metric and coverage handling, and the retained view after a failed or cancelled historical index.
+
+### WB.04 Metrics and hotspot visualizations
+
+- [ ] After WB.03, connect a ranked table, scoped treemap, and comparable snapshot trend to the same file or module selection. Show area and color measures, units, coverage, filters, denominators, and history window as applicable.
+- [ ] Reconcile chart values and selected evidence against known fixture measurements and the same-snapshot engine report. Exercise measured zero, unavailable values, trend gaps, and keyboard navigation without the chart canvas.
+
+### WB.05 Saved investigations and recaps
+
+- [ ] After WB.04 and the applicable M6C.01 and DX.04 evidence checks, keep a local investigation with questions, answers, source evidence and snapshot IDs. Reopen it offline and summarize supported findings and open questions.
+- [ ] Verify restart, repository isolation, deletion, and removed or stale source. Apply the current per-payload approval flow to any optional hosted recap.
+
+### WB.06 Shareable walkthroughs and optional narration
+
+- [ ] After WB.02 and WB.05 acceptance, choose a shareable format and preview exactly which steps, paths and excerpts would be exported. Verify the export on a redistributable fixture and keep evidence and limitations visible.
+- [ ] Evaluate optional narration from the same steps. Pair narration with captions or a transcript. Verify that the walkthrough and local export work without provider credentials.
+
 ## M7 Release readiness
 
 **Goal** — A new user can install the declared build, reproduce its documented workflow and remove local data safely. Apply these checks to the features included in each release.
@@ -372,8 +407,18 @@ Each row links the PRD requirement to its primary work. M7 rechecks every requir
 | FR-31 Interactive repository wiki | [DX.02 Snapshot and evidence guide](#dx02-snapshot-and-evidence-guide) |
 | FR-32 Desktop GitHub tracking | [DX.03 GitHub branch tracking](#dx03-github-branch-tracking) |
 | FR-33 Wiki Q&A | [DX.04 Wiki Q&A and consent](#dx04-wiki-qa-and-consent) |
+| FR-34 Unified repository workspace | [WB.01 Workspace and navigation](#wb01-workspace-and-navigation) |
+| FR-35 Source-linked walkthroughs | [WB.02 Rust entry-point walkthroughs](#wb02-rust-entry-point-walkthroughs) |
+| FR-36 Revision change stories | [WB.03 Revision change stories](#wb03-revision-change-stories) |
+| FR-37 Metrics dashboard and hotspots | [WB.04 Metrics and hotspot visualizations](#wb04-metrics-and-hotspot-visualizations) |
+| FR-38 Saved investigations and recaps | [WB.05 Saved investigations and recaps](#wb05-saved-investigations-and-recaps) |
+| FR-39 Shareable walkthroughs | [WB.06 Shareable walkthroughs and optional narration](#wb06-shareable-walkthroughs-and-optional-narration) |
 
 ## Completion record
+
+### Repository workbench planning
+
+FR-34–39 and WB.01–WB.06 define proposed work. The planning review checked local Markdown links and anchors, tables, requirement mappings, and Git diff whitespace. No application verification was run for these requirements. All six workbench tasks remain unchecked.
 
 ### Desktop wiki Windows verification
 

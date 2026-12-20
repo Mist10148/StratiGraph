@@ -1,10 +1,12 @@
 # StratiGraph product requirements
 
-**Status** — The [M1 development build](docs/M1_RESULTS.md) covers FR-01 through FR-07 on Windows. The remaining requirements describe planned work.
+**Status** — See the [roadmap](docs/ROADMAP.md) and [phase checklist](tasks/phase_tasks.md) for verified Windows scope. FR-34 through FR-39 describe the proposed [repository workbench](docs/WORKBENCH_PLAN.md).
 
 StratiGraph will help developers answer two questions about unfamiliar code. Where is a symbol defined? Which other files deserve review if it changes? The first release target is a Windows desktop explorer for local Rust projects. Later releases add structural analysis, history and evaluated predictions.
 
 A developer should be able to select a folder, start a scan, search for a symbol and inspect the exact source range. If the file changes, the explorer must warn that the result is stale. Cancelling a rescan must leave the last complete index usable.
+
+The next product direction is a repository workbench for learning how a feature is wired, reviewing what changed across revisions, and inspecting the data behind a hotspot. Each workflow leads back to source or commit evidence.
 
 ## Users and outcomes
 
@@ -72,6 +74,12 @@ P0 covers the first usable explorer. P1 adds structural analysis. P2 covers hist
 | FR-31 | P2 | Interactive repository wiki | Show snapshot coverage, guides, declarations, an architecture map, observed types and bounded static call paths. Evidence links open the exact source. Local change refresh retains the previous wiki until publication |
 | FR-32 | P2 | Desktop GitHub tracking | Open public and authenticated private GitHub repositories, follow a branch while selected, index a pinned revision, and use commit-specific links. Failed or cancelled updates preserve the latest complete cached wiki and source |
 | FR-33 | P3 | Wiki Q&A | Retrieve bounded local declaration evidence. An optional Gemini request requires approval of its exact payload. Answers cite local evidence or abstain, and provider failure leaves local results available |
+| FR-34 | P2 | Unified repository workspace | Search by path or symbol with scope filters. Carry repository, snapshot and supported selection across Wiki, Explorer, Architecture, Evolution and metrics. Keep source and relationship navigation accessible with a keyboard |
+| FR-35 | P2 | Source-linked walkthroughs | From a supported Rust symbol, follow a bounded static path with a source link per step. Synchronize the step, map and evidence panel. Label branches, unknown targets, cycles and limits |
+| FR-36 | P2 | Revision change stories | Select two compatible snapshots and explain observed changes with base/head links, coverage and bounded impact paths. Show incompatibility and keep historical co-change distinct |
+| FR-37 | P2 | Metrics dashboard and hotspots | Filter a ranked table and treemap by scope and supported measures. Show metric definitions, units, denominators and missing values. Link trends to comparable snapshots and history evidence |
+| FR-38 | P2 | Saved investigations and recaps | Reopen a local investigation with its questions, evidence links and pinned snapshots. Recaps distinguish supported findings and open questions. Report unavailable evidence after snapshot removal and allow deletion |
+| FR-39 | P3 | Shareable walkthroughs | Preview a local export of an accepted walkthrough with source references and exclusions. Keep captions or a transcript for any narration and preserve stop reasons |
 
 ## Evidence and accuracy
 
