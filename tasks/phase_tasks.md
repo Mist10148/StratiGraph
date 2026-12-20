@@ -207,16 +207,18 @@ See the [Windows acceptance record](../docs/M4_RESULTS.md) for M4.01–M4.04 / F
 
 ### M5.01 Features and eligible datasets
 
-- [ ] Define the prediction event, anchor, candidate universe, label horizon and exclusions. For co-change, predict whether another eligible file appears in the same future event as the anchor.
-- [ ] Version feature names, types, units, missingness and cutoffs. Generate size, complexity, graph distance, fan-in, churn and prior support only from data available before the event.
-- [ ] Save source revision, dataset rights, lineage, exclusions, sampling policy, label counts and split hashes. Group duplicate projects, forks and rows from one event to prevent leakage.
-- [ ] Split chronologically for future events and by repository lineage for transfer tests. Fit preprocessing on training data only. Inject a future feature and overlapping split in tests and require rejection.
+- [x] Define the prediction event, anchor, candidate universe, label horizon and exclusions. For co-change, predict whether another eligible file appears in the same future event as the anchor.
+- [x] Version feature names, types, units, missingness and cutoffs. Generate size, complexity, graph distance, fan-in, churn and prior support only from data available before the event.
+- [x] Save source revision, dataset rights, lineage, exclusions, sampling policy, label counts and split hashes. Group duplicate projects, forks and rows from one event to prevent leakage.
+- [x] Split chronologically for future events and by repository lineage for transfer tests. Fit preprocessing on training data only. Inject a future feature and overlapping split in tests and require rejection.
 
 ### M5.02 Baselines and training
 
-- [ ] Establish simple frequency, prior co-change and graph-distance rankings. Score the same candidates for every method. Record ties, negative sampling and class imbalance.
+- [x] Establish simple frequency, prior co-change and graph-distance rankings. Score the same candidates for every method. Record ties, negative sampling and class imbalance.
 - [ ] Train a seeded classical candidate on CPU with bounded resources, cancellation and progress. Tune on validation data only. Preserve the previous usable model after cancellation.
-- [ ] Freeze configuration before held-out evaluation. Report precision and recall at stated cutoffs, mean reciprocal rank, cohort counts, variance and latency. Show a baseline comparison even when the candidate loses.
+- [x] Freeze configuration before held-out evaluation. Report precision and recall at stated cutoffs, mean reciprocal rank, cohort counts, variance and latency. Show a baseline comparison even when the candidate loses.
+
+See the [M5 experimental record](../docs/M5_RESULTS.md) for the target and feature contract, source pins and licensed pilot inputs, frozen splits, controlled failures and held-out results.
 
 ### M5.03 Artifact registry and inference
 
