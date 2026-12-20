@@ -10,6 +10,7 @@ import {
   GitCompare,
   GitPullRequest,
   BookOpen,
+  GitBranch,
 } from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -103,6 +104,7 @@ type Project = {
   snapshot?: Snapshot;
   event?: Job;
   defaults: Config;
+  remote?: { url: string; label: string; branch: string };
 };
 export type Hit = {
   file: number;
@@ -156,8 +158,8 @@ function App() {
   const [light, theme] = useState(localStorage.theme === "light");
   const [error, warn] = useState("");
   const [pending, wait] = useState(false);
-  const [tick, refresh] = useState(0);
   const version = useRef(0);
+  const github = useRef<HTMLDialogElement>(null);
   const job = p?.event,
     snap = p?.snapshot,
     running = busy(job);
@@ -169,20 +171,24 @@ function App() {
     }
     try {
       const result = await api<Project | Job>(p?.repo, op, data);
-      if (id !== version.current) return;
+      if (id !== version.current) return false;
       if (op === "start" || op === "refresh" || op === "index_revision") {
         set((old) => old && { ...old, event: result as Job });
-        return;
+        return true;
       }
       const next = result as Project;
       if (op === "pick" && next.repo !== p?.repo) go(0);
+      if (op === "open_github") go(pages.indexOf("Wiki"));
+      if (op === "disconnect_github") go(0);
       if (next.repo !== p?.repo || next.snapshot?.id !== p?.snapshot?.id) {
         focusFile(undefined);
         setImpactPath(undefined);
       }
       set(next);
+      return true;
     } catch (e) {
-      warn(String(e));
+      if (id === version.current) warn(String(e));
+      return false;
     } finally {
       if (id === version.current) wait(false);
     }
@@ -191,22 +197,15 @@ function App() {
     void act("status");
   }, []);
   useEffect(() => {
-    if (!pending && !running) {
-      const sync = () => void act("status");
-      window.addEventListener("focus", sync);
-      return () => window.removeEventListener("focus", sync);
-    }
-    if (running && !pending) {
-      const t = setTimeout(() => {
-        void act("status");
-      }, 200);
-      return () => clearTimeout(t);
-    }
-  }, [p, pending, running, tick]);
-  useEffect(() => {
-    const t = setInterval(() => refresh((v) => v + 1), 30000);
-    return () => clearInterval(t);
-  }, []);
+    if (pending) return;
+    const sync = () => void act("status");
+    const t = setTimeout(sync, running ? 200 : 1200);
+    window.addEventListener("focus", sync);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("focus", sync);
+    };
+  }, [p, pending, running]);
   useEffect(() => {
     document.documentElement.classList.toggle("light", light);
     localStorage.theme = light ? "light" : "dark";
@@ -217,6 +216,14 @@ function App() {
       Open folder
     </button>
   );
+  const openGithub = (
+    <button
+      disabled={pending || running}
+      onClick={() => github.current?.showModal()}
+    >
+      <GitBranch /> Open GitHub
+    </button>
+  );
   const scan = (
     <button
       className="primary"
@@ -224,7 +231,7 @@ function App() {
       onClick={() => act("start")}
     >
       <RefreshCw />
-      {snap ? "Rescan" : "Start scan"}
+      {p?.remote ? "Sync branch" : snap ? "Rescan" : "Start scan"}
     </button>
   );
   return (
@@ -239,7 +246,10 @@ function App() {
           const Icon = icons[i];
           return (
             <button
-              disabled={!p?.repo && i !== 0 && name !== "ML Lab"}
+              disabled={
+                (!p?.repo && i !== 0 && name !== "ML Lab") ||
+                (!!p?.remote && name === "Evolution")
+              }
               key={name}
               aria-current={page === i ? "page" : undefined}
               onClick={() => go(i)}
@@ -252,7 +262,7 @@ function App() {
         <div className="spacer" />
         <div className="local">
           <ShieldCheck />
-          Local only
+          {p?.remote ? "Read-only GitHub tracking" : "Local source"}
         </div>
         <button onClick={() => theme(!light)}>
           {light ? <Moon /> : <Sun />}
@@ -262,14 +272,15 @@ function App() {
       <main>
         <header>
           <Folder />
-          <strong title={p?.root}>
-            {p?.root ? fileName(p.root) : "No project"}
+          <strong title={p?.remote?.url ?? p?.root}>
+            {p?.remote?.label ?? (p?.root ? fileName(p.root) : "No project")}
           </strong>
           <ChevronRight />
           {pages[page]}
           <div className="spacer" />
           {pick}
-          {snap && (
+          {openGithub}
+          {snap && !p?.remote && (
             <button
               title="Recheck files and reuse unchanged parses"
               disabled={pending || running}
@@ -302,14 +313,17 @@ function App() {
               <Layers />
             </div>
             <small>StratiGraph / Local</small>
-            <h1>Explore a local project</h1>
+            <h1>Explore a repository</h1>
             <p>
-              Choose a folder to index source declarations and inspect their
+              Choose a local folder or track a GitHub branch to inspect its
               source.
               <br />
               Your files stay on this device and remain unchanged.
             </p>
-            {pick}
+            <div className="row">
+              {pick}
+              {openGithub}
+            </div>
             <span>
               Read-only · No Git required ·{" "}
               {p?.defaults.bytes ? p.defaults.bytes / 1048576 : "…"} MiB per
@@ -389,6 +403,7 @@ function App() {
                   repo={p.repo}
                   snapshot={snap.id}
                   updating={running}
+                  remote={p.remote?.url}
                   graph={(hit) => {
                     focusFile(hit);
                     go(2);
@@ -438,6 +453,74 @@ function App() {
           SQLite
         </footer>
       </main>
+      <dialog
+        ref={github}
+        className="github-dialog"
+        aria-labelledby="github-title"
+      >
+        <h2 id="github-title">Track a GitHub repository</h2>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const data = new FormData(form);
+            const input = form.elements.namedItem("token") as HTMLInputElement;
+            input.value = "";
+            if (
+              await act("open_github", {
+                url: data.get("url"),
+                branch: data.get("branch"),
+                token: data.get("token") || null,
+              })
+            )
+              github.current?.close();
+          }}
+        >
+          <label>
+            Repository URL
+            <input
+              name="url"
+              type="url"
+              placeholder="https://github.com/owner/repository"
+              required
+              maxLength={250}
+            />
+          </label>
+          <label>
+            Branch
+            <input name="branch" placeholder="Default branch" maxLength={200} />
+          </label>
+          <label>
+            Private repository token
+            <input
+              name="token"
+              type="password"
+              placeholder="Optional fine-grained token"
+              autoComplete="off"
+              maxLength={256}
+              aria-describedby="github-token-note"
+            />
+          </label>
+          <p id="github-token-note">
+            For a private repository, use a token scoped to that repository with
+            Contents read access. StratiGraph saves it in Windows Credential
+            Manager.
+          </p>
+          {error && <p role="alert">{error}</p>}
+          <div className="row">
+            <button type="button" onClick={() => github.current?.close()}>
+              Cancel
+            </button>
+            <button
+              className="primary"
+              type="submit"
+              disabled={running || pending}
+            >
+              Start tracking
+            </button>
+          </div>
+        </form>
+      </dialog>
     </div>
   );
 }
@@ -457,8 +540,12 @@ function Overview({
   return (
     <section className="scroll">
       <small>Project overview</small>
-      <h1>{fileName(p.root)}</h1>
-      <code>{p.root}</code>
+      <h1>{p.remote?.label ?? fileName(p.root)}</h1>
+      <code>
+        {p.remote
+          ? `${p.remote.url} · ${p.remote.branch || "Default branch"}`
+          : p.root}
+      </code>
       {!s || !r ? (
         <article>
           <ScanLine />
@@ -563,7 +650,7 @@ function Settings({
 }: {
   p: Project;
   disabled: boolean;
-  act: (op: string, data?: object) => Promise<void>;
+  act: (op: string, data?: object) => Promise<boolean>;
 }) {
   const [cfg, edit] = useState(p.config);
   const [confirm, ask] = useState(false);
@@ -586,8 +673,7 @@ function Settings({
             exclude: cfg.exclude.map((s) => s.trim()).filter(Boolean),
           };
           edit(config);
-          await act("save", { config });
-          notice(true);
+          notice(await act("save", { config }));
         }}
       >
         {(["files", "bytes", "total"] as const).map((k, i) => (
@@ -630,8 +716,11 @@ function Settings({
       <article>
         <h2>Local index</h2>
         <p>
-          Remove saved search results and diagnostics for {fileName(p.root)}.
-          Keep settings and all source files.
+          Remove saved search results and diagnostics for{" "}
+          {p.remote?.label ?? fileName(p.root)}.
+          {p.remote
+            ? "Also disconnect GitHub and remove cached source from this device."
+            : "Keep settings and all source files."}
         </p>
         {confirm ? (
           <div className="row">
@@ -639,7 +728,9 @@ function Settings({
             <button
               disabled={disabled}
               onClick={() => {
-                void act("remove");
+                void (p.remote
+                  ? act("disconnect_github", { remove_cache: true })
+                  : act("remove"));
                 ask(false);
               }}
             >
@@ -653,6 +744,22 @@ function Settings({
           </button>
         )}
       </article>
+      {p.remote && (
+        <article>
+          <h2>GitHub connection</h2>
+          <p>
+            {p.remote.label} · {p.remote.branch || "Default branch"}
+          </p>
+          <button
+            disabled={disabled}
+            onClick={() =>
+              void act("disconnect_github", { remove_cache: false })
+            }
+          >
+            Disconnect and keep cached index
+          </button>
+        </article>
+      )}
     </section>
   );
 }

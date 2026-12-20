@@ -4,10 +4,12 @@ use serde_json::{json, Value};
 use std::{path::PathBuf, sync::Mutex};
 use strata::{Config, FileId, JobId, Jobs, RepoId, SnapshotId, Store};
 use tauri::Manager;
+mod tracking;
 
 struct Desktop {
     data: PathBuf,
     models: PathBuf,
+    tracking: tracking::Tracking,
     selected: Mutex<Option<Store>>,
     jobs: Jobs,
 }
@@ -29,6 +31,14 @@ enum Request {
         reason: Option<String>,
     },
     Pick,
+    OpenGithub {
+        url: String,
+        branch: String,
+        token: Option<String>,
+    },
+    DisconnectGithub {
+        remove_cache: bool,
+    },
     Start,
     Refresh,
     History {
@@ -90,6 +100,11 @@ enum Request {
         snapshot: SnapshotId,
         question: String,
     },
+    OpenGithubSource {
+        snapshot: SnapshotId,
+        file: FileId,
+        line: Option<usize>,
+    },
 }
 
 #[derive(Deserialize)]
@@ -137,19 +152,47 @@ impl Desktop {
         let mut selected = self.selected.lock().unwrap();
         let event = self.jobs.status();
         let busy = event.as_ref().is_some_and(|e| e.running());
+        if let Request::OpenGithub { url, branch, token } = &request {
+            anyhow::ensure!(!busy, "Wait for the active scan");
+            let remote = strata::github::Repository::parse(url, branch)?;
+            let store = self.tracking.open(remote, &self.data)?;
+            self.tracking.select(&store, token.as_deref())?;
+            let secret = self.tracking.token(&store)?;
+            self.jobs.github(store.clone(), secret, false)?;
+            *selected = Some(store);
+        }
         if let Some(path) = picked {
             anyhow::ensure!(!busy, "Wait for the active scan");
-            *selected = Some(Store::open(&path, &self.data)?);
+            let store = Store::open(&path, &self.data)?;
+            self.tracking.clear_selection()?;
+            *selected = Some(store);
         }
         let Some(store) = selected.as_ref() else {
             return Ok(json!({"defaults":Config::default()}));
         };
-        if !matches!(request, Request::Status | Request::Pick) {
+        if !matches!(
+            request,
+            Request::Status | Request::Pick | Request::OpenGithub { .. }
+        ) {
             anyhow::ensure!(repo.as_ref() == Some(&store.repo), "Project changed");
         }
         match request {
             Request::Models { .. } => unreachable!("model registry requests handled above"),
-            Request::Status | Request::Pick => {}
+            Request::Status | Request::Pick | Request::OpenGithub { .. } => {}
+            Request::DisconnectGithub { remove_cache } => {
+                anyhow::ensure!(!busy, "Wait for the active scan");
+                anyhow::ensure!(store.remote().is_some(), "No tracked GitHub repository");
+                self.tracking.disconnect(store)?;
+                if remove_cache {
+                    store.remove()?;
+                }
+                *selected = None;
+                return Ok(json!({"defaults": Config::default()}));
+            }
+            Request::Refresh | Request::Start if store.remote().is_some() => {
+                let token = self.tracking.token(store)?;
+                return Ok(json!(self.jobs.github(store.clone(), token, true)?));
+            }
             Request::Refresh => return Ok(json!(self.jobs.refresh(store.clone())?)),
             Request::Start => return Ok(json!(self.jobs.start(store.clone())?)),
             Request::IndexRevision { revision } => {
@@ -264,11 +307,25 @@ impl Desktop {
                 drop(selected);
                 return Ok(json!(s.wiki_search(snapshot, &question)?));
             }
+            Request::OpenGithubSource {
+                snapshot,
+                file,
+                line,
+            } => {
+                let s = store.clone();
+                drop(selected);
+                open::that_detached(s.github_permalink(snapshot, file, line)?)?;
+                return Ok(Value::Null);
+            }
         }
         // Read the job first so a completed event always includes its snapshot.
         let event = self.jobs.status().filter(|e| e.repo == store.repo);
+        let remote = store
+            .remote()
+            .map(|r| json!({"url": r.url(), "label": r.label(), "branch": r.branch()}));
         Ok(json!({
             "repo": store.repo, "root": store.root, "event": event,
+            "remote": remote,
             "config": store.config()?, "defaults": Config::default(),
             "snapshot": store.snapshot()?
         }))
@@ -293,17 +350,21 @@ fn main() {
         .setup(|app| {
             let local = app.path().app_local_data_dir()?;
             let data = local.join("indexes");
+            let tracking = tracking::Tracking::new(local.join("github"));
             let selected = std::env::args_os()
                 .nth(1)
                 .map(PathBuf::from)
                 .filter(|p| p.is_dir())
-                .and_then(|p| Store::open(&p, &data).ok());
+                .and_then(|p| Store::open(&p, &data).ok())
+                .or_else(|| tracking.restore(&data).ok().flatten());
             app.manage(Desktop {
                 data,
                 models: local.join("models"),
+                tracking,
                 selected: Mutex::new(selected),
                 jobs: Jobs::default(),
             });
+            tracking::start(app.handle().clone())?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![request])
@@ -322,6 +383,7 @@ mod tests {
         let desktop = Desktop {
             data: data.path().to_owned(),
             models: data.path().join("models"),
+            tracking: tracking::Tracking::new(data.path().join("github")),
             selected: Mutex::new(Some(store)),
             jobs: Jobs::default(),
         };

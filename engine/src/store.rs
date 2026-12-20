@@ -1,5 +1,5 @@
 use crate::{
-    history::LocalHistory, scan, Config, EntityId, FileId, Hit, RepoId, Report, Snapshot,
+    github, history::LocalHistory, scan, Config, EntityId, FileId, Hit, RepoId, Report, Snapshot,
     SnapshotId, MAX_FILE,
 };
 use anyhow::{ensure, Context, Result};
@@ -14,6 +14,20 @@ pub struct Store {
     pub root: PathBuf,
     pub repo: RepoId,
     db: PathBuf,
+    remote: Option<github::Repository>,
+}
+enum Origin<'a> {
+    Worktree,
+    Historical(&'a LocalHistory, &'a str),
+    Github(&'a Path, &'a str),
+}
+impl Origin<'_> {
+    fn revision(&self) -> Option<&str> {
+        match self {
+            Self::Worktree => None,
+            Self::Github(_, sha) | Self::Historical(_, sha) => Some(sha),
+        }
+    }
 }
 const SCHEMA:&str= "
  CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY, config TEXT NOT NULL);
@@ -42,7 +56,12 @@ impl Store {
                 .to_string(),
         );
         let db = data.join(format!("{}.sqlite", repo.0));
-        let store = Self { root, repo, db };
+        let store = Self {
+            root,
+            repo,
+            db,
+            remote: None,
+        };
         let mut c = store.connect()?;
         let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
         ensure!(v <= 5, "Index needs a newer version of StratiGraph");
@@ -79,6 +98,16 @@ impl Store {
         }
         Ok(store)
     }
+    pub fn open_github(remote: github::Repository, cache: &Path, data: &Path) -> Result<Self> {
+        let folder = cache.join(remote.cache_id());
+        std::fs::create_dir_all(&folder)?;
+        let mut store = Self::open(&folder, data)?;
+        store.remote = Some(remote);
+        Ok(store)
+    }
+    pub fn remote(&self) -> Option<&github::Repository> {
+        self.remote.as_ref()
+    }
     pub(crate) fn connect(&self) -> Result<Connection> {
         let c = Connection::open(&self.db)?;
         c.pragma_update(None, "foreign_keys", true)?;
@@ -103,14 +132,18 @@ impl Store {
     }
     pub fn remove(&self) -> Result<()> {
         self.connect()?.execute("DELETE FROM snapshots", [])?;
+        if self.remote.is_some() {
+            self.prune_github(None)?;
+        }
         Ok(())
     }
     pub fn snapshot(&self) -> Result<Option<Snapshot>> {
         let c = self.connect()?;
         let mut stmt = c.prepare(
-            "SELECT id,created,report,config,grammar FROM snapshots WHERE report IS NOT NULL AND revision IS NULL",
+            "SELECT id,created,report,config,grammar FROM snapshots WHERE report IS NOT NULL
+             AND (revision IS NOT NULL)=? ORDER BY id DESC LIMIT 1",
         )?;
-        let mut rows = stmt.query([])?;
+        let mut rows = stmt.query([self.remote.is_some()])?;
         let Some(r) = rows.next()? else {
             return Ok(None);
         };
@@ -144,7 +177,13 @@ impl Store {
         progress: impl FnMut(&Report) -> Result<()>,
         publish: impl FnOnce(rusqlite::Transaction<'_>) -> Result<()>,
     ) -> Result<Report> {
-        Ok(self.build_origin(None, reuse, progress, publish)?.1)
+        ensure!(
+            self.remote.is_none(),
+            "Use GitHub refresh for a tracked repository"
+        );
+        Ok(self
+            .build_origin(Origin::Worktree, reuse, progress, publish)?
+            .1)
     }
     pub fn index_revision(
         &self,
@@ -152,13 +191,96 @@ impl Store {
         progress: impl FnMut(&Report) -> Result<()>,
         publish: impl FnOnce(rusqlite::Transaction<'_>) -> Result<()>,
     ) -> Result<(SnapshotId, Report)> {
+        ensure!(
+            self.remote.is_none(),
+            "Local history is unavailable for GitHub tracking"
+        );
         let history = LocalHistory::open(&self.root)?.context("No local Git history")?;
         let id = history.resolve(revision)?;
-        self.build_origin(Some((&history, &id)), false, progress, publish)
+        self.build_origin(Origin::Historical(&history, &id), false, progress, publish)
+    }
+
+    fn github_revision(&self) -> Result<Option<String>> {
+        Ok(self.connect()?.query_row("SELECT revision FROM snapshots WHERE revision IS NOT NULL AND report IS NOT NULL ORDER BY id DESC LIMIT 1", [], |r| r.get(0)).optional()?)
+    }
+
+    pub(crate) fn update_github(
+        &self,
+        token: Option<&str>,
+        force: bool,
+        mut progress: impl FnMut(&Report) -> Result<()>,
+        publish: impl FnOnce(rusqlite::Transaction<'_>) -> Result<()>,
+    ) -> Result<(String, Report)> {
+        let previous = self.github_revision()?;
+        self.prune_github(previous.as_deref())?;
+        let remote = self
+            .remote
+            .as_ref()
+            .context("No tracked GitHub repository")?;
+        progress(&Report::default())?;
+        let download = remote.connect(token)?;
+        let sha = download.sha.clone();
+        let unchanged = previous.as_ref() == Some(&sha);
+        if unchanged && !force {
+            let snapshot = self.snapshot()?.context("Missing tracked snapshot")?;
+            progress(&snapshot.report)?;
+            return Ok((sha, snapshot.report));
+        }
+        let destination = self.root.join(&sha);
+        if !unchanged {
+            let staging = tempfile::Builder::new()
+                .prefix("archive-")
+                .tempdir_in(&self.root)?;
+            download.fetch(token, staging.path(), &mut progress)?;
+            progress(&Report::default())?;
+            std::fs::rename(staging.path(), &destination)?;
+        }
+        let result = self.index_cached_github(&sha, progress, publish);
+        let keep = if result.is_ok() {
+            Some(sha.as_str())
+        } else {
+            previous.as_deref()
+        };
+        // The database is already committed on success; deferred cleanup can run next refresh.
+        let _ = self.prune_github(keep);
+        Ok((sha, result?))
+    }
+
+    pub(crate) fn index_cached_github(
+        &self,
+        sha: &str,
+        progress: impl FnMut(&Report) -> Result<()>,
+        publish: impl FnOnce(rusqlite::Transaction<'_>) -> Result<()>,
+    ) -> Result<Report> {
+        ensure!(
+            self.remote.is_some() && github::valid_commit(sha),
+            "Invalid GitHub cache revision"
+        );
+        let dest = self.root.join(sha);
+        let root = scan::root(&dest)?;
+        ensure!(root == dest, "GitHub cache path changed");
+        Ok(self
+            .build_origin(Origin::Github(&root, sha), false, progress, publish)?
+            .1)
+    }
+
+    fn prune_github(&self, active: Option<&str>) -> Result<()> {
+        for entry in std::fs::read_dir(&self.root)? {
+            let entry = entry?;
+            let name = entry.file_name();
+            if name.to_str().is_some_and(|n| {
+                n.starts_with("archive-") || github::valid_commit(n) && Some(n) != active
+            }) && entry.file_type()?.is_dir()
+                && !scan::link(&entry.metadata()?)
+            {
+                std::fs::remove_dir_all(entry.path())?;
+            }
+        }
+        Ok(())
     }
     fn build_origin(
         &self,
-        origin: Option<(&LocalHistory, &str)>,
+        origin: Origin<'_>,
         reuse: bool,
         mut progress: impl FnMut(&Report) -> Result<()>,
         publish: impl FnOnce(rusqlite::Transaction<'_>) -> Result<()>,
@@ -172,7 +294,7 @@ impl Store {
             params![
                 serde_json::to_string(&config)?,
                 crate::adapters::versions(),
-                origin.map(|(_, id)| id),
+                origin.revision(),
                 crate::analysis::METRIC_VERSION
             ],
         )?;
@@ -191,8 +313,11 @@ impl Store {
             last: Report::default(),
         };
         let mut report = match origin {
-            Some((history, revision)) => history.scan(revision, &config, &mut writer)?,
-            None => scan::scan(&self.root, &config, &mut writer)?,
+            Origin::Historical(history, revision) => {
+                history.scan(revision, &config, &mut writer)?
+            }
+            Origin::Worktree => scan::scan(&self.root, &config, &mut writer)?,
+            Origin::Github(root, _) => github::scan_archive(root, &config, &mut writer)?,
         };
         report.refresh = baseline.map(|b| b.finish());
         progress(&report)?;
@@ -234,11 +359,11 @@ impl Store {
             "UPDATE snapshots SET report=? WHERE id=?",
             params![serde_json::to_string(&report)?, id],
         )?;
-        if origin.is_none() {
+        if matches!(origin, Origin::Worktree | Origin::Github(..)) {
             self.reconcile(&tx, id)?;
             tx.execute(
-                "DELETE FROM snapshots WHERE id<>? AND revision IS NULL",
-                [id],
+                "DELETE FROM snapshots WHERE id<>? AND (revision IS NOT NULL)=?",
+                params![id, self.remote.is_some()],
             )?;
         } else {
             tx.execute(
@@ -315,6 +440,12 @@ impl Store {
             "Invalid stored path"
         );
         let bytes = match revision {
+            Some(revision) if self.remote.is_some() => {
+                ensure!(github::valid_commit(&revision), "Invalid GitHub revision");
+                let root = self.root.join(revision);
+                ensure!(scan::root(&root)? == root, "GitHub cache path changed");
+                github::source(&root, &path).context("GitHub source cache unavailable")?
+            }
             Some(revision) => LocalHistory::open(&self.root)?
                 .context("Local Git history unavailable")?
                 .source(&revision, &path, MAX_FILE)
@@ -327,6 +458,23 @@ impl Store {
             "Stale source. Rescan to update the index."
         );
         Ok(String::from_utf8(bytes)?)
+    }
+
+    pub fn github_permalink(
+        &self,
+        snapshot: SnapshotId,
+        file: FileId,
+        line: Option<usize>,
+    ) -> Result<String> {
+        let remote = self
+            .remote
+            .as_ref()
+            .context("No GitHub origin for this project")?;
+        let (path, sha): (String, String) = self.connect()?.query_row(
+            "SELECT f.path,s.revision FROM files f JOIN snapshots s ON s.id=f.snapshot WHERE s.id=? AND f.id=? AND s.report IS NOT NULL",
+            params![snapshot.0, file.0], |r| Ok((r.get(0)?,r.get(1)?)),
+        ).context("GitHub source snapshot expired")?;
+        Ok(remote.permalink(&sha, &path, line)?.into())
     }
 }
 struct Writer<'a> {

@@ -35,6 +35,7 @@ pub struct Jobs(Arc<Mutex<Option<Event>>>);
 enum Build {
     Worktree { reuse: bool },
     Historical(String),
+    Github { token: Option<String>, force: bool },
 }
 
 impl Jobs {
@@ -46,6 +47,9 @@ impl Jobs {
     }
     pub fn refresh(&self, store: Store) -> Result<Event> {
         self.spawn(store, Build::Worktree { reuse: true })
+    }
+    pub fn github(&self, store: Store, token: Option<String>, force: bool) -> Result<Event> {
+        self.spawn(store, Build::Github { token, force })
     }
     pub fn revision(&self, store: Store, revision: String) -> Result<Event> {
         ensure!(
@@ -120,16 +124,23 @@ impl Jobs {
         let result = match build {
             Build::Worktree { reuse } => store
                 .build(reuse, progress, publish)
-                .map(|report| (None, report)),
+                .map(|report| (None, None, report)),
             Build::Historical(revision) => store
                 .index_revision(&revision, progress, publish)
-                .map(|(id, report)| (Some(id), report)),
+                .map(|(id, report)| (Some(id), None, report)),
+            Build::Github { token, force } => store
+                .update_github(token.as_deref(), force, progress, publish)
+                .map(|(sha, report)| (None, Some(sha), report)),
         };
         let mut g = self.0.lock().unwrap();
         let e = g.as_mut().unwrap();
         match result {
-            Ok((historical, r)) => {
+            Ok(_) if e.state == "cancelling" => e.state = "cancelled".into(),
+            Ok((historical, revision, r)) => {
                 e.historical = historical;
+                if revision.is_some() {
+                    e.revision = revision;
+                }
                 e.report = r;
                 e.state = "completed".into()
             }

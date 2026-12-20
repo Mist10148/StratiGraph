@@ -480,6 +480,21 @@ mark {
 .spin {
   animation: spin 1s linear infinite;
 }
+dialog.github-dialog {
+  width: min(500px, calc(100vw - 40px));
+  padding: 24px;
+}
+.github-dialog h2 {
+  margin-top: 0;
+}
+.github-dialog input {
+  min-width: 0;
+  width: 100%;
+}
+.github-dialog p {
+  color: var(--sub);
+  line-height: 1.5;
+}
 @keyframes spin {
   to {
     transform: rotate(360deg);

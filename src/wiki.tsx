@@ -73,10 +73,7 @@ function SourceLink({
   revision?: string;
 }) {
   const symbol = hit.symbol;
-  const url =
-    remote &&
-    revision &&
-    `${remote}/blob/${revision}/${hit.path.split("/").map(encodeURIComponent).join("/")}${symbol ? `#L${symbol.span.line}` : ""}`;
+  const [error, warn] = useState("");
   return (
     <span className="wiki-source">
       {symbol && (
@@ -94,11 +91,21 @@ function SourceLink({
           }}
         />
       )}
-      {url && (
-        <a href={url} target="_blank" rel="noreferrer">
+      {remote && revision && (
+        <button
+          onClick={() => {
+            warn("");
+            api(ctx.repo, "open_github_source", {
+              snapshot: ctx.snapshot,
+              file: hit.file,
+              line: symbol?.span.line ?? null,
+            }).catch((reason) => warn(String(reason)));
+          }}
+        >
           GitHub source
-        </a>
+        </button>
       )}
+      {error && <span role="alert">{error}</span>}
     </span>
   );
 }
