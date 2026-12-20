@@ -11,6 +11,7 @@ const WIDTH: usize = 11;
 const CUTS: [usize; 3] = [1, 3, 5];
 const MAX_ROWS: usize = 500_000;
 const GRID: [(f64, usize); 4] = [(0.01, 8), (0.03, 8), (0.01, 24), (0.03, 24)];
+pub(crate) const LIMITATIONS: &str = "Historical Rust snapshots only. Scores rank review candidates, not probabilities. Missing imports and limited history can alter the order.";
 const TASK: &str = "next-first-parent-commit-co-change";
 const PROBE: [f64; WIDTH] = [120.0, 4.0, 2.0, 0.0, 25.0, 3.0, 2.0, 0.0, 0.0, 1.0, 0.0];
 const FEATURE_ORDER: [&str; WIDTH] = [
@@ -85,6 +86,9 @@ pub(crate) struct Payload {
     pub(crate) features: Vec<String>,
     pub(crate) dataset_hash: String,
     pub(crate) split_hashes: [String; 3],
+    // V1 reports carried only the fingerprints. Preserve old registry entries.
+    pub(crate) manifest: Option<SplitManifest>,
+    limitations: Option<String>,
     pub(crate) seed: u64,
     candidate: Candidate,
     pub(crate) held_out_mrr: f64,
@@ -108,6 +112,8 @@ impl Experiment {
             feature_schema: SCHEMA.into(),
             features: FEATURE_ORDER.iter().map(|s| (*s).to_owned()).collect(),
             dataset_hash: self.dataset_hash.clone(),
+            manifest: Some(self.split.clone()),
+            limitations: Some(LIMITATIONS.into()),
             split_hashes: [
                 self.split.train.hash.clone(),
                 self.split.validation.hash.clone(),
@@ -133,7 +139,7 @@ impl Experiment {
                 .mean_reciprocal_rank,
         })?;
         Ok(PortableArtifact {
-            version: 1,
+            version: 2,
             checksum: blake3::hash(payload.as_bytes()).to_hex().to_string(),
             payload,
         })
@@ -143,7 +149,7 @@ impl Experiment {
 impl PortableArtifact {
     pub(crate) fn decode(&self) -> Result<Payload> {
         ensure!(
-            self.version == 1 && self.payload.len() <= 64 * 1024,
+            matches!(self.version, 1 | 2) && self.payload.len() <= 64 * 1024,
             "Unsupported model format or size"
         );
         ensure!(
@@ -152,6 +158,44 @@ impl PortableArtifact {
         );
         let payload: Payload = serde_json::from_str(&self.payload)?;
         payload.config.validate()?;
+        match (
+            self.version,
+            &payload.manifest,
+            payload.limitations.as_deref(),
+        ) {
+            (1, None, None) => {}
+            (2, Some(manifest), Some(LIMITATIONS)) => {
+                ensure!(
+                    matches!(
+                        manifest.policy.as_str(),
+                        "first-parent.temporal.60-20-20.v1" | "repository-lineage.transfer.v1"
+                    ) && manifest.dataset_hash == payload.dataset_hash,
+                    "Invalid split manifest"
+                );
+                let mut seen = std::collections::BTreeSet::new();
+                for (fold, hash) in [&manifest.train, &manifest.validation, &manifest.test]
+                    .into_iter()
+                    .zip(&payload.split_hashes)
+                {
+                    ensure!(
+                        &fold.hash == hash
+                            && fold.positive > 0
+                            && fold
+                                .positive
+                                .checked_add(fold.negative)
+                                .is_some_and(|n| n <= MAX_ROWS)
+                            && !fold.events.is_empty()
+                            && fold.events.iter().all(|id| id.len() == 40
+                                && id
+                                    .bytes()
+                                    .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+                                && seen.insert(id)),
+                        "Invalid or overlapping training events"
+                    );
+                }
+            }
+            _ => anyhow::bail!("Artifact version and training metadata disagree"),
+        }
         ensure!(
             payload.task == TASK
                 && payload.feature_schema == SCHEMA
@@ -208,7 +252,8 @@ impl PortableArtifact {
         split: SplitManifest,
     ) -> Result<Evaluation> {
         ensure!(
-            model.dataset_hash == split.dataset_hash
+            model.manifest.as_ref().is_none_or(|saved| saved == &split)
+                && model.dataset_hash == split.dataset_hash
                 && model.split_hashes == [split.train.hash, split.validation.hash, split.test.hash],
             "Dataset or split does not match model provenance"
         );

@@ -441,6 +441,15 @@ fn dataset_freezes_parent_features_and_rejects_leakage() -> Result<()> {
     let artifact = experiment.portable()?;
     let encoded = serde_json::to_vec(&artifact)?;
     let model: strata::learning::PortableArtifact = serde_json::from_slice(&encoded)?;
+    let mut legacy: strata::learning::PortableArtifact = serde_json::from_slice(&encoded)?;
+    let mut content: serde_json::Value = serde_json::from_str(&legacy.payload)?;
+    content.as_object_mut().unwrap().remove("manifest");
+    content.as_object_mut().unwrap().remove("limitations");
+    legacy.payload = serde_json::to_string(&content)?;
+    legacy.checksum = blake3::hash(legacy.payload.as_bytes()).to_hex().to_string();
+    assert!(legacy.replay(&dataset).is_err());
+    legacy.version = 1;
+    legacy.replay(&dataset)?;
     let reloaded = model.replay(&dataset)?;
     assert!(
         (reloaded.mean_reciprocal_rank - experiment.held_out[3].mean_reciprocal_rank).abs()
