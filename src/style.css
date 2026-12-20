@@ -529,3 +529,54 @@ dialog.github-dialog {
     overflow: auto;
   }
 }
+
+.skip-workspace {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10;
+  background: var(--surface);
+  color: var(--accent);
+  padding: 12px;
+  transform: translateY(-110%);
+}
+.skip-workspace:focus {
+  transform: none;
+}
+aside {
+  overflow-y: auto;
+}
+@media (max-height: 640px) {
+  aside {
+    gap: 2px;
+    padding-bottom: 6px;
+  }
+  aside small {
+    margin: 4px 12px;
+  }
+  aside button,
+  aside .local {
+    padding-block: 7px;
+  }
+}
+@media (max-width: 950px) {
+  header,
+  footer {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 8px 12px;
+  }
+  header strong {
+    max-width: 12ch;
+  }
+  .history-controls button,
+  .warning {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

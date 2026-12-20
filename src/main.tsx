@@ -236,7 +236,10 @@ function App() {
   );
   return (
     <div className="app">
-      <aside>
+      <a className="skip-workspace" href="#workspace">
+        Skip to {pages[page]}
+      </a>
+      <aside aria-label="Workspace navigation">
         <div className="brand">
           <Layers />
           StratiGraph
@@ -269,7 +272,7 @@ function App() {
           {light ? "Dark" : "Light"} theme
         </button>
       </aside>
-      <main>
+      <main id="workspace" tabIndex={-1} aria-label={pages[page]}>
         <header>
           <Folder />
           <strong title={p?.remote?.url ?? p?.root}>
@@ -421,7 +424,7 @@ function App() {
             )}
           </React.Fragment>
         )}
-        <footer>
+        <footer aria-label="Index status">
           {running ? <LoaderCircle className="spin" /> : <CheckCircle2 />}
           <span role="status">{job?.state ?? "Ready"}</span>
           {running && job && (
@@ -456,6 +459,12 @@ function App() {
       <dialog
         ref={github}
         className="github-dialog"
+        onClose={(e) => {
+          const token = e.currentTarget.querySelector<HTMLInputElement>(
+            'input[name="token"]',
+          );
+          if (token) token.value = "";
+        }}
         aria-labelledby="github-title"
       >
         <h2 id="github-title">Track a GitHub repository</h2>
