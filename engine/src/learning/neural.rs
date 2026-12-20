@@ -57,8 +57,23 @@ pub fn compare(
 ) -> Result<Value> {
     smoke()?;
     ensure!(seed != 0, "Use a nonzero seed");
+    ensure!(
+        split.train.events.len() + split.validation.events.len() + split.test.events.len()
+            == events.len(),
+        "Event count differs from frozen split"
+    );
     let (train, rest) = events.split_at(split.train.events.len());
     let (dev, test) = rest.split_at(split.validation.events.len());
+    for (rows, fold) in [
+        (train, &split.train),
+        (dev, &split.validation),
+        (test, &split.test),
+    ] {
+        ensure!(
+            &crate::dataset::fold(rows)? == fold,
+            "Neural input differs from frozen split"
+        );
+    }
     let rows: Vec<_> = train
         .iter()
         .flat_map(|e| &e.rows)

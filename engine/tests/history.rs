@@ -402,7 +402,7 @@ fn dataset_freezes_parent_features_and_rejects_leakage() -> Result<()> {
     let transfer = strata::learning::transfer(&inputs, "dev", "test", 73, |_| Ok(()))?;
     #[cfg(feature = "neural")]
     {
-        let (events, frozen) = strata::dataset::transfer_events(&inputs, "dev", "test")?;
+        let (events, mut frozen) = strata::dataset::transfer_events(&inputs, "dev", "test")?;
         let mut calls = 0;
         let cancelled = strata::learning::neural::compare(&events, &frozen, 73, || {
             calls += 1;
@@ -412,6 +412,8 @@ fn dataset_freezes_parent_features_and_rejects_leakage() -> Result<()> {
         assert_eq!(cancelled.unwrap_err().to_string(), "cancelled");
         let measured = strata::learning::neural::compare(&events, &frozen, 73, || Ok(()))?;
         assert_eq!(measured["held_out"]["events"], 9);
+        frozen.train.events.pop();
+        assert!(strata::learning::neural::compare(&events, &frozen, 73, || Ok(())).is_err());
     }
     let trained = transfer.portable()?;
     assert_eq!(trained.replay_transfer(&inputs, "dev", "test")?.events, 9);
