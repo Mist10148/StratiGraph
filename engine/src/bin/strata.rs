@@ -146,6 +146,32 @@ fn run(args: &[String]) -> Result<()> {
         writeln!(output)?;
         return Ok(());
     }
+    if args[0] == "experiment-transfer" || args[0] == "replay-transfer" {
+        let datasets = args[4..]
+            .iter()
+            .map(|path| load_dataset(path).map(|file| file.dataset))
+            .collect::<Result<Vec<_>>>()?;
+        let report = if args[0] == "experiment-transfer" {
+            let experiment = strata::learning::transfer(
+                &datasets,
+                &args[1],
+                &args[2],
+                args[3].parse()?,
+                |_| Ok(()),
+            )?;
+            let mut report = serde_json::to_value(&experiment)?;
+            report["artifact"] = serde_json::to_value(experiment.portable()?)?;
+            report["lineages"] = serde_json::to_value(strata::dataset::transfer_split(
+                &datasets, &args[1], &args[2],
+            )?)?;
+            report
+        } else {
+            let artifact = strata::models::read_report(std::path::Path::new(&args[3]))?;
+            serde_json::to_value(artifact.replay_transfer(&datasets, &args[1], &args[2])?)?
+        };
+        writeln!(io::stdout().lock(), "{report}")?;
+        return Ok(());
+    }
     if args[0] == "dataset-transfer" {
         let datasets = args[3..]
             .iter()
@@ -257,13 +283,14 @@ fn main() -> ExitCode {
             | (Some("diff"), 4..=5)
             | (Some("dataset"), 7)
             | (Some("dataset-transfer"), 6..=11)
+            | (Some("experiment-transfer" | "replay-transfer"), 7..=12)
             | (Some("experiment"), 3)
             | (Some("model-replay"), 3)
             | (Some("study"), 2..=4)
     ) || (args.first().is_some_and(|op| op == "search")
         && args.get(3).is_some_and(|s| s.parse::<usize>().is_err()))
     {
-        eprintln!("Usage: strata scan ROOT | refresh ROOT | search ROOT QUERY [PAGE] | analyze ROOT | export ROOT NEW_FILE\n       strata history ROOT [REV [COMMITS [PATH]]]\n       strata impact ROOT PATH [DEPTH [RESULTS [SELECTOR]]]\n       strata diff ROOT BASE HEAD [RESULTS]\n       strata dataset ROOT REV COMMITS SOURCE_URL LINEAGE LICENSE\n       strata dataset-transfer VALIDATION_LINEAGE TEST_LINEAGE FILE FILE FILE [FILE...]\n       strata experiment DATASET_FILE SEED\n       strata model-replay EXPERIMENT_FILE DATASET_FILE\n       strata study ROOT [SELECTOR [SEED]]\n       SELECTOR, BASE and HEAD accept HEAD, a full commit ID, snapshot:ID or worktree.");
+        eprintln!("Usage: strata scan ROOT | refresh ROOT | search ROOT QUERY [PAGE] | analyze ROOT | export ROOT NEW_FILE\n       strata history ROOT [REV [COMMITS [PATH]]]\n       strata impact ROOT PATH [DEPTH [RESULTS [SELECTOR]]]\n       strata diff ROOT BASE HEAD [RESULTS]\n       strata dataset ROOT REV COMMITS SOURCE_URL LINEAGE LICENSE\n       strata dataset-transfer VALIDATION_LINEAGE TEST_LINEAGE FILE FILE FILE [FILE...]\n       strata experiment DATASET_FILE SEED\n       strata experiment-transfer VALIDATION_LINEAGE TEST_LINEAGE SEED FILE FILE FILE [FILE...]\n       strata replay-transfer VALIDATION_LINEAGE TEST_LINEAGE REPORT FILE FILE FILE [FILE...]\n       strata model-replay EXPERIMENT_FILE DATASET_FILE\n       strata study ROOT [SELECTOR [SEED]]\n       SELECTOR, BASE and HEAD accept HEAD, a full commit ID, snapshot:ID or worktree.");
         return ExitCode::from(2);
     }
     if let Err(e) = run(&args) {
