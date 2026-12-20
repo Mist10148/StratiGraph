@@ -243,6 +243,7 @@ pub struct Evaluation {
     pub positives: usize,
     pub negatives: usize,
     pub mean_reciprocal_rank: f64,
+    pub pooled_average_precision: Option<f64>,
     pub event_mrr_sample_variance: Option<f64>,
     pub cutoffs: [Cutoff; 3],
     pub ranking_ms: f64,
@@ -509,14 +510,17 @@ fn score(
     let mut precision = [0.0; 3];
     let mut recall = [0.0; 3];
     let mut event_scores = Vec::new();
+    let mut pooled = Vec::new();
     for event in events {
         progress()?;
         let mut groups = BTreeMap::<_, Vec<_>>::new();
         for pair in &event.rows {
+            let value = rank(pair);
+            pooled.push((value, pair.changed_together));
             groups
                 .entry(pair.anchor.as_str())
                 .or_default()
-                .push((rank(pair), pair));
+                .push((value, pair));
         }
         let group_count = groups.len();
         let mut event_rr = 0.0;
@@ -556,6 +560,7 @@ fn score(
             .sum::<f64>()
             / (event_scores.len() - 1) as f64
     });
+    let ranking_ms = clock.elapsed().as_secs_f64() * 1000.0;
     Ok(Evaluation {
         method,
         events: events.len(),
@@ -571,9 +576,32 @@ fn score(
             recall: (anchors_with_positives > 0)
                 .then_some(recall[i] / anchors_with_positives as f64),
         }),
-        ranking_ms: clock.elapsed().as_secs_f64() * 1000.0,
+        ranking_ms,
+        pooled_average_precision: average_precision(&mut pooled),
     })
 }
 
 #[cfg(feature = "neural")]
 pub mod neural;
+
+/// Non-interpolated PR area over all pairs. Apply each threshold to
+/// its entire tie group so path order cannot inflate precision.
+fn average_precision(rows: &mut [(f64, bool)]) -> Option<f64> {
+    rows.sort_unstable_by(|a, b| b.0.total_cmp(&a.0));
+    let (mut seen, mut positives) = (0, 0);
+    let mut area = 0.;
+    for group in rows.chunk_by(|a, b| a.0 == b.0) {
+        let added = group.iter().filter(|row| row.1).count();
+        seen += group.len();
+        positives += added;
+        area += added as f64 * positives as f64 / seen as f64;
+    }
+    (positives > 0).then(|| area / positives as f64)
+}
+
+#[test]
+fn pr_thresholds_include_ties_and_abstain_without_positives() {
+    let mut rows = [(1., false), (2., true), (1., true), (0., false)];
+    assert_eq!(average_precision(&mut rows), Some((1. + 2. / 3.) / 2.));
+    assert_eq!(average_precision(&mut [(0., false)]), None);
+}
