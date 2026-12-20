@@ -466,7 +466,7 @@ impl Dataset {
     }
 }
 
-fn fold(events: &[Event]) -> Result<Fold> {
+pub(crate) fn fold(events: &[Event]) -> Result<Fold> {
     let (mut positive, mut negative) = (0, 0);
     for pair in events.iter().flat_map(|e| &e.rows) {
         if pair.changed_together {
@@ -483,7 +483,7 @@ fn fold(events: &[Event]) -> Result<Fold> {
     })
 }
 
-fn digest(value: &impl Serialize) -> Result<String> {
+pub(crate) fn digest(value: &impl Serialize) -> Result<String> {
     Ok(blake3::hash(&serde_json::to_vec(value)?)
         .to_hex()
         .to_string())
@@ -577,4 +577,48 @@ impl scan::Sink for Collector<'_> {
             .push((self.documents.len() as i64 + 1, document));
         Ok(())
     }
+}
+
+/// Combine events only after checking full lineages and producer compatibility.
+/// Input order within a fold is significant for seeded shuffling.
+pub fn transfer_events(
+    datasets: &[Dataset],
+    validation: &str,
+    test: &str,
+) -> Result<(Vec<Event>, SplitManifest)> {
+    let manifest = transfer_split(datasets, validation, test)?;
+    let first = &datasets[0];
+    let mut groups: [Vec<Event>; 3] = Default::default();
+    let mut total = 0;
+    for data in datasets {
+        ensure!(
+            first.adapters == data.adapters
+                && first.resolver == data.resolver
+                && first.history_policy == data.history_policy
+                && digest(&first.config)? == digest(&data.config)?,
+            "Transfer datasets use different producers or settings"
+        );
+        total += data
+            .events
+            .iter()
+            .map(|event| event.rows.len())
+            .sum::<usize>();
+        ensure!(total <= 500_000, "Transfer exceeds the combined row limit");
+        let group = if data.source.lineage == validation {
+            1
+        } else if data.source.lineage == test {
+            2
+        } else {
+            0
+        };
+        groups[group].extend_from_slice(&data.events);
+    }
+    let split = SplitManifest {
+        policy: manifest.policy.into(),
+        dataset_hash: digest(&manifest)?,
+        train: fold(&groups[0])?,
+        validation: fold(&groups[1])?,
+        test: fold(&groups[2])?,
+    };
+    Ok((groups.into_iter().flatten().collect(), split))
 }

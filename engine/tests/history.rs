@@ -387,6 +387,24 @@ fn dataset_freezes_parent_features_and_rejects_leakage() -> Result<()> {
     let mut fork = dataset.clone();
     fork.source.lineage = "mislabeled mirror".into();
     assert!(transfer_split(&[dataset.clone(), fork], "unused", "mislabeled mirror").is_err());
+    // Remap every Git identifier to make independent synthetic timelines.
+    let independent = |name: &str| -> anyhow::Result<_> {
+        let mut json = serde_json::to_string(&dataset)?;
+        for entry in &dataset.timeline {
+            let replacement = blake3::hash(format!("{name}{}", entry.id).as_bytes()).to_hex();
+            json = json.replace(&entry.id, &replacement[..40]);
+        }
+        let mut copy: strata::dataset::Dataset = serde_json::from_str(&json)?;
+        copy.source.lineage = name.into();
+        Ok(copy)
+    };
+    let mut inputs = [dataset.clone(), independent("dev")?, independent("test")?];
+    let transfer = strata::learning::transfer(&inputs, "dev", "test", 73, |_| Ok(()))?;
+    let trained = transfer.portable()?;
+    assert_eq!(trained.replay_transfer(&inputs, "dev", "test")?.events, 9);
+    assert!(trained.replay_transfer(&inputs, "test", "dev").is_err());
+    inputs[2].resolver.push_str("-changed");
+    assert!(strata::learning::transfer(&inputs, "dev", "test", 73, |_| Ok(())).is_err());
     let mut progress = Vec::new();
     let experiment = strata::learning::temporal(&dataset, 73, |stage| {
         progress.push(stage);

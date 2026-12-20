@@ -188,13 +188,31 @@ impl PortableArtifact {
 
     pub fn replay(&self, dataset: &Dataset) -> Result<Evaluation> {
         let model = self.decode()?;
-        let split = dataset.temporal_split()?;
+        self.check_replay(model, &dataset.events, dataset.temporal_split()?)
+    }
+
+    pub fn replay_transfer(
+        &self,
+        datasets: &[Dataset],
+        validation: &str,
+        test: &str,
+    ) -> Result<Evaluation> {
+        let (events, split) = crate::dataset::transfer_events(datasets, validation, test)?;
+        self.check_replay(self.decode()?, &events, split)
+    }
+
+    fn check_replay(
+        &self,
+        model: Payload,
+        events: &[Event],
+        split: SplitManifest,
+    ) -> Result<Evaluation> {
         ensure!(
             model.dataset_hash == split.dataset_hash
                 && model.split_hashes == [split.train.hash, split.validation.hash, split.test.hash],
             "Dataset or split does not match model provenance"
         );
-        let test = &dataset.events[split.train.events.len() + split.validation.events.len()..];
+        let test = &events[split.train.events.len() + split.validation.events.len()..];
         let evaluated = score(
             test,
             "logistic",
@@ -244,7 +262,29 @@ pub fn temporal(
 ) -> Result<Experiment> {
     progress(Progress::Preparing)?;
     let split = dataset.temporal_split()?;
-    let (train, rest) = dataset.events.split_at(split.train.events.len());
+    fit(dataset, &dataset.events, split, seed, progress)
+}
+
+pub fn transfer(
+    datasets: &[Dataset],
+    validation: &str,
+    test: &str,
+    seed: u64,
+    mut progress: impl FnMut(Progress) -> Result<()>,
+) -> Result<Experiment> {
+    progress(Progress::Preparing)?;
+    let (events, split) = crate::dataset::transfer_events(datasets, validation, test)?;
+    fit(&datasets[0], &events, split, seed, progress)
+}
+
+fn fit(
+    dataset: &Dataset,
+    events: &[Event],
+    split: SplitManifest,
+    seed: u64,
+    mut progress: impl FnMut(Progress) -> Result<()>,
+) -> Result<Experiment> {
+    let (train, rest) = events.split_at(split.train.events.len());
     let (validation, test) = rest.split_at(split.validation.events.len());
     ensure!(seed != 0, "Use a nonzero experiment seed");
     let rows: Vec<_> = train.iter().flat_map(|e| &e.rows).collect();
