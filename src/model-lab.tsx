@@ -16,8 +16,9 @@ type ModelCard = {
 };
 
 type Action =
+  | { kind: "train"; job: string }
   | { kind: "list" | "import" | "disable" }
-  | { kind: "select" | "remove"; id: string };
+  | { kind: "select" | "remove" | "export"; id: string };
 
 export function ModelLab({
   repo,
@@ -33,15 +34,47 @@ export function ModelLab({
   const [removing, setRemoving] = useState<ModelCard>();
   const dialog = useRef<HTMLDialogElement>(null);
   const version = useRef(0);
+  const [job, setJob] = useState("");
+  const [stage, setStage] = useState("");
+  const running = useRef("");
+  function stop(id: string) {
+    return api(undefined, "models", {
+      action: { kind: "stop", job: id },
+    }).catch(() => setError("Could not request cancellation."));
+  }
   async function run(action: Action) {
     const request = ++version.current;
     setBusy(true);
     setError("");
     setMessage("");
+    let timer: number | undefined;
+    if (action.kind === "train") {
+      running.current = action.job;
+      setJob(action.job);
+      setStage("");
+      timer = window.setInterval(async () => {
+        try {
+          const step = await api<string | null>(undefined, "models", {
+            action: { kind: "progress", job: action.job },
+          });
+          if (step && running.current === action.job) setStage(step);
+        } catch {
+          if (running.current === action.job) setStage("Progress unavailable");
+        }
+      }, 100);
+    }
     try {
-      const result = await api<ModelCard[]>(undefined, "models", { action });
-      if (version.current !== request) return;
+      const result = await api<ModelCard[] | null>(undefined, "models", {
+        action,
+      });
+      if (version.current !== request || !result) return;
       setModels(result);
+      if (action.kind === "train")
+        setMessage(
+          "Training and replay complete. Model selection is unchanged.",
+        );
+      if (action.kind === "export")
+        setMessage("Model exported. Import the JSON file to reload it.");
       if (action.kind === "select") setMessage("Model selected.");
       if (action.kind === "disable")
         setMessage("The active model was disabled.");
@@ -49,13 +82,19 @@ export function ModelLab({
     } catch (failure) {
       if (version.current === request) setError(String(failure));
     } finally {
-      if (version.current === request) setBusy(false);
+      window.clearInterval(timer);
+      if (version.current === request) {
+        running.current = "";
+        setJob("");
+        setBusy(false);
+      }
     }
   }
   useEffect(() => {
     void run({ kind: "list" });
     return () => {
       version.current++;
+      if (running.current) void stop(running.current);
     };
   }, []);
   const current = models?.find((model) => model.active);
@@ -63,7 +102,11 @@ export function ModelLab({
     <section className="history-workbench" aria-labelledby="model-lab-title">
       <div className="workbench-heading">
         <h1 id="model-lab-title">ML Lab</h1>
-        <p>Inspect and manage locally evaluated co-change models.</p>
+        <p>
+          Impact uses prior change frequency on historical Rust snapshots until
+          you select a model. Train locally with a trusted CLI dataset, a
+          temporal split and seed 73.
+        </p>
       </div>
       <div className="history-controls">
         <button
@@ -73,6 +116,15 @@ export function ModelLab({
         >
           <FolderOpen /> Import experiment report
         </button>
+        <button
+          disabled={busy}
+          onClick={() => void run({ kind: "train", job: crypto.randomUUID() })}
+        >
+          Train from dataset
+        </button>
+        {job && stage && (
+          <button onClick={() => void stop(job)}>Cancel training</button>
+        )}
         {current && (
           <button disabled={busy} onClick={() => void run({ kind: "disable" })}>
             Disable selected model
@@ -133,6 +185,12 @@ export function ModelLab({
             <p>{model.feature_order.join(", ")}</p>
           </details>
           <div className="history-controls">
+            <button
+              disabled={busy}
+              onClick={() => void run({ kind: "export", id: model.id })}
+            >
+              Export model
+            </button>
             {!model.active && (
               <button
                 disabled={busy}
