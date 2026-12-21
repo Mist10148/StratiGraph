@@ -1,6 +1,7 @@
 import { Findings, Summary, type Site } from "./structure";
 import { Architecture } from "./architecture";
 import { Evolution, Impact } from "./evolution";
+import { Investigations } from "./investigations";
 import { Metrics } from "./metrics";
 import { ModelLab } from "./model-lab";
 import { Wiki } from "./wiki";
@@ -9,6 +10,7 @@ import {
   ChartNoAxesColumn,
   Network,
   ListChecks,
+  NotebookPen,
   GitCompare,
   GitPullRequest,
   BookOpen,
@@ -131,6 +133,7 @@ const pages = [
   "Wiki",
   "Settings",
   "Metrics",
+  "Investigations",
 ];
 const icons = [
   LayoutDashboard,
@@ -143,6 +146,7 @@ const icons = [
   BookOpen,
   Settings2,
   ChartNoAxesColumn,
+  NotebookPen,
 ];
 export function api<T>(
   repo: string | undefined,
@@ -341,7 +345,7 @@ function App() {
           </div>
         </header>
         <nav className="workspace-nav" aria-label="Workspace navigation">
-          {[7, 1, 2, 5, 9, 0, 3, 4, 6, 8].map((i) => {
+          {[7, 1, 2, 5, 9, 10, 0, 3, 4, 6, 8].map((i) => {
             const name = pages[i];
             const Icon = icons[i];
             return (
@@ -528,6 +532,13 @@ function App() {
                   {scan}
                 </section>
               ))}
+            {pages[page] === "Investigations" && (
+              <Investigations
+                repo={p.repo}
+                snapshot={snap?.id}
+                anchor={anchor}
+              />
+            )}
             {pages[page] === "Settings" && (
               <Settings p={p} disabled={running || pending} act={act} />
             )}
