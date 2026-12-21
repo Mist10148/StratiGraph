@@ -1,0 +1,135 @@
+.dashboard-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 14px;
+  margin-block: 14px;
+}
+.donut-chart {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.donut-chart svg {
+  width: clamp(125px, 25%, 180px);
+  flex: 0 0 auto;
+}
+.donut-chart circle {
+  fill: none;
+  stroke: var(--chart-color);
+  stroke-width: 12;
+}
+.donut-chart circle[data-muted="true"] {
+  opacity: 0.38;
+}
+.chart-interactive {
+  cursor: pointer;
+}
+.donut-chart .chart-interactive:hover {
+  opacity: 1;
+  stroke-width: 15;
+}
+.donut-chart text,
+.line-chart text {
+  fill: var(--text);
+  font:
+    11px "Segoe UI",
+    sans-serif;
+}
+.donut-chart text {
+  text-anchor: middle;
+}
+.donut-chart .donut-total {
+  font-weight: 700;
+  font-size: 15px;
+}
+.chart-color-0 {
+  --chart-color: #cb498e;
+}
+.chart-color-1 {
+  --chart-color: #36988c;
+}
+.chart-color-2 {
+  --chart-color: #8274d2;
+}
+.chart-color-3 {
+  --chart-color: #c88035;
+}
+.chart-color-4 {
+  --chart-color: #487eab;
+}
+.chart-legend,
+.bar-chart {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 5px;
+}
+.chart-legend {
+  flex: 1 1 180px;
+}
+.legend-entry,
+.bar-entry {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  text-align: start;
+  width: 100%;
+  min-width: 0;
+}
+.legend-entry {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.legend-entry i {
+  width: 10px;
+  height: 10px;
+  background: var(--chart-color);
+  border-radius: 50%;
+}
+.bar-entry {
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 42%);
+  padding: 4px 6px;
+}
+.bar-label {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.bar-value {
+  isolation: isolate;
+  position: relative;
+  text-align: end;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: var(--surface);
+}
+.bar-value::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--bar-size);
+  border-radius: inherit;
+  background: var(--soft);
+  border-block-end: 2px solid var(--accent);
+  z-index: -1;
+}
+.line-chart {
+  width: 100%;
+  max-height: 240px;
+}
+.chart-axis line {
+  stroke: var(--border);
+}
+.trend-line {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.line-chart circle {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 1.5px;
+}
+.line-chart .chart-interactive:hover {
+  stroke: var(--text);
+  stroke-width: 2.5px;
+}

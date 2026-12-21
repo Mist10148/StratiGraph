@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FileCode2, ChartNoAxesColumn, GitCommit } from "lucide-react";
 import { Status, useRequest } from "./evolution";
 import { Evidence, type Context } from "./structure";
+import { BarChart, DonutChart, LineChart } from "./charts";
 import type { Hit, Report } from "./main";
 import "./metrics.css";
 
@@ -28,6 +29,7 @@ type Dashboard = {
   definitions: string;
   coverage: Report;
   totals: Totals;
+  languages: Record<string, number>;
   rows: Row[];
   chart: Row[];
   trend: Point[];
@@ -77,13 +79,15 @@ export function Metrics({
   revision: (sha: string) => void;
 }) {
   const [scope, setScope] = useState("");
-  const [sort, setSort] = useState("physical");
+  const [sort, setSort] = useState<"physical" | "complexity">("physical");
+  const [language, setLanguage] = useState<string>();
   const [page, setPage] = useState(0);
   const [focused, focus] = useState(false);
   const request = useRequest<Dashboard>(ctx.repo, "metrics", {
     snapshot: ctx.snapshot,
     filter: {
       scope,
+      language: language ?? null,
       sort,
       page,
       file: focused ? (anchor?.path ?? null) : null,
@@ -92,10 +96,13 @@ export function Metrics({
   const report = request.value;
   const selectRow = (row: Row) =>
     select(anchor?.file === row.file ? anchor : row);
-  const maximum = Math.max(
-    1,
-    ...(report?.trend.map((point) => point.totals?.physical ?? 0) ?? []),
-  );
+  const unit = sort === "physical" ? "Physical lines" : "Approx. complexity";
+  const trendValue = (point: Point) =>
+    sort === "physical"
+      ? (point.totals?.physical ?? null)
+      : point.totals?.files_with_complexity
+        ? point.totals.complexity
+        : null;
   return (
     <section
       className="history-workbench metrics-workbench"
@@ -123,7 +130,9 @@ export function Metrics({
           <select
             value={sort}
             onChange={(e) => {
-              setSort(e.target.value);
+              setSort(
+                e.target.value === "complexity" ? "complexity" : "physical",
+              );
               setPage(0);
             }}
           >
@@ -131,6 +140,16 @@ export function Metrics({
             <option value="complexity">Approx. complexity</option>
           </select>
         </label>
+        {language && (
+          <button
+            onClick={() => {
+              setLanguage(undefined);
+              setPage(0);
+            }}
+          >
+            Clear {language} filter
+          </button>
+        )}
       </div>
       <Status request={request} label="Reading indexed metrics..." />
       {anchor && (
@@ -155,6 +174,41 @@ export function Metrics({
           {(report.coverage.failed > 0 || report.coverage.truncated) && (
             <p role="status">Index coverage is limited.</p>
           )}
+          <div className="dashboard-charts">
+            <section className="evidence-group">
+              <h2>Indexed files by language</h2>
+              <p>Select a language to filter the rankings and trend.</p>
+              <DonutChart
+                unit="files"
+                items={Object.entries(report.languages).map(
+                  ([label, value]) => ({ label, value }),
+                )}
+                selected={language}
+                select={(label) => {
+                  setLanguage(language === label ? undefined : label);
+                  setPage(0);
+                }}
+              />
+            </section>
+            <section className="evidence-group">
+              <h2>Highest ranked on this page</h2>
+              <p>{unit} · up to eight files</p>
+              <BarChart
+                unit={unit}
+                items={report.rows
+                  .slice(0, 8)
+                  .map((row) => ({
+                    label: row.path,
+                    value: row.metrics[sort],
+                  }))}
+                selected={anchor?.path}
+                select={(path) => {
+                  const row = report.rows.find((row) => row.path === path);
+                  if (row) selectRow(row);
+                }}
+              />
+            </section>
+          </div>
           <div className="metrics-grid">
             <section className="evidence-group">
               <h2>
@@ -281,51 +335,55 @@ export function Metrics({
               <GitCommit /> Retained revision trend
             </h2>
             <p>
-              Physical lines in{" "}
-              {focused && anchor ? anchor.path : scope || "the repository"} · up
-              to eight revisions in indexing order.
+              {unit} in{" "}
+              {focused && anchor ? anchor.path : scope || "the repository"}
+              {language && ` · ${language}`} · up to eight revisions in indexing
+              order.
             </p>
             {report.trend.length ? (
-              <ul className="metric-trend">
-                {report.trend.map((point) => (
-                  <li key={point.snapshot}>
-                    <div className="trend-meter" aria-hidden="true">
-                      {point.totals && (
-                        <i
-                          style={{
-                            height:
-                              (100 * point.totals.physical) / maximum + "%",
+              <>
+                <LineChart
+                  items={report.trend.map((point) => ({
+                    label: `#${point.snapshot}`,
+                    value: trendValue(point),
+                  }))}
+                  unit={unit}
+                  select={(index) => revision(report.trend[index].revision)}
+                />
+                <ul
+                  className="metric-trend"
+                  aria-label={`${unit} by retained revision`}
+                >
+                  {report.trend.map((point) => (
+                    <li key={point.snapshot}>
+                      <button
+                        title={point.revision}
+                        onClick={() => revision(point.revision)}
+                      >
+                        {point.revision.slice(0, 10)}
+                      </button>
+                      <strong>{trendValue(point) ?? "Unavailable"}</strong>
+                      <span>
+                        {point.status} · #{point.snapshot}
+                      </span>
+                      {point.evidence && (
+                        <Evidence
+                          ctx={{ ...ctx, snapshot: point.snapshot }}
+                          path={point.evidence.path}
+                          label="Revision source"
+                          site={{
+                            source: point.evidence.file,
+                            name: point.evidence.path,
+                            kind: "File",
+                            rule: report.definitions,
+                            status: point.status,
                           }}
                         />
                       )}
-                    </div>
-                    <button
-                      title={point.revision}
-                      onClick={() => revision(point.revision)}
-                    >
-                      {point.revision.slice(0, 10)}
-                    </button>
-                    <strong>{point.totals?.physical ?? "Unavailable"}</strong>
-                    <span>
-                      {point.status} · #{point.snapshot}
-                    </span>
-                    {point.evidence && (
-                      <Evidence
-                        ctx={{ ...ctx, snapshot: point.snapshot }}
-                        path={point.evidence.path}
-                        label="Revision source"
-                        site={{
-                          source: point.evidence.file,
-                          name: point.evidence.path,
-                          kind: "File",
-                          rule: report.definitions,
-                          status: point.status,
-                        }}
-                      />
-                    )}
-                  </li>
-                ))}
-              </ul>
+                    </li>
+                  ))}
+                </ul>
+              </>
             ) : (
               <p>
                 Index local Git revisions in Evolution to compare this scope
