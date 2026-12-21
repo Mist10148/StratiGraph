@@ -307,11 +307,52 @@ fn comparison_reports_indexed_drift_and_gates_incompatible_versions() -> Result<
             .added
             .truncated
     );
+    let metrics = |scope: &str| {
+        store.metrics(
+            b.clone(),
+            strata::metrics::Filter {
+                scope: scope.into(),
+                file: Some("a.rs".into()),
+                ..Default::default()
+            },
+        )
+    };
+    let report = metrics("")?;
+    assert_eq!(report.totals.files, store.analyze(b.clone())?.nodes.len());
+    assert_eq!(report.totals.physical, 8);
+    assert_eq!(
+        report
+            .rows
+            .iter()
+            .find(|row| row.path == "a.rs")
+            .unwrap()
+            .metrics
+            .complexity,
+        Some(1)
+    );
+    assert_eq!(
+        report
+            .trend
+            .iter()
+            .map(|point| point.totals.as_ref().unwrap().physical)
+            .collect::<Vec<_>>(),
+        [2, 3]
+    );
+    assert!(metrics("missing")?
+        .trend
+        .iter()
+        .all(|point| point.totals.is_none()));
     let db = rusqlite::Connection::open(data.path().join(format!("{}.sqlite", store.repo.0)))?;
     db.execute(
         "UPDATE snapshots SET definitions='future' WHERE id=?",
         [b.0],
     )?;
+    let dashboard = store.metrics(a.clone(), Default::default())?;
+    assert_eq!(
+        dashboard.trend[1].status,
+        "Incompatible producer or scan settings"
+    );
+    assert!(dashboard.trend[1].totals.is_none());
     let incompatible = store.compare(a, b, 20)?;
     assert!(!incompatible.comparable);
     assert!(incompatible.changes.is_none());

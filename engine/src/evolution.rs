@@ -205,7 +205,7 @@ pub(crate) fn identity(c: &Connection, snapshot: SnapshotId) -> Result<SnapshotI
     })
 }
 
-fn partial(coverage: &Report) -> bool {
+pub(crate) fn partial(coverage: &Report) -> bool {
     coverage.truncated
         || coverage.failed > 0
         || coverage
