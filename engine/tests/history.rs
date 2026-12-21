@@ -321,6 +321,23 @@ fn comparison_reports_indexed_drift_and_gates_incompatible_versions() -> Result<
     assert_eq!(report.totals.files, store.analyze(b.clone())?.nodes.len());
     assert_eq!(report.totals.physical, 8);
     assert_eq!(
+        report.languages.values().sum::<usize>(),
+        report.totals.files
+    );
+    let python = store.metrics(
+        b.clone(),
+        strata::metrics::Filter {
+            language: Some("Python".into()),
+            ..Default::default()
+        },
+    )?;
+    assert_eq!(python.languages, report.languages);
+    assert!(python.rows.iter().all(|row| row.path.ends_with(".py")));
+    assert_eq!(
+        python.totals.files,
+        report.languages.get("Python").copied().unwrap_or_default()
+    );
+    assert_eq!(
         report
             .rows
             .iter()

@@ -3,6 +3,7 @@ use crate::{evolution::identity, FileId, Metrics, SnapshotId, Store};
 use anyhow::{ensure, Result};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
+use std::{collections::BTreeMap, path::Path};
 
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -16,6 +17,7 @@ pub enum Sort {
 #[serde(default, deny_unknown_fields)]
 pub struct Filter {
     pub scope: String,
+    pub language: Option<String>,
     pub file: Option<String>,
     pub sort: Sort,
     pub page: usize,
@@ -51,6 +53,7 @@ pub struct Dashboard {
     pub definitions: String,
     pub coverage: crate::Report,
     pub totals: Totals,
+    pub languages: BTreeMap<&'static str, usize>,
     pub rows: Vec<Row>,
     pub chart: Vec<Row>,
     pub trend: Vec<Point>,
@@ -72,8 +75,25 @@ impl Store {
             active.definitions == crate::analysis::METRIC_VERSION,
             "Metrics producer is incompatible"
         );
+        ensure!(
+            filter.language.as_ref().is_none_or(|name| {
+                name == "Unknown" || crate::adapters::REGISTRY.iter().any(|a| a.language == name)
+            }),
+            "Unknown metrics language"
+        );
         let scope = filter.scope.trim().trim_end_matches('/');
         let mut rows = measurements(&tx, &snapshot, scope, None)?;
+        let mut languages = BTreeMap::new();
+        for row in &rows {
+            *languages.entry(row_language(row)).or_insert(0) += 1;
+        }
+        let matches_language = |row: &Row| {
+            filter
+                .language
+                .as_ref()
+                .is_none_or(|name| name == row_language(row))
+        };
+        rows.retain(matches_language);
         let totals = tally(&rows);
         rows.sort_unstable_by(|a, b| {
             let rank = |row: &Row| match filter.sort {
@@ -107,7 +127,8 @@ impl Store {
                 && side.resolver == active.resolver
                 && serde_json::to_vec(&side.config)? == config;
             let (totals, evidence, status) = if compatible {
-                let rows = measurements(&tx, &id, scope, filter.file.as_deref())?;
+                let mut rows = measurements(&tx, &id, scope, filter.file.as_deref())?;
+                rows.retain(matches_language);
                 if rows.is_empty() {
                     (None, None, "No indexed evidence for this scope")
                 } else {
@@ -140,12 +161,17 @@ impl Store {
             definitions: active.definitions,
             coverage: active.coverage,
             totals,
+            languages,
             rows,
             chart,
             trend,
             page_size: 25,
         })
     }
+}
+
+fn row_language(row: &Row) -> &'static str {
+    crate::adapters::detect(Path::new(&row.path)).map_or("Unknown", |adapter| adapter.language)
 }
 
 fn measurements(
