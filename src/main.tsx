@@ -1,5 +1,6 @@
 import { Findings, Summary, type Site } from "./structure";
 import { Architecture } from "./architecture";
+import { GraphPerformance, ScanCharts } from "./diagnostics";
 import { Evolution, Impact } from "./evolution";
 import { Investigations } from "./investigations";
 import { Metrics } from "./metrics";
@@ -738,6 +739,7 @@ function Overview({
               );
             })}
           </div>
+          <ScanCharts key={p.repo + ":" + s.id} report={r} />
           {r.refresh && (
             <p>
               Refresh · {r.refresh.reused} reused · {r.refresh.added} added ·{" "}
@@ -747,6 +749,11 @@ function Overview({
             </p>
           )}
           <Summary repo={p.repo} snapshot={s.id} />
+          <GraphPerformance
+            key={p.repo + ":" + s.id}
+            repo={p.repo}
+            snapshot={s.id}
+          />
           <article className="row">
             <div>
               <h2>Source explorer</h2>
