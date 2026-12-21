@@ -53,7 +53,7 @@ The top navigation keeps the repository and active snapshot visible. Open a file
 - **Wiki walkthroughs.** Choose a Rust declaration and open **Walkthrough**. Select a call path and follow each exact call site and resolved target. The static view identifies branches, cycles, unresolved targets, and limits. Preview the selected path as plain text before saving a new file outside the analyzed repository.
 - **Evolution.** Index two local commits and select base and head. The change story groups indexed changes by module and links back to each revision. Scoped dependency impact and historical co-change have separate views.
 - **Metrics.** Rank a folder or file scope by physical lines or approximate complexity. The treemap uses physical lines for area and complexity for color. The table offers keyboard access to the same files. The trend shows retained revisions in indexing order and identifies incompatible or missing measurements.
-- **Investigations.** Save local questions, findings, and open questions with pinned source citations. Link notes and follow backlinks or find notes that cite the active file. A citation stays with its original snapshot even after refresh.
+- **Investigations.** Save local questions, findings, and open questions with pinned source citations. Link notes and follow backlinks or find notes that cite the active file. A citation stays with its original snapshot even after refresh. Open the local recap to review your findings, open questions, and which citations still resolve to the indexed source.
 
 Switch between light and dark pink claymorphism themes in the workbench header. The [verification record](docs/WORKBENCH_RESULTS.md) lists tested workflows and remaining release gates.
 

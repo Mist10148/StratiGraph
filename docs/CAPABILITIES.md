@@ -41,6 +41,18 @@ The wiki groups indexed files by first-level directory and pages through them 40
 
 GitHub tracking indexes the supported regular files available in a pinned commit archive. Archive rules can exclude tracked files. Git history comparisons still use local Git repositories with accessible objects. The GitHub cache follows one selected branch per workspace and keeps the latest published revision for offline evidence.
 
+## Windows workbench coverage
+
+| View | Supported workflow | Evidence limits |
+|---|---|---|
+| Wiki and Explorer | Narrow names, paths, or resolved references by scope. Open a Rust declaration walkthrough and inspect its call sites. | Selection rebinds by relative path and declaration identity after refresh. A walkthrough follows up to 12 entry calls and four steps per path. |
+| Architecture and Evolution | Inspect resolved file edges, compare two pinned revisions, and trace scoped consumers. | Direction comes from the indexed dependency. Revision comparisons with different producers or scan settings withhold deltas. |
+| Metrics | Rank files, inspect the treemap, and open comparable retained revision measurements. | Area uses physical lines. Fill uses approximate complexity. Unavailable measures stay separate from measured zero, and the trend follows indexing order. |
+| Investigations | Reopen local notes and backlinks, review authored findings and open questions, and check source citations in the pinned snapshot. | Citation checks verify indexed source bytes and span bounds. Claims in the notes are user-authored. Missing, changed, or expired source is reported as unavailable. |
+| Walkthrough export | Preview and save selected call steps as a new plain-text file outside the analyzed repository. | The export includes relative paths, coordinates, versions, coverage, and stop reasons. It contains no source excerpts. |
+
+The [Windows verification record](WORKBENCH_RESULTS.md) lists the tested desktop and CLI flows. Optional narration, semantic import, local encoders, and system-wide accessibility and installation acceptance are pending.
+
 ## Similarity candidates
 
 `rust.shingles.v1` compares complete syntax-valid Rust files. It walks Tree-sitter leaves in order, excluding comments, attributes and use declarations. A token is a grammar kind ID, so names and literal spellings of the same kind collapse. Each file needs 45–4,096 retained tokens and at least 24 distinct contiguous five-token sequences. Short and repetitive boilerplate is excluded.
