@@ -13,3 +13,24 @@ export function positions(count: number) {
   }
   return points.slice(0, count);
 }
+
+export const graphCenter = { x: 320, y: 210 };
+
+export function fitGraph(points: { x: number; y: number }[], compact: boolean) {
+  const xs = points.map(({ x }) => x);
+  const ys = points.map(({ y }) => y);
+  const left = Math.min(...xs);
+  const right = Math.max(...xs);
+  const top = Math.min(...ys);
+  const bottom = Math.max(...ys);
+  const z = Math.min(
+    compact ? 1.65 : 1,
+    570 / (right - left + 160),
+    285 / (bottom - top + 65),
+  );
+  return {
+    z,
+    x: (graphCenter.x - (left + right) / 2) * z,
+    y: (graphCenter.y - (top + bottom) / 2) * z,
+  };
+}

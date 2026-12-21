@@ -61,7 +61,7 @@ dialog .viewer {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 276px;
   min-height: 420px;
-  height: 60vh;
+  height: 70vh;
   border: 1px solid var(--border);
   border-radius: 12px;
   overflow: hidden;
@@ -103,6 +103,46 @@ dialog .viewer {
 }
 .arc:hover {
   stroke-width: 6;
+}
+.network-overview .arc {
+  stroke-width: 1.45;
+  opacity: 0.55;
+}
+.network-overview .arc:hover,
+.network-overview .arc-active {
+  stroke-width: 2.3;
+  opacity: 1;
+}
+.node-hit {
+  fill: transparent;
+}
+.node-dot {
+  fill: var(--sub);
+  stroke: var(--surface);
+  stroke-width: 1.3px;
+}
+.chosen .node-dot,
+.node:hover .node-dot {
+  fill: var(--accent);
+  stroke: var(--text);
+}
+.network .node-name {
+  visibility: hidden;
+  pointer-events: none;
+  font:
+    600 10px "Segoe UI",
+    sans-serif;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 2.4px;
+}
+.node:hover .node-name,
+.chosen .node-name,
+.network .show-name {
+  visibility: visible;
+}
+.graph-status {
+  margin: 20px;
 }
 .node,
 .chosen,

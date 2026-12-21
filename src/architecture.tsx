@@ -1,5 +1,6 @@
-import { positions } from "./layout";
-import { useEffect, useId, useRef, useState } from "react";
+import { fitGraph, graphCenter, positions } from "./layout";
+import type { LayoutInput } from "./repository-layout";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Minus, Plus, Focus, ArrowRight, FileCode2 } from "lucide-react";
 import {
   useView,
@@ -158,6 +159,7 @@ export function Architecture({
             <div className="canvas">
               <Canvas
                 data={r}
+                overview={overview}
                 selected={current?.id}
                 edge={site?.id}
                 select={show}
@@ -338,24 +340,78 @@ export function Architecture({
 }
 function Canvas({
   data,
+  overview,
   selected,
   edge,
   select,
   inspect,
 }: {
   data: MapData;
+  overview: boolean;
   selected?: number;
   edge?: number;
   select: (id: number) => void;
   inspect: (id: number) => void;
 }) {
-  const [{ z, x, y }, setViewport] = useState({ z: 1, x: 0, y: 0 });
+  const nodes = useMemo(
+    () =>
+      [...data.nodes].sort((a, b) =>
+        a.id === data.center
+          ? -1
+          : b.id === data.center
+            ? 1
+            : a.path.localeCompare(b.path),
+      ),
+    [data],
+  );
+  const [layout, setLayout] = useState<{ x: number; y: number }[]>();
+  const [layoutFailed, setLayoutFailed] = useState(false);
+  const coords = useMemo(
+    () => layout ?? positions(nodes.length),
+    [layout, nodes],
+  );
+  const fitted = useMemo(() => fitGraph(coords, overview), [coords, overview]);
+  const pending = overview && !layout && !layoutFailed;
+  const [viewport, setViewport] = useState<typeof fitted>();
+  const { z, x, y } = viewport ?? fitted;
+  useEffect(() => {
+    if (!overview) return;
+    let worker: Worker;
+    try {
+      worker = new Worker(
+        new URL("./repository-layout.worker.ts", import.meta.url),
+        {
+          type: "module",
+        },
+      );
+    } catch {
+      setLayoutFailed(true);
+      return;
+    }
+    worker.onmessage = (event: MessageEvent<typeof coords>) => {
+      setLayout(event.data);
+      worker.terminate();
+    };
+    worker.onerror = () => {
+      setLayoutFailed(true);
+      worker.terminate();
+    };
+    const input: LayoutInput = {
+      ids: nodes.map(({ id }) => id),
+      links: data.edges.flatMap(({ source, target }) =>
+        target === null ? [] : [[source, target]],
+      ),
+    };
+    worker.postMessage(input);
+    return () => worker.terminate();
+  }, [data, nodes, overview]);
   const svg = useRef<SVGSVGElement>(null);
   const marker = useId();
   const drag = useRef<{ x: number; y: number } | null>(null);
-  const scale = (factor: number, at = { x: 320, y: 210 }) => {
-    setViewport((v) => {
-      const z = Math.max(0.2, Math.min(3, v.z * factor));
+  const scale = (factor: number, at = graphCenter) => {
+    setViewport((previous) => {
+      const v = previous ?? fitted;
+      const z = Math.max(0.1, Math.min(5, v.z * factor));
       const ratio = z / v.z;
       return {
         z,
@@ -364,12 +420,15 @@ function Canvas({
       };
     });
   };
-  const reset = () => setViewport({ z: 1, x: 0, y: 0 });
+  const reset = () => setViewport(undefined);
   const pan = (dx: number, dy: number) =>
-    setViewport((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
+    setViewport((previous) => {
+      const v = previous ?? fitted;
+      return { ...v, x: v.x + dx, y: v.y + dy };
+    });
   useEffect(() => {
     const node = svg.current;
-    if (!node) return;
+    if (!node || pending) return;
     const wheel = (event: WheelEvent) => {
       if (!event.ctrlKey || !event.deltaY) return;
       const transform = node.getScreenCTM();
@@ -385,50 +444,53 @@ function Canvas({
     };
     node.addEventListener("wheel", wheel, { passive: false });
     return () => node.removeEventListener("wheel", wheel);
-  }, []);
-  const nodes = [...data.nodes].sort((a, b) =>
-    a.id === data.center
-      ? -1
-      : b.id === data.center
-        ? 1
-        : a.package.localeCompare(b.package),
-  );
-  const coords = positions(nodes.length);
+  }, [fitted, pending]);
   const points = new Map(nodes.map((n, i) => [n.id, coords[i]]));
   const links = new Map<string, Site[]>();
   for (const s of data.edges) {
     const k = s.source + "-" + s.target;
     links.set(k, [...(links.get(k) ?? []), s]);
   }
+  if (pending)
+    return (
+      <p className="graph-status" role="status">
+        Arranging files…
+      </p>
+    );
   return (
     <>
       <div className="tools zoom">
         <button
           aria-label="Zoom out"
-          disabled={z <= 0.2}
+          disabled={z <= 0.1}
           onClick={() => scale(1 / 1.2)}
         >
           <Minus />
         </button>
         <button
-          aria-label={`Reset view, current zoom ${Math.round(z * 100)} percent`}
-          title="Reset view (0)"
+          aria-label={`Fit graph, current zoom ${Math.round(z * 100)} percent`}
+          title="Fit graph (0)"
           onClick={reset}
         >
-          {Math.round(z * 100)}%
+          Fit
         </button>
         <button
           aria-label="Zoom in"
-          disabled={z >= 3}
+          disabled={z >= 5}
           onClick={() => scale(1.2)}
         >
           <Plus />
         </button>
         <span className="zoom-hint">Ctrl + scroll to zoom</span>
+        {layoutFailed && (
+          <span className="zoom-hint" role="status">
+            Using fallback layout
+          </span>
+        )}
       </div>
       <svg
         ref={svg}
-        className="network"
+        className={`network${overview ? " network-overview" : ""}`}
         viewBox="0 0 640 420"
         tabIndex={0}
         aria-label="Dependency graph. Arrow keys pan, plus and minus zoom, zero resets. Use the relationship list below for selection."
@@ -487,22 +549,23 @@ function Canvas({
               len = Math.hypot(dx, dy) || 1;
             const mx = (a.x + b.x) / 2 - (dy * 45) / len,
               my = (a.y + b.y) / 2 + (dx * 45) / len;
-            const t =
-              1 / Math.max(Math.abs(mx - b.x) / 76, Math.abs(my - b.y) / 27);
+            const t = overview
+              ? 9 / (Math.hypot(mx - b.x, my - b.y) || 1)
+              : 1 / Math.max(Math.abs(mx - b.x) / 76, Math.abs(my - b.y) / 27);
             const d =
               a === b
-                ? `M${a.x - 30} ${a.y} c-65 -110 130 -110 65 -27`
+                ? overview
+                  ? `M${a.x - 4} ${a.y - 5} c-20 -31 28 -31 8 0`
+                  : `M${a.x - 30} ${a.y} c-65 -110 130 -110 65 -27`
                 : `M${a.x} ${a.y} Q${mx} ${my} ${b.x + (mx - b.x) * t} ${b.y + (my - b.y) * t}`;
+            const active = group.some((link) => link.id === edge);
+            const related = selected === s.source || selected === s.target;
             return (
               <path
                 key={key}
                 d={d}
-                className="arc"
-                stroke={
-                  group.some((x) => x.id === edge)
-                    ? "var(--accent)"
-                    : "var(--sub)"
-                }
+                className={`arc${active || related ? " arc-active" : ""}`}
+                stroke={active || related ? "var(--accent)" : "var(--sub)"}
                 markerEnd={`url(#${marker})`}
                 onClick={() =>
                   inspect(
@@ -528,13 +591,34 @@ function Canvas({
                 className={selected === n.id ? "chosen" : "node"}
               >
                 <title>{n.path}</title>
-                <rect x="-75" y="-26" width="150" height="52" rx="9" />
-                <text textAnchor="middle" y="-3">
-                  {name(n).length > 18 ? name(n).slice(0, 15) + "…" : name(n)}
-                </text>
-                <text textAnchor="middle" y="15" className="counts">
-                  {n.fan_in ?? "N/A"} in · {n.fan_out ?? "N/A"} out
-                </text>
+                {overview ? (
+                  <>
+                    <circle r="11" className="node-hit" />
+                    <circle
+                      r={selected === n.id ? 7 : 5}
+                      className="node-dot"
+                    />
+                    <text
+                      className={`node-name${nodes.length <= 12 || z >= 2.5 ? " show-name" : ""}`}
+                      x="10"
+                      y="4"
+                    >
+                      {name(n)}
+                    </text>
+                  </>
+                ) : (
+                  <>
+                    <rect x="-75" y="-26" width="150" height="52" rx="9" />
+                    <text textAnchor="middle" y="-3">
+                      {name(n).length > 18
+                        ? name(n).slice(0, 15) + "…"
+                        : name(n)}
+                    </text>
+                    <text textAnchor="middle" y="15" className="counts">
+                      {n.fan_in ?? "N/A"} in · {n.fan_out ?? "N/A"} out
+                    </text>
+                  </>
+                )}
               </g>
             );
           })}
