@@ -95,7 +95,7 @@ function SourceLink({
           source: hit.file,
           name: symbol?.qualified ?? hit.path,
           kind: symbol?.kind ?? "File",
-          span: symbol?.span,
+          span: hit.reference?.span ?? symbol?.span,
           rule: symbol ? "Declaration" : "Indexed file",
           status: "Observed",
         }}
@@ -276,17 +276,22 @@ function Gemini({
 
 export function Wiki({
   graph,
+  file,
+  chooseFile,
+  openFile,
   remote,
   updating,
   ...ctx
 }: Context & {
   graph: (hit: Hit) => void;
+  file?: Hit;
+  chooseFile: (hit?: Hit) => void;
+  openFile: (hit: Hit) => void;
   remote?: string;
   updating: boolean;
 }) {
   const [packagePath, choosePackage] = useState<string>();
   const [page, move] = useState(0);
-  const [file, chooseFile] = useState<Hit>();
   const [tab, chooseTab] = useState<"Reference" | "Types" | "Sequence">(
     "Reference",
   );
@@ -450,7 +455,12 @@ export function Wiki({
             <button onClick={() => graph(file)}>
               <Network /> Open architecture map
             </button>
-            {showSource(file)}
+            <div className="row">
+              {showSource(file)}
+              <button onClick={() => openFile(file)}>
+                <FileCode2 /> Open in Explorer
+              </button>
+            </div>
             <div className="tabs wiki-tabs">
               {(["Reference", "Types", "Sequence"] as const).map((item) => (
                 <button
@@ -470,7 +480,14 @@ export function Wiki({
               <>
                 <h2>Declarations</h2>
                 <div className="wiki-references">
-                  {declarations.map(showSource)}
+                  {declarations.map((hit) => (
+                    <div key={hit.entity}>
+                      {showSource(hit)}
+                      <button onClick={() => openFile(hit)}>
+                        Inspect {hit.symbol?.name}
+                      </button>
+                    </div>
+                  ))}
                 </div>
                 {!declarations.length && (
                   <p>No indexed declarations in this file.</p>

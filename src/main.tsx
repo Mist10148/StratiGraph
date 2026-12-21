@@ -1,4 +1,4 @@
-import { Findings, Summary } from "./structure";
+import { Findings, Summary, type Site } from "./structure";
 import { Architecture } from "./architecture";
 import { Evolution, Impact } from "./evolution";
 import { ModelLab } from "./model-lab";
@@ -109,6 +109,7 @@ type Project = {
 export type Hit = {
   file: number;
   entity?: number;
+  reference?: Site;
   path: string;
   symbol?: {
     name: string;
@@ -152,7 +153,12 @@ function busy(job?: Job) {
 const fileName = (p: string) => p.split(/[\\/]/).pop();
 function App() {
   const [p, set] = useState<Project>();
-  const [anchor, focusFile] = useState<Hit>();
+  const [selection, setSelection] = useState<{
+    repo: string;
+    snapshot: number;
+    hit: Hit;
+  }>();
+  const [selectionStatus, setSelectionStatus] = useState("");
   const [impactPath, setImpactPath] = useState<string>();
   const [page, go] = useState(0);
   const [light, theme] = useState(localStorage.theme !== "dark");
@@ -163,6 +169,56 @@ function App() {
   const job = p?.event,
     snap = p?.snapshot,
     running = busy(job);
+  const repo = p?.repo;
+  const snapshot = snap?.id;
+  const anchor =
+    selection?.repo === repo && selection?.snapshot === snapshot
+      ? selection?.hit
+      : undefined;
+  function focusFile(hit?: Hit) {
+    setSelection(hit && repo && snapshot ? { repo, snapshot, hit } : undefined);
+    setSelectionStatus("");
+  }
+  useEffect(() => {
+    if (
+      !selection ||
+      selection.repo !== repo ||
+      !snapshot ||
+      selection.snapshot === snapshot
+    )
+      return;
+    let active = true;
+    const { path, symbol, reference } = selection.hit;
+    setSelectionStatus("Matching the previous selection in this snapshot...");
+    api<Hit | null>(repo, "workspace_selection", {
+      snapshot,
+      key: {
+        path,
+        qualified: symbol?.qualified ?? null,
+        kind: symbol?.kind ?? null,
+      },
+    }).then(
+      (hit) => {
+        if (!active) return;
+        setSelection(hit ? { repo, snapshot, hit } : undefined);
+        setSelectionStatus(
+          !hit
+            ? "The selected file is unavailable in this snapshot."
+            : (symbol && !hit.symbol) || reference
+              ? "The previous evidence is unavailable. Showing its file."
+              : "",
+        );
+      },
+      () => {
+        if (!active) return;
+        setSelection(undefined);
+        setSelectionStatus("The previous selection could not be matched.");
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [repo, snapshot, selection]);
   async function act(op: string, data: object = {}) {
     const id = ++version.current;
     if (op !== "status") {
@@ -180,7 +236,7 @@ function App() {
       if (op === "pick" && next.repo !== p?.repo) go(0);
       if (op === "open_github") go(pages.indexOf("Wiki"));
       if (op === "disconnect_github") go(0);
-      if (next.repo !== p?.repo || next.snapshot?.id !== p?.snapshot?.id) {
+      if (next.repo !== p?.repo || !next.snapshot) {
         focusFile(undefined);
         setImpactPath(undefined);
       }
@@ -312,6 +368,11 @@ function App() {
             </button>
           </div>
         )}
+        {selectionStatus && (
+          <p className="warning" role="status">
+            {selectionStatus}
+          </p>
+        )}
         {pages[page] === "ML Lab" ? (
           <ModelLab repo={p?.repo} snapshot={snap?.id} />
         ) : !p?.repo ? (
@@ -343,6 +404,10 @@ function App() {
             <div className="holder" hidden={page !== 1}>
               {snap ? (
                 <Explorer
+                  hit={anchor}
+                  choose={focusFile}
+                  languages={Object.keys(snap.report.languages ?? {})}
+                  wiki={() => go(pages.indexOf("Wiki"))}
                   graph={(h) => {
                     focusFile(h);
                     go(2);
@@ -366,7 +431,11 @@ function App() {
             {page === 2 &&
               (snap ? (
                 <Architecture
-                  key={snap.id}
+                  key={snap.id + ":" + (anchor?.file ?? "")}
+                  openFile={(hit) => {
+                    focusFile(hit);
+                    go(1);
+                  }}
                   repo={p.repo}
                   snapshot={snap.id}
                   anchor={anchor}
@@ -410,6 +479,12 @@ function App() {
                   repo={p.repo}
                   snapshot={snap.id}
                   updating={running}
+                  file={anchor}
+                  chooseFile={focusFile}
+                  openFile={(hit) => {
+                    focusFile(hit);
+                    go(1);
+                  }}
                   remote={p.remote?.url}
                   graph={(hit) => {
                     focusFile(hit);
@@ -785,23 +860,37 @@ function Settings({
     </section>
   );
 }
+type SearchResult =
+  | { category: "path" | "definition" | "name_match"; hit: Hit }
+  | { category: "reference"; path: string; target: string; site: Site };
+
 function Explorer({
   repo,
   snapshot,
   graph,
   impact,
+  hit,
+  choose,
+  languages,
+  wiki,
 }: {
   repo: string;
   snapshot: number;
   graph: (h: Hit) => void;
   impact: (h: Hit) => void;
+  hit?: Hit;
+  choose: (hit: Hit) => void;
+  languages: string[];
+  wiki: () => void;
 }) {
   const [query, type] = useState(""),
     [page, move] = useState(0),
-    [hits, show] = useState<Hit[]>(),
-    [files, filter] = useState(false);
-  const [hit, choose] = useState<Hit>(),
-    [error, warn] = useState(""),
+    [hits, show] = useState<SearchResult[]>(),
+    [mode, setMode] = useState<"matches" | "files" | "references">("matches");
+  const [path, setPath] = useState("");
+  const [kind, setKind] = useState("");
+  const [language, setLanguage] = useState("");
+  const [error, warn] = useState(""),
     [inspect, toggle] = useState(true);
   useEffect(() => {
     let live = true;
@@ -809,7 +898,17 @@ function Explorer({
     warn("");
     const timer = setTimeout(
       () =>
-        api<Hit[]>(repo, "search", { snapshot, query, page, files })
+        api<SearchResult[]>(repo, "workspace_search", {
+          snapshot,
+          filter: {
+            query,
+            page,
+            mode,
+            path,
+            kind: mode === "matches" ? kind : "",
+            language,
+          },
+        })
           .then((r) => {
             if (live) show(r);
           })
@@ -822,15 +921,9 @@ function Explorer({
       live = false;
       clearTimeout(timer);
     };
-  }, [repo, snapshot, query, page, files]);
+  }, [repo, snapshot, query, page, mode, path, kind, language]);
   const rows = hits?.slice(0, 25) ?? [];
   const symbol = hit?.symbol;
-  const groups = new Map<string, Hit[]>();
-  for (const h of rows) {
-    const dir = h.path.slice(0, h.path.lastIndexOf("/") + 1) || "./";
-    if (!groups.has(dir)) groups.set(dir, []);
-    groups.get(dir)!.push(h);
-  }
   return (
     <div className="explorer">
       <div className="results">
@@ -845,56 +938,129 @@ function Explorer({
             onChange={(e) => {
               type(e.target.value);
               move(0);
-              choose(undefined);
             }}
           />
         </div>
-        <div className="tabs">
-          {["All results", "Files"].map((label, i) => (
+        <div className="tabs search-modes">
+          {(
+            [
+              ["matches", "Names"],
+              ["files", "Paths"],
+              ["references", "Resolved references"],
+            ] as const
+          ).map(([value, label]) => (
             <button
-              key={label}
-              aria-pressed={files === !!i}
+              key={value}
+              aria-pressed={mode === value}
               onClick={() => {
-                filter(!!i);
+                setMode(value);
                 move(0);
-                choose(undefined);
               }}
             >
               {label}
             </button>
           ))}
         </div>
-        <div className="list">
-          {error ||
-            (!hits
-              ? "Searching…"
-              : !hits.length
-                ? "No matches. Try another name or check coverage."
-                : Array.from(groups, ([dir, items]) => (
-                    <details key={dir} open>
-                      <summary>{dir}</summary>
-                      {items.map((h) => (
-                        <button
-                          title={h.path}
-                          aria-pressed={hit === h}
-                          key={h.file + "-" + h.entity}
-                          onClick={() => choose(h)}
-                        >
-                          {h.symbol ? <Braces /> : <FileCode2 />}
-                          <div>
-                            <strong>
-                              {h.symbol?.qualified ?? fileName(h.path)}
-                            </strong>
-                            {h.symbol && (
-                              <span>
-                                {fileName(h.path)} · {h.symbol.span.line}
-                              </span>
-                            )}
-                          </div>
-                        </button>
-                      ))}
-                    </details>
-                  )))}
+        <details className="workspace-filters">
+          <summary>Search filters</summary>
+          <label>
+            Path contains
+            <input
+              value={path}
+              maxLength={128}
+              onChange={(e) => {
+                setPath(e.target.value);
+                move(0);
+              }}
+            />
+          </label>
+          <label>
+            Language
+            <select
+              value={language}
+              onChange={(e) => {
+                setLanguage(e.target.value);
+                move(0);
+              }}
+            >
+              <option value="">All languages</option>
+              {languages.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Symbol kind
+            <input
+              value={kind}
+              disabled={mode !== "matches"}
+              maxLength={32}
+              placeholder="e.g. function"
+              onChange={(e) => {
+                setKind(e.target.value);
+                move(0);
+              }}
+            />
+          </label>
+        </details>
+        <div className="list" aria-label="Search results">
+          {error ? (
+            <p role="alert">{error}</p>
+          ) : !hits ? (
+            <p role="status">Searching...</p>
+          ) : !hits.length ? (
+            <p role="status">No matches. Try another name or check coverage.</p>
+          ) : (
+            rows.map((row) => {
+              const result: Hit =
+                row.category === "reference"
+                  ? {
+                      file: row.site.source,
+                      path: row.path,
+                      reference: row.site,
+                    }
+                  : row.hit;
+              return (
+                <button
+                  key={
+                    result.file +
+                    ":" +
+                    (result.entity ?? result.reference?.id ?? "file")
+                  }
+                  aria-pressed={
+                    hit?.file === result.file &&
+                    hit?.entity === result.entity &&
+                    hit?.reference?.id === result.reference?.id
+                  }
+                  onClick={() => choose(result)}
+                  title={result.path}
+                >
+                  {result.symbol || result.reference ? (
+                    <Braces />
+                  ) : (
+                    <FileCode2 />
+                  )}
+                  <div>
+                    <strong>
+                      {result.symbol?.qualified ??
+                        result.reference?.name ??
+                        fileName(result.path)}
+                    </strong>
+                    <span>
+                      {row.category === "definition"
+                        ? "Exact definition"
+                        : row.category === "name_match"
+                          ? "Indexed name match"
+                          : row.category === "reference"
+                            ? "Resolved reference to " + row.target
+                            : "Path match"}
+                    </span>
+                    <span>{result.path}</span>
+                  </div>
+                </button>
+              );
+            })
+          )}
         </div>
         <div className="pager">
           <button
@@ -927,6 +1093,9 @@ function Explorer({
               <FileCode2 />
               <strong title={hit.path}>{hit.path}</strong>
               <div className="spacer" />
+              <button onClick={wiki}>
+                <BookOpen /> Wiki guide
+              </button>
               <button onClick={() => graph(hit)}>
                 <Network />
                 File graph
@@ -950,8 +1119,19 @@ function Explorer({
             />
             {inspect && (
               <div className="inspector">
-                <b>{symbol?.qualified ?? fileName(hit.path)}</b> ·{" "}
-                {symbol?.kind ?? "file"} · Observed{" "}
+                <b>
+                  {symbol?.qualified ??
+                    hit.reference?.name ??
+                    fileName(hit.path)}
+                </b>{" "}
+                ·{" "}
+                {hit.reference
+                  ? "Resolved " +
+                    hit.reference.kind +
+                    " / " +
+                    hit.reference.rule
+                  : (symbol?.kind ?? "file")}{" "}
+                · Observed{" "}
                 {symbol && (
                   <span>
                     Line {symbol.span.line}, column {symbol.span.column} · Bytes
@@ -999,7 +1179,7 @@ export function Source({
       live = false;
     };
   }, [repo, snapshot, hit.file, key]);
-  const span = hit.symbol?.span;
+  const span = hit.reference?.span ?? hit.symbol?.span;
   const parts = React.useMemo(
     () => splitSource(text ?? "", text ? span : undefined),
     [text, span],

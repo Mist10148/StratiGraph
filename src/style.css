@@ -678,3 +678,21 @@ dialog.github-dialog {
     outline-color: Highlight;
   }
 }
+
+.search-modes {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.workspace-filters {
+  margin-inline: 10px;
+}
+.workspace-filters label {
+  padding: 4px 0;
+  font-size: 0.88rem;
+}
+.workspace-filters :is(input, select) {
+  width: 10rem;
+  max-width: 65%;
+  min-width: 0;
+  padding: 4px 6px;
+}

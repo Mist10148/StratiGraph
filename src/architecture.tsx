@@ -1,6 +1,6 @@
 import { positions } from "./layout";
 import { useEffect, useId, useRef, useState } from "react";
-import { Minus, Plus, Focus, ArrowRight } from "lucide-react";
+import { Minus, Plus, Focus, ArrowRight, FileCode2 } from "lucide-react";
 import {
   useView,
   Choice,
@@ -30,7 +30,11 @@ type MapData = {
   limitations: string;
 };
 const name = (n: Node) => n.path.split("/").pop()!;
-export function Architecture({ anchor, ...ctx }: Context & { anchor?: Hit }) {
+export function Architecture({
+  anchor,
+  openFile,
+  ...ctx
+}: Context & { anchor?: Hit; openFile: (hit: Hit) => void }) {
   const [filter, set] = useState({
     center: anchor?.file,
     depth: 1,
@@ -140,6 +144,17 @@ export function Architecture({ anchor, ...ctx }: Context & { anchor?: Hit }) {
               <small>File inspector</small>
               <h2>{current.path}</h2>
               <div className="tools">
+                <button
+                  onClick={() =>
+                    openFile(
+                      anchor?.file === current.id
+                        ? anchor
+                        : { file: current.id, path: current.path },
+                    )
+                  }
+                >
+                  <FileCode2 /> Open in Explorer
+                </button>
                 <button onClick={() => change({ center: current.id })}>
                   <Focus />
                   Center
