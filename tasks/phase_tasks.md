@@ -216,14 +216,14 @@ See the [Windows acceptance record](../docs/M4_RESULTS.md) for M4.01–M4.04 / F
 ### M5.02 Baselines and training
 
 - [x] Establish simple frequency, prior co-change and graph-distance rankings. Score the same candidates for every method. Record ties, negative sampling and class imbalance.
-- [ ] Train a seeded classical candidate on CPU with bounded resources, cancellation and progress. Tune on validation data only. Preserve the previous usable model after cancellation.
+- [x] Train a seeded classical candidate on CPU with bounded resources, cancellation and progress. Tune on validation data only. Preserve the previous usable model after cancellation.
 - [x] Freeze configuration before held-out evaluation. Report precision and recall at stated cutoffs, mean reciprocal rank, cohort counts, variance and latency. Show a baseline comparison even when the candidate loses.
 
 See the [expanded model card](../docs/M5_HOLDOUT.md) for the new lineage holdout, limitations and deployment decision. See the [M5 experimental record](../docs/M5_RESULTS.md) for the target and feature contract, source pins and licensed pilot inputs, frozen splits, controlled failures and held-out results.
 
 ### M5.03 Artifact registry and inference
 
-- [ ] Store model identity, task, checksum, feature schema, preprocessing, training manifest, version, metrics and limitations together. Use bounded, non-executable formats from trusted sources.
+- [x] Store model identity, task, checksum, feature schema, preprocessing, training manifest, version, metrics and limitations together. Use bounded, non-executable formats from trusted sources.
 - [x] Test export and reload against fixed inputs with a documented numeric tolerance. Reject corrupt, incompatible, oversized or incomplete artifacts before activation.
 - [x] Implement import, inspect, select, disable and delete in ML Lab. Show the reason when data, features or a compatible model are absent. Verify ordinary search still works.
 
@@ -264,7 +264,7 @@ See the [expanded model card](../docs/M5_HOLDOUT.md) for the new lineage holdout
 
 - [x] Retrieve a bounded set of snapshot-specific records by evidence ID. Respect exclusions, scope and byte limits. Give the explanation component access only to this set.
 - [x] Produce a deterministic summary with links to source spans, methods, uncertainty and missing evidence. Verify the same input yields the same summary offline without credentials.
-- [ ] Test empty, stale, mixed-snapshot and contradictory evidence. Abstain when support is missing. Verify summaries cannot write findings, update graphs or execute repository instructions.
+- [x] Test empty, stale, mixed-snapshot and contradictory evidence. Abstain when support is missing. Verify summaries cannot write findings, update graphs or execute repository instructions.
 
 ### M6C.02 Loopback provider (optional)
 
@@ -313,37 +313,37 @@ Use the [side-by-side product screenshots](https://chatgpt.com/space/page_aa12fe
 ### WB.01 Workspace and navigation
 
 - [ ] Use the existing Wiki, Explorer and Architecture views to preserve repository, snapshot, selected symbol or file, and source context. Verify repo switching, refresh during inspection, and returning from the evidence panel.
-- [ ] Add bounded path, symbol kind, and language filters. Distinguish exact indexed definitions and resolved references from text matches. Verify keyboard-only selection, narrow-window layout, focus return, and both themes.
-- [ ] Apply shared [pink claymorphism styles](../docs/UI_UX.md#pink-claymorphism) to the desktop shell, existing views, Settings, dialogs, and workflow states. Reuse them in new workbench views as they land. Verify control and text contrast, visible keyboard focus, disabled and selected states, and text scaling in both themes.
+- [x] Add bounded path, symbol kind, and language filters. Distinguish exact indexed definitions and resolved references from text matches. Verify keyboard-only selection, narrow-window layout, focus return, and both themes.
+- [x] Apply shared [pink claymorphism styles](../docs/UI_UX.md#pink-claymorphism) to the desktop shell, existing views, Settings, dialogs, and workflow states. Reuse them in new workbench views as they land. Verify control and text contrast, visible keyboard focus, disabled and selected states, and text scaling in both themes.
 - [ ] Review the Google Code Wiki and DeepWiki reference screens for guide navigation and the GitDiagram and Windsurf Codemaps screens for map-to-source navigation. Test that someone can switch from a guide to the relevant map and return to the same source selection.
 
 ### WB.02 Rust entry-point walkthroughs
 
-- [ ] After WB.01 and DX.02, project a bounded static path from a selected Rust symbol. Link each step to its exact call site and available target. Synchronize the outline, map, and source preview.
-- [ ] Use independently labeled fixtures for a cross-file call, branch, cycle, unresolved target, stale span, and truncation. Compare the walkthrough with ordinary Wiki and graph browsing on the same questions in a real indexed repository.
+- [x] After WB.01 and DX.02, project a bounded static path from a selected Rust symbol. Link each step to its exact call site and available target. Synchronize the outline, map, and source preview.
+- [x] Use independently labeled fixtures for a cross-file call, branch, cycle, unresolved target, stale span, and truncation. Compare the walkthrough with ordinary Wiki and graph browsing on the same questions in a real indexed repository.
 
 ### WB.03 Revision change stories
 
-- [ ] After WB.02 and M4.03, build a readable report from a pinned base/head pair. Show changed modules, edges and cycles, with scoped impact evidence and separate historical co-change.
-- [ ] Verify the revision behind each source link, incompatible metric and coverage handling, and the retained view after a failed or cancelled historical index.
+- [x] After WB.02 and M4.03, build a readable report from a pinned base/head pair. Show changed modules, edges and cycles, with scoped impact evidence and separate historical co-change.
+- [x] Verify the revision behind each source link, incompatible metric and coverage handling, and the retained view after a failed or cancelled historical index.
 
 ### WB.04 Metrics and hotspot visualizations
 
-- [ ] After WB.03, connect a ranked table, scoped treemap, and comparable snapshot trend to the same file or module selection. Show area and color measures, units, coverage, filters, denominators, and history window as applicable.
-- [ ] Reconcile chart values and selected evidence against known fixture measurements and the same-snapshot engine report. Exercise measured zero, unavailable values, trend gaps, and keyboard navigation without the chart canvas.
+- [x] After WB.03, connect a ranked table, scoped treemap, and comparable snapshot trend to the same file or module selection. Show area and color measures, units, coverage, filters, denominators, and history window as applicable.
+- [x] Reconcile chart values and selected evidence against known fixture measurements and the same-snapshot engine report. Exercise measured zero, unavailable values, trend gaps, and keyboard navigation without the chart canvas.
 - [ ] Review Understand’s treemap, CodeScene’s hotspots, and Sourcegraph’s trend dashboard. Verify that a user can read each chart’s scope and measures, then open the contributing file or revision from the visual or its accessible equivalent.
 - [ ] Verify that quantitative color, graph edges, and source syntax remain legible against claymorphism surfaces and that selection stays visible independently of chart values.
 
 ### WB.05 Saved investigations and recaps
 
 - [ ] After WB.04 and the applicable M6C.01 and DX.04 evidence checks, keep a local investigation with questions, answers, source evidence and snapshot IDs. Reopen it offline and summarize supported findings and open questions.
-- [ ] Verify restart, repository isolation, deletion, and removed or stale source. Apply the current per-payload approval flow to any optional hosted recap.
-- [ ] Use Obsidian’s links and backlinks as the interaction reference. Let users link local investigation notes and navigate back from a linked note or cited source item to the investigations that reference it. Verify that these links survive restart, keep their original snapshot, and appear separately from analyzed code dependencies.
+- [x] Verify restart, repository isolation, deletion, and removed or stale source. Apply the current per-payload approval flow to any optional hosted recap.
+- [x] Use Obsidian’s links and backlinks as the interaction reference. Let users link local investigation notes and navigate back from a linked note or cited source item to the investigations that reference it. Verify that these links survive restart, keep their original snapshot, and appear separately from analyzed code dependencies.
 - [ ] Use the pink claymorphism Investigations mockup in the [visual references brief](https://chatgpt.com/space/page_aa12feaa28f48191b914ce9c6cab0da5) to review the note list, findings, open questions, backlinks, source links, and local note graph. Verify the empty and missing-source states and the keyboard path between panes.
 
 ### WB.06 Shareable walkthroughs and optional narration
 
-- [ ] After WB.02 and WB.05 acceptance, choose a shareable format and preview exactly which steps, paths and excerpts would be exported. Verify the export on a redistributable fixture and keep evidence and limitations visible.
+- [x] After WB.02 and WB.05 acceptance, choose a shareable format and preview exactly which steps, paths and excerpts would be exported. Verify the export on a redistributable fixture and keep evidence and limitations visible.
 - [ ] Evaluate optional narration from the same steps. Pair narration with captions or a transcript. Verify that the walkthrough and local export work without provider credentials.
 
 ## M7 Release readiness
@@ -359,14 +359,14 @@ Use the [side-by-side product screenshots](https://chatgpt.com/space/page_aa12fe
 
 ### M7.02 Performance and accessibility
 
-- [ ] Pin a roughly 1,000-file fixture, query set and mutation sequence. Record bytes, hardware, storage, build mode, versions, cache state, repetitions and raw timings.
-- [ ] Compare cold scan, warm search p95 and eligible single-file refresh with the proposed targets of 30 s, 200 ms and 2 s respectively. Report measured gaps and profile the slowest stage before changing limits.
+- [x] Pin a roughly 1,000-file fixture, query set and mutation sequence. Record bytes, hardware, storage, build mode, versions, cache state, repetitions and raw timings.
+- [x] Compare cold scan, warm search p95 and eligible single-file refresh with the proposed targets of 30 s, 200 ms and 2 s respectively. Report measured gaps and profile the slowest stage before changing limits.
 - [ ] Check graph truncation, paging, responsiveness and cancellation under load. Repeat with optional models disabled and enabled when included.
 - [ ] Complete primary workflows with keyboard only. Test focus order, screen reader labels, progress announcements, high text scaling, both themes, narrow windows and status cues without color.
 
 ### M7.03 Packaging and distribution
 
-- [ ] Build a versioned Windows package from the recorded revision and lockfiles. Document runtime prerequisites, supported architectures, artifact hashes and signing status. Verify additional platforms separately before listing support.
+- [x] Build a versioned Windows package from the recorded revision and lockfiles. Document runtime prerequisites, supported architectures, artifact hashes and signing status. Verify additional platforms separately before listing support.
 - [ ] Install on a clean test system. Launch without the development server. Test first scan, restart, update, local data removal and uninstall. Document retained user artifacts and recovery steps.
 - [ ] Review project name, licensing, third-party notices, dataset rights and model redistribution rights before public distribution. Apache-2.0 remains a proposal until adopted by the owner.
 - [ ] Inspect packages, logs and sample exports for private paths, source, credentials and unexpected assets. Verify offline operation and requested webview permissions on the packaged build.
@@ -424,9 +424,13 @@ Each row links the PRD requirement to its primary work. M7 rechecks every requir
 
 ## Completion record
 
+### Windows repository workbench
+
+The [Windows verification record](../docs/WORKBENCH_RESULTS.md) covers WB.01–WB.06, M5.02–M5.03, M6C.01 and the exercised M7 items. It records the commands, benchmarks, reference access limitation, and remaining release gates.
+
 ### Repository workbench planning
 
-FR-34–39 and WB.01–WB.06 define proposed work. The planning review checked local Markdown links and anchors, tables, requirement mappings, and Git diff whitespace. No application verification was run for these requirements. All six workbench tasks remain unchecked.
+The original FR-34–39 and WB.01–WB.06 planning review checked local Markdown links, anchors, tables, requirement mappings, and Git diff whitespace. The Windows workbench record above covers later implementation and verification.
 
 ### Desktop wiki Windows verification
 
