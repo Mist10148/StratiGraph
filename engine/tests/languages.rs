@@ -20,6 +20,25 @@ fn mixed_repository() -> Result<()> {
     assert_eq!(r.languages["Python"].syntax_errors, 1);
     assert_eq!(r.languages["TypeScript"].files, 2);
     let a = s.analyze(s.snapshot()?.unwrap().id)?;
+    let dashboard = s.metrics(
+        a.snapshot.clone(),
+        strata::metrics::Filter {
+            language: Some("TypeScript".into()),
+            ..Default::default()
+        },
+    )?;
+    assert_eq!(dashboard.languages.values().sum::<usize>(), 6);
+    assert_eq!(dashboard.languages["TypeScript"], 2);
+    assert_eq!(dashboard.totals.files, 2);
+    assert_eq!(dashboard.totals.files_with_complexity, 0);
+    assert_eq!(
+        dashboard
+            .rows
+            .iter()
+            .map(|row| row.path.as_str())
+            .collect::<Vec<_>>(),
+        ["entry.ts", "sample.tsx"]
+    );
     for (path, qualified) in [
         ("main.py", "Pipeline::run::local"),
         ("main.py", "job"),
