@@ -266,6 +266,17 @@ fn comparison_reports_indexed_drift_and_gates_incompatible_versions() -> Result<
     assert_eq!(comparison.base.revision, Some(base.to_string()));
     assert_eq!(comparison.head.revision, Some(head.to_string()));
     let changes = comparison.changes.unwrap();
+    assert_eq!(changes.modules.total, 1);
+    let module = &changes.modules.items[0];
+    assert_eq!(
+        (
+            module.module.as_str(),
+            module.added,
+            module.removed,
+            module.modified
+        ),
+        (".", 1, 1, 4)
+    );
     assert_eq!(changes.files.added.items[0].path, "new.rs");
     assert_eq!(changes.files.removed.items[0].path, "old.rs");
     assert!(changes

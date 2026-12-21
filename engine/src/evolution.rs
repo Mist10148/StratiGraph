@@ -35,12 +35,21 @@ pub struct SnapshotIdentity {
 
 #[derive(Serialize)]
 pub struct Changes {
+    pub modules: Limited<ModuleChange>,
     pub files: Difference<FileEvidence>,
     pub symbols: Difference<Declaration>,
     pub relationships: Difference<Step>,
     pub cycles: Difference<CycleEvidence>,
     pub metrics: Limited<MetricChange>,
     pub rename_candidates: Limited<RenameCandidate>,
+}
+
+#[derive(Default, Serialize)]
+pub struct ModuleChange {
+    pub module: String,
+    pub added: usize,
+    pub removed: usize,
+    pub modified: usize,
 }
 
 #[derive(Serialize)]
@@ -397,7 +406,30 @@ fn changes(
         }),
         limit,
     );
+    // Count the complete indexed scope before taking the display limit.
+    let mut modules = BTreeMap::<&str, ModuleChange>::new();
+    for (path, node) in &old {
+        let tally = modules.entry(&node.package).or_default();
+        match new.get(path) {
+            None => tally.removed += 1,
+            Some(other) if node.hash != other.hash => tally.modified += 1,
+            Some(_) => {}
+        }
+    }
+    for (path, node) in &new {
+        if !old.contains_key(path) {
+            modules.entry(&node.package).or_default().added += 1;
+        }
+    }
+    let modules = limited(
+        modules.into_iter().filter_map(|(name, mut count)| {
+            count.module = name.into();
+            (count.added + count.removed + count.modified > 0).then_some(count)
+        }),
+        limit,
+    );
     Ok(Changes {
+        modules,
         files: difference(
             old.into_iter().map(|(path, n)| (path, file(n))).collect(),
             new.into_iter().map(|(path, n)| (path, file(n))).collect(),
