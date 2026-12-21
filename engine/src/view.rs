@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 #[derive(Debug, Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
 pub struct Filter {
+    pub overview: bool,
     pub center: Option<i64>,
     pub depth: usize,
     pub nodes: usize,
@@ -45,7 +46,7 @@ impl Analysis {
             "Filter exceeds limits"
         );
         let mut result = json!({"snapshot":self.snapshot,"definitions":self.definitions,"projection":self.projection,"limitations":self.limitations,"unresolved":self.unresolved,"similarity_available":self.similarity_available,"cycles":self.findings.iter().filter(|r|r.rule=="imports.cycle.v1").count(),"total":self.sites.len(),"files":self.nodes.len()});
-        if f.depth == 0 {
+        if f.depth == 0 && !f.overview {
             let query = f.scope.to_lowercase();
             let mut rows: Vec<_> = self
                 .findings
@@ -93,6 +94,14 @@ impl Analysis {
             (f.package.is_empty() || f.package == n.package)
                 && n.path.to_lowercase().contains(&query)
         };
+        if f.overview {
+            ensure!(
+                f.center.is_none() && f.direction == "both",
+                "Repository graph cannot have a center or direction filter"
+            );
+            self.overview(&f, matches, &mut result);
+            return Ok(result);
+        }
         let center = match f.center {
             Some(id) => {
                 ensure!(self.nodes.contains_key(&id), "File expired");
@@ -152,12 +161,120 @@ impl Analysis {
                 }
             }
         }
-        let packages: BTreeSet<_> = self.nodes.values().map(|n| &n.package).collect();
-        result["packages"] = json!(packages.iter().take(100).collect::<Vec<_>>());
+        let packages_truncated = self.graph_packages(&mut result);
         result["center"] = json!(center);
         result["nodes"] = json!(ids.iter().map(|id| &self.nodes[id]).collect::<Vec<_>>());
         result["edges"] = json!(edges.values().collect::<Vec<_>>());
-        result["truncated"] = json!(truncated || packages.len() > 100);
+        result["truncated"] = json!(truncated || packages_truncated);
         Ok(result)
     }
+
+    fn graph_packages(&self, result: &mut Value) -> bool {
+        let packages: BTreeSet<_> = self.nodes.values().map(|n| &n.package).collect();
+        result["packages"] = json!(packages.iter().take(100).collect::<Vec<_>>());
+        packages.len() > 100
+    }
+
+    fn overview(&self, f: &Filter, matches: impl Fn(&i64) -> bool, result: &mut Value) {
+        let mut files: Vec<_> = self.nodes.keys().copied().filter(matches).collect();
+        files.sort_unstable_by_key(|id| &self.nodes[id].path);
+        let mut neighbors: BTreeMap<_, Vec<_>> = files.iter().map(|&id| (id, Vec::new())).collect();
+        let links: Vec<_> = self
+            .sites
+            .iter()
+            .filter_map(|site| {
+                let target = site.target?;
+                (f.kind.is_none_or(|kind| kind == site.kind)
+                    && neighbors.contains_key(&site.source)
+                    && neighbors.contains_key(&target))
+                .then_some((site, target))
+            })
+            .collect();
+        let ids: BTreeSet<_> = if files.len() <= f.nodes {
+            files.iter().copied().collect()
+        } else {
+            for &(site, target) in &links {
+                if site.source != target {
+                    neighbors.get_mut(&site.source).unwrap().push(target);
+                    neighbors.get_mut(&target).unwrap().push(site.source);
+                }
+            }
+            sample_components(&files, &neighbors, f.nodes)
+        };
+        // A repeated reference must not crowd out a different dependency.
+        let mut pairs = BTreeSet::new();
+        let mut edges = Vec::new();
+        let mut repeats = Vec::new();
+        for &(site, target) in &links {
+            if ids.contains(&site.source) && ids.contains(&target) {
+                if pairs.insert((site.source, target)) {
+                    edges.push(site);
+                    if edges.len() == f.edges {
+                        break;
+                    }
+                } else if repeats.len() < f.edges {
+                    repeats.push(site);
+                }
+            }
+        }
+        edges.extend(repeats.into_iter().take(f.edges - edges.len()));
+        let packages_truncated = self.graph_packages(result);
+        result["center"] = Value::Null;
+        result["filtered_files"] = json!(files.len());
+        result["filtered_links"] = json!(links.len());
+        result["nodes"] = json!(files
+            .iter()
+            .filter(|id| ids.contains(id))
+            .map(|id| &self.nodes[id])
+            .collect::<Vec<_>>());
+        result["edges"] = json!(edges);
+        result["truncated"] =
+            json!(ids.len() < files.len() || edges.len() < links.len() || packages_truncated);
+    }
+}
+
+fn sample_components(
+    files: &[i64],
+    neighbors: &BTreeMap<i64, Vec<i64>>,
+    limit: usize,
+) -> BTreeSet<i64> {
+    let mut seen = BTreeSet::new();
+    let mut components = VecDeque::new();
+    // Visit linked components before isolated files so a small limit still shows dependencies.
+    for &root in files.iter().filter(|id| !neighbors[id].is_empty()) {
+        if !seen.insert(root) {
+            continue;
+        }
+        let mut queue = VecDeque::from([root]);
+        let mut sample = Vec::new();
+        while let Some(id) = queue.pop_front() {
+            if sample.len() < limit {
+                sample.push(id);
+            }
+            queue.extend(neighbors[&id].iter().copied().filter(|id| seen.insert(*id)));
+        }
+        components.push_back(sample.into_iter());
+    }
+    let mut ids = BTreeSet::new();
+    for component in &mut components {
+        ids.extend(component.take((limit - ids.len()).min(2)));
+    }
+    // Give isolates space before filling the rest of the map with linked files.
+    let mut isolated = files.iter().copied().filter(|id| !seen.contains(id));
+    ids.extend(
+        isolated
+            .by_ref()
+            .take((limit - ids.len()).min((limit / 4).max(1))),
+    );
+    while ids.len() < limit {
+        let Some(mut component) = components.pop_front() else {
+            ids.extend(isolated.take(limit - ids.len()));
+            break;
+        };
+        if let Some(id) = component.next() {
+            ids.insert(id);
+            components.push_back(component);
+        }
+    }
+    ids
 }

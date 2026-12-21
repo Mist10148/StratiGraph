@@ -167,3 +167,70 @@ fn package_paging_and_limits() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn repository_graph_spans_components_and_isolates() -> Result<()> {
+    use strata::{view::Filter, Kind};
+    let dir = tempfile::tempdir()?;
+    let data = tempfile::tempdir()?;
+    for package in ["one", "two"] {
+        let src = dir.path().join(package).join("src");
+        fs::create_dir_all(&src)?;
+        fixture(&src)?;
+    }
+    fs::write(dir.path().join("build.rs"), "fn main() {}")?;
+    let store = Store::open(dir.path(), data.path())?;
+    store.index(|_| Ok(()), |tx| Ok(tx.commit()?))?;
+    let analysis = store.analyze(SnapshotId(1))?;
+    let filter = || Filter {
+        overview: true,
+        nodes: 6,
+        edges: 4,
+        direction: "both".into(),
+        kind: Some(Kind::Imports),
+        ..Default::default()
+    };
+    let view = analysis.view(filter())?;
+    let nodes = view["nodes"].as_array().unwrap();
+    assert_eq!(view["filtered_files"], 11);
+    assert_eq!(view["filtered_links"], 10);
+    assert_eq!(nodes.len(), 6);
+    assert_eq!(view["edges"].as_array().unwrap().len(), 4);
+    assert_eq!(view["truncated"], true);
+    assert!(view["center"].is_null());
+    assert!(nodes.iter().any(|node| node["path"] == "build.rs"));
+    for package in ["one", "two"] {
+        assert!(
+            nodes
+                .iter()
+                .filter(|node| node["package"] == package)
+                .count()
+                >= 2
+        );
+    }
+    for edge in view["edges"].as_array().unwrap() {
+        for endpoint in ["source", "target"] {
+            assert!(nodes.iter().any(|node| node["id"] == edge[endpoint]));
+        }
+    }
+    assert_eq!(view, analysis.view(filter())?);
+    let isolate = analysis.view(Filter {
+        path: "BUILD.RS".into(),
+        ..filter()
+    })?;
+    assert_eq!(isolate["filtered_files"], 1);
+    assert_eq!(isolate["filtered_links"], 0);
+    assert_eq!(isolate["truncated"], false);
+    let empty = analysis.view(Filter {
+        path: "missing".into(),
+        ..filter()
+    })?;
+    assert_eq!(empty["nodes"], serde_json::json!([]));
+    assert!(analysis
+        .view(Filter {
+            center: Some(-1),
+            ..filter()
+        })
+        .is_err());
+    Ok(())
+}
