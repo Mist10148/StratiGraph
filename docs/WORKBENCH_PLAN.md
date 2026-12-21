@@ -8,6 +8,8 @@ The current app already has a generated wiki, file and symbol search, bounded st
 
 ## Product research and design direction
 
+The [visual references brief](https://chatgpt.com/space/page_aa12feaa28f48191b914ce9c6cab0da5) collects product screenshots for design review.
+
 | Reference | Pattern in the product | Proposed StratiGraph behavior |
 |---|---|---|
 | Google Code Wiki | A repository guide with source links, architecture, class and sequence diagrams, and contextual Q&A. [Product announcement](https://developers.googleblog.com/introducing-code-wiki-accelerating-your-code-understanding/) | Start with a repository overview and module guides. Link to indexed symbols and types. Offer a static sequence view for supported calls and show coverage beside the guide. |
@@ -16,6 +18,7 @@ The current app already has a generated wiki, file and symbol search, bounded st
 | SciTools Understand | Directional dependency and call views, side-by-side incoming and outgoing relationships, revision comparisons, and metrics treemaps. [Dependency views](https://documentation.scitools.com/graphs/Dependencies.html) · [Metrics and graphs](https://scitools.com/features) | Offer inbound, outbound, and combined graph modes anchored on the selection. Show added and removed relationships in a compare view. Make metric size and color encodings explicit. |
 | CodeScene | Interactive hotspots, change coupling, and trends for configured architectural components. [Hotspot guide](https://docs.enterprise.codescene.io/latest/guides/technical/hotspots.html) · [Coupling views](https://helpcenter.codescene.com/help/articles/1844075-how-to-assess-coupling-health-in-codescene) · [Component trends](https://helpcenter.codescene.com/articles/8550993-how-do-i-see-code-health-for-a-specific-folder) | Use folder or module scope, a visible Git window, and drill-down from ranked files to measurements and commits. Show raw inputs and keep co-change separate from static dependencies. |
 | Sourcegraph | Scope-aware search, definition and reference navigation, and charts derived from indexed code. [Code Search](https://sourcegraph.com/docs/code-search) · [Code Navigation](https://sourcegraph.com/docs/code-navigation) · [Code Insights](https://sourcegraph.com/docs/code-insights) | Add visible path, symbol kind, and language filters within the selected repository and snapshot. Distinguish text matches from resolved references. Let a chart selection open the files or revision that contributed to it. |
+| Obsidian | Local notes with links, backlinks, and a graph focused on the current note. [Obsidian](https://obsidian.md/) · [Backlinks](https://obsidian.md/help/plugins/backlinks) · [Graph view](https://obsidian.md/help/plugins/graph) | Let users link saved investigations and discover which other notes refer to the same investigation or evidence. Keep user-authored links distinct from the analyzer’s dependency graph. |
 
 Use StratiGraph’s own layout, visual identity, and interaction details. The references guide workflows and information hierarchy. The visual specification is in the [desktop interface guide](UI_UX.md#planned-repository-workbench).
 
@@ -39,4 +42,5 @@ Verify the path on a labeled fixture that includes a resolved cross-file call an
 
 - The repository scope and snapshot stay visible in every view. The core works locally with read-only analysis and no provider credentials. Workspace navigation, charts, summaries, and exports preserve the existing [evidence rules](ARCHITECTURE.md#identity-and-evidence) and [privacy controls](PRIVACY.md).
 - Runtime tracing, product usage telemetry, and an organization-wide search index are outside this workbench plan. Structural and Git statistics are in scope.
+- Keep local scan diagnostics, runtime observability, and product usage analytics as visual references. Revisit telemetry scope before scheduling implementation.
 - Validate default graph density and pane sizes during desktop usability checks. Choose the shareable format and narration approach after reviewing the interactive walkthrough on real code.
