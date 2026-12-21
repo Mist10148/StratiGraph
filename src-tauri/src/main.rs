@@ -125,6 +125,19 @@ enum Request {
         file: FileId,
         entity: strata::EntityId,
     },
+    WalkthroughPreview {
+        snapshot: SnapshotId,
+        file: FileId,
+        entity: strata::EntityId,
+        route: usize,
+    },
+    ExportWalkthrough {
+        snapshot: SnapshotId,
+        file: FileId,
+        entity: strata::EntityId,
+        route: usize,
+        preview: String,
+    },
     WikiSearch {
         snapshot: SnapshotId,
         question: String,
@@ -411,6 +424,41 @@ impl Desktop {
                 let s = store.clone();
                 drop(selected);
                 return Ok(json!(s.walkthrough(snapshot, file, entity)?));
+            }
+            Request::WalkthroughPreview {
+                snapshot,
+                file,
+                entity,
+                route,
+            } => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.walkthrough_preview(snapshot, file, entity, route)?));
+            }
+            Request::ExportWalkthrough {
+                snapshot,
+                file,
+                entity,
+                route,
+                preview,
+            } => {
+                let s = store.clone();
+                drop(selected);
+                anyhow::ensure!(
+                    preview.len() <= 64 * 1024
+                        && s.walkthrough_preview(snapshot, file, entity, route)? == preview,
+                    "The walkthrough changed. Review the current preview."
+                );
+                let Some(path) = rfd::FileDialog::new()
+                    .set_title("Save the reviewed walkthrough")
+                    .set_file_name("stratigraph-walkthrough.txt")
+                    .add_filter("Plain text", &["txt"])
+                    .save_file()
+                else {
+                    return Ok(json!(false));
+                };
+                s.write_walkthrough(&preview, &path)?;
+                return Ok(json!(true));
             }
             Request::WikiSearch { snapshot, question } => {
                 let s = store.clone();

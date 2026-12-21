@@ -2,7 +2,7 @@ use crate::{resolver::Site, FileId, Hit, SnapshotId, Store};
 use anyhow::{ensure, Context, Result};
 use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, fmt::Write as _, io::Write as _, path::Path};
 
 const PAGE_SIZE: usize = 40;
 
@@ -221,6 +221,114 @@ impl Store {
         })
     }
 
+    /// Render the exact local export without source excerpts or absolute paths.
+    pub fn walkthrough_preview(
+        &self,
+        snapshot: SnapshotId,
+        file: FileId,
+        entity: crate::EntityId,
+        route: usize,
+    ) -> Result<String> {
+        let walkthrough = self.walkthrough(snapshot.clone(), file, entity)?;
+        let path = walkthrough
+            .paths
+            .get(route)
+            .context("Walkthrough path is unavailable")?;
+        let identity = crate::evolution::identity(&self.connect()?, snapshot.clone())?;
+        let title = walkthrough
+            .entry
+            .symbol
+            .as_ref()
+            .context("Missing entry declaration")?;
+        let mut content = String::new();
+        writeln!(content, "StratiGraph Rust walkthrough")?;
+        writeln!(
+            content,
+            "Entry: {} at {}:{}",
+            text_field(&title.qualified),
+            text_field(&walkthrough.entry.path),
+            title.span.line
+        )?;
+        writeln!(content, "Snapshot #{}", snapshot.0)?;
+        if let Some(revision) = identity.revision {
+            writeln!(content, "Revision: {}", text_field(&revision))?;
+        }
+        writeln!(content, "Resolver: {}", identity.resolver)?;
+        writeln!(
+            content,
+            "Static call sites. Runtime order is unknown. No source excerpts are included."
+        )?;
+        writeln!(
+            content,
+            "Coverage: {} indexed files; {} indexing failures; truncated index: {}.",
+            identity.coverage.indexed, identity.coverage.failed, identity.coverage.truncated
+        )?;
+        writeln!(
+            content,
+            "Entry calls truncated: {}. Path limit: four call sites.\n",
+            walkthrough.truncated
+        )?;
+        for (index, link) in path.steps.iter().enumerate() {
+            let site = &link.site;
+            let target = match (&link.target_path, site.candidates.as_slice()) {
+                (Some(path), [target]) if Some(target.file) == site.target => {
+                    format!(
+                        "{} at {}:{}:{}",
+                        text_field(&target.symbol),
+                        text_field(path),
+                        target.span.line,
+                        target.span.column
+                    )
+                }
+                _ => format!("Unresolved ({})", text_field(&site.reason)),
+            };
+            writeln!(
+                content,
+                "{}. {} calls {} at {}:{}:{} (bytes {}..{})",
+                index + 1,
+                text_field(&site.owner),
+                text_field(&site.name),
+                text_field(&link.path),
+                site.span.line,
+                site.span.column,
+                site.span.start,
+                site.span.end
+            )?;
+            writeln!(content, "   Target: {target}")?;
+        }
+        writeln!(content, "\nStop: {}", path.stop)?;
+        Ok(content)
+    }
+
+    pub fn write_walkthrough(&self, preview: &str, destination: &Path) -> Result<()> {
+        ensure!(
+            preview.len() <= 64 * 1024,
+            "Walkthrough export exceeds the size limit"
+        );
+        ensure!(
+            destination
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("txt")),
+            "Choose a .txt export filename"
+        );
+        let directory =
+            dunce::canonicalize(destination.parent().context("Choose an export folder")?)?;
+        ensure!(
+            !directory.starts_with(&self.root),
+            "Choose a folder outside the analyzed repository"
+        );
+        let name = destination
+            .file_name()
+            .context("Choose an export filename")?;
+        let mut output = tempfile::NamedTempFile::new_in(&directory)?;
+        output.write_all(preview.as_bytes())?;
+        output.as_file().sync_all()?;
+        output
+            .persist_noclobber(directory.join(name))
+            .context("Choose a new export filename. Existing files are kept.")?;
+        Ok(())
+    }
+
     /// Build a local, read-only answer from this snapshot alone.
     pub fn wiki_summary(&self, snapshot: SnapshotId, question: &str) -> Result<Vec<Hit>> {
         let hits = self.wiki_search(snapshot.clone(), question)?;
@@ -337,6 +445,18 @@ fn follow_calls(
         .collect()
 }
 
+fn text_field(value: &str) -> String {
+    let mut escaped = String::new();
+    for letter in value.chars() {
+        if letter.is_control() {
+            escaped.extend(letter.escape_default());
+        } else {
+            escaped.push(letter);
+        }
+    }
+    escaped
+}
+
 fn validate_evidence(hits: &[Hit]) -> Result<()> {
     ensure!(
         hits.len() <= 8 && serde_json::to_vec(hits)?.len() <= 32 * 1024,
@@ -411,6 +531,34 @@ mod tests {
                 branch.entity.clone().unwrap()
             )
             .is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn walkthrough_export_matches_preview_and_writes_outside_repository() -> Result<()> {
+        let project = tempfile::tempdir()?;
+        let data = tempfile::tempdir()?;
+        let exports = tempfile::tempdir()?;
+        let source = project.path().join("lib.rs");
+        let input = b"fn start() { worker(); }\nfn worker() {}\n";
+        std::fs::write(&source, input)?;
+        let store = Store::open(project.path(), data.path())?;
+        store.index(|_| Ok(()), |tx| Ok(tx.commit()?))?;
+        let snapshot = store.snapshot()?.unwrap().id;
+        let entry = store.search(snapshot.clone(), "start", 0, false)?.remove(0);
+        let content = store.walkthrough_preview(snapshot, entry.file, entry.entity.unwrap(), 0)?;
+        assert!(content.contains("start calls worker at lib.rs:1:"));
+        assert!(content.contains("Target: worker at lib.rs:2:"));
+        assert!(!content.contains("fn worker()"));
+        assert!(store
+            .write_walkthrough(&content, &project.path().join("review.txt"))
+            .is_err());
+        let target = exports.path().join("review.txt");
+        store.write_walkthrough(&content, &target)?;
+        assert_eq!(std::fs::read_to_string(&target)?, content);
+        assert!(store.write_walkthrough("different", &target).is_err());
+        assert_eq!(std::fs::read_to_string(&target)?, content);
+        assert_eq!(std::fs::read(source)?, input);
         Ok(())
     }
 
