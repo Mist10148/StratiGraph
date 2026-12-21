@@ -1,6 +1,6 @@
 # StratiGraph product requirements
 
-**Status** — See the [roadmap](docs/ROADMAP.md) and [phase checklist](tasks/phase_tasks.md) for verified Windows scope. FR-34 through FR-39 describe the proposed [repository workbench](docs/WORKBENCH_PLAN.md).
+**Status** — See the [roadmap](docs/ROADMAP.md) and [phase checklist](tasks/phase_tasks.md) for verified Windows scope. FR-34 through FR-39 describe the [repository workbench](docs/WORKBENCH_PLAN.md).
 
 StratiGraph will help developers answer two questions about unfamiliar code. Where is a symbol defined? Which other files deserve review if it changes? The first release target is a Windows desktop explorer for local Rust projects. Later releases add structural analysis, history and evaluated predictions.
 

@@ -24,6 +24,7 @@ Treat the selected repository, imported artifacts and model output as untrusted 
 | Structural data | Reference names, candidates, hashes, metrics and local suppression reasons, parse metadata, normalized token kind IDs and similarity pairs in SQLite | Rescan or remove the index. Avoid sensitive text in reasons. |
 | Historical snapshot data | Up to eight commit-indexed snapshots containing commit IDs, paths, hashes and derived records in the same local SQLite index | Remove index or let older historical snapshots expire. Text is read from local Git objects on demand. |
 | Tracked GitHub data | Active revision and local index, cached supported source files, and last selected repository and branch in application data. Fine-grained token in Windows Credential Manager | Disconnect to stop tracking and remove the saved token. Remove the index to also clear cached source |
+| Investigations | User-authored questions, findings, links and snapshot-bound citation coordinates in the repository's local database | Delete the individual investigation. Removing the index retains notes and leaves its citations unavailable. |
 | Exported reports | User-selected destination | Preview included fields and redact sensitive content |
 
 Explain which artifacts will remain before deleting an index. Never delete source files. User-created exports may outlive the index.
@@ -41,6 +42,10 @@ Explicitly opening a GitHub repository permits read-only branch and archive requ
 Wiki generation and evidence retrieval use the local index. The optional Gemini route uses an environment-provided API key. It filters credential-like paths and identifiers and redacts excerpts containing quoted literals or common credential markers. The limited payload includes the question, relative paths, short declaration excerpts, line numbers, and evidence IDs. Review the exact JSON and Google destination before approving each request. Previews expire after five minutes and are usable once. The key stays separate from the preview and request body.
 
 An answer contains generated claims with citation IDs. The app rejects unknown citations and keeps local search results available when the provider abstains, times out or fails. Inspect the cited evidence to assess whether it supports the claim.
+
+## Workbench exports
+
+The walkthrough preview shows the exact plain-text file before saving. It contains relative paths, declaration and call names, source coordinates, snapshot and revision identifiers, and coverage limits. Review those identifiers before sharing. Exports omit source excerpts and are written to a new file outside the analyzed root. Investigations and their attached evidence stay local.
 
 ## Optional explanations in M6
 

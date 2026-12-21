@@ -55,6 +55,14 @@ The [workbench plan](WORKBENCH_PLAN.md) builds on the same Rust runtime and publ
 - **Metrics.** Project file and module rows from existing versioned measures. Return units, scope, coverage, aggregation method and denominators where applicable. Preserve unavailable values and emit gaps for incompatible history samples. Frontend visuals use these records without recalculating analysis.
 - **Saved investigations and export.** Plan local repository-scoped storage for notes, questions, answers, pinned snapshot and evidence references. Keep user records separate from derived analysis. On deletion or eviction, show affected links as unavailable. Use the shared source hash and ownership checks on every evidence open. Apply a local export preview and existing hosted consent controls, including any future hosted narration.
 
+### Implemented workbench storage and projections
+
+- Explorer queries return bounded pages from the selected repository database. Search distinguishes exact indexed definitions, other indexed names, paths, and locally resolved sites. Refresh rebinds the selection by relative path and exact qualified name and kind. Original file IDs and spans remain bound to the old snapshot.
+- The walkthrough starts at a snapshot-owned declaration. Rust follows indexed sites inside the entry and target spans. It limits the number of entry calls and steps and uses the same source hash check as Explorer.
+- Revision comparisons count changed modules before truncating the detail lists. Metrics read versioned per-file values through a SQLite read transaction and compare retained revision points only when producer and scan settings match.
+- Schema 6 keeps user-authored investigations and note links in the repository database. Citations retain the original snapshot, file ID and source span after index eviction or removal. The source reader still checks the recorded hash whenever the cited snapshot is available.
+- The walkthrough export uses the exact preview returned by Rust. The save request recomputes it for the same snapshot and path and uses a native file picker. It writes to a new text file outside the analyzed root.
+
 ## Proposed modules
 
 Start with modules in one stable Rust crate if useful. Split packages as responsibilities grow. Use Tree-sitter grammars for syntax, ignore rules for discovery, BLAKE3 for fingerprints and rusqlite with FTS5 for search. Later candidates include clap, petgraph and git2. Verify dependencies in small builds before pinning versions.

@@ -2,7 +2,7 @@
 
 StratiGraph is a local desktop workbench for exploring Rust, Python, JavaScript and TypeScript source. Structural resolution and similarity focus on Rust. Index a folder, search for a declaration and inspect its exact source range without running the project.
 
-**Windows preview** · [History and impact results](docs/M4_RESULTS.md) · [Refresh and language results](docs/M3_RESULTS.md) · [Structural acceptance](docs/M2_RESULTS.md) · [M1 baseline](docs/M1_RESULTS.md) · [Known limits](docs/CAPABILITIES.md)
+**Windows preview** · [Workbench verification](docs/WORKBENCH_RESULTS.md) · [History and impact results](docs/M4_RESULTS.md) · [Refresh and language results](docs/M3_RESULTS.md) · [Structural acceptance](docs/M2_RESULTS.md) · [M1 baseline](docs/M1_RESULTS.md) · [Known limits](docs/CAPABILITIES.md)
 
 ## Run on Windows
 
@@ -28,7 +28,7 @@ The executable embeds the frontend. It needs no development server, API key or G
 
 1. Choose **Open folder** and select a local folder containing supported source files. Review the scan limits and excluded names in **Settings**.
 2. Select **Start scan**. Overview reports indexed files, declarations, skipped entries and syntax diagnostics.
-3. Open **Explorer**. Search by relative path or qualified name, such as `Store::source` in this repository. Select a result to see syntax colors and its exact source range.
+3. Open **Explorer**. Use Names, Paths, or Resolved references. Search by relative path or qualified name, such as `Store::source` in this repository. Filter by path, language, or declaration kind. Select a result to see its source or exact indexed span.
 4. StratiGraph refreshes an indexed local project after changes while it is selected. Use **Refresh** to check immediately or **Rescan** for a full build. Cancelling leaves the previous snapshot searchable. Reopen the same folder after restart to load its index.
 5. Select **File graph** from a result or open **Architecture**. Choose a node, adjust direction and link type, then expand. Zoom with Ctrl + scroll or focus the map and press `+` or `-`. Press `0` to reset. Use the relationship list to open evidence or a definition.
 6. Open **Analysis** to inspect cycle paths and unresolved calls. Filter by path, rule, severity or certainty. Confirm the finding scope and enter a reason to suppress it. Choose **Include suppressed** to restore it. New suppressions expire if the rule or its evidence changes. Review similarity candidates using both file links and the Jaccard score.
@@ -36,7 +36,7 @@ The executable embeds the frontend. It needs no development server, API key or G
 7. Open **Impact** or use the button beside a file in Explorer. Choose an indexed snapshot and trace direct and transitive consumers. Expand a path to open its source evidence. Historical co-change has its own list.
 8. Open **Evolution** to inspect a bounded Git history and index two commits for comparison. Select the base and head snapshots to review coverage, files, declarations, edges, cycles and metric changes. Historical evidence opens the indexed commit's bytes.
 
-Older indexes preserve search. Rescan after upgrading to create current structural data. Schema 5 indexes need an M4 or newer build. Indexes live under `%LOCALAPPDATA%\app.stratigraph.desktop\indexes`. Settings → **Remove index** deletes that project's snapshot records while retaining settings and source. The database can retain allocated space. For test commands see [Contributing](CONTRIBUTING.md).
+Older indexes preserve search. Rescan after upgrading to create current structural data. The current workbench upgrades indexes to schema 6. Use a schema 6 build after upgrade. Indexes live under `%LOCALAPPDATA%\app.stratigraph.desktop\indexes`. Settings → **Remove index** deletes that project's snapshot records while retaining settings, investigation notes, and source. Removed snapshots can leave saved citations unavailable. The database can retain allocated space. For test commands see [Contributing](CONTRIBUTING.md).
 
 ## Repository wiki and GitHub tracking
 
@@ -45,6 +45,17 @@ Open **Wiki** after indexing to browse a repository guide, file references, decl
 To follow a GitHub repository, choose **Open GitHub**, paste its `https://github.com/owner/repository` URL, and enter a branch or leave it blank to use the default branch. A private repository requires a fine-grained GitHub token with read access to that repository’s contents. StratiGraph checks the tracked branch while it is selected and links remote citations to the indexed commit on GitHub. The last complete wiki is available offline. Use **Settings** to disconnect or remove the cached index and source.
 
 Optional Gemini answers use `STRATIGRAPH_GEMINI_API_KEY` from the environment that launches StratiGraph. Set `STRATIGRAPH_GEMINI_MODEL` to choose another Gemini model. Use **Preview Gemini request** after finding local evidence and review the destination and exact payload before approving. [Privacy and local data](docs/PRIVACY.md#repository-wiki-and-github).
+
+## Repository workbench
+
+The top navigation keeps the repository and active snapshot visible. Open a file or declaration from Explorer, follow it through Wiki and Architecture, and return to source. Refresh resolves the selection in the replacement snapshot. If a declaration or file disappears, the app reports the missing selection.
+
+- **Wiki walkthroughs.** Choose a Rust declaration and open **Walkthrough**. Select a call path and follow each exact call site and resolved target. The static view identifies branches, cycles, unresolved targets, and limits. Preview the selected path as plain text before saving a new file outside the analyzed repository.
+- **Evolution.** Index two local commits and select base and head. The change story groups indexed changes by module and links back to each revision. Scoped dependency impact and historical co-change have separate views.
+- **Metrics.** Rank a folder or file scope by physical lines or approximate complexity. The treemap uses physical lines for area and complexity for color. The table offers keyboard access to the same files. The trend shows retained revisions in indexing order and identifies incompatible or missing measurements.
+- **Investigations.** Save local questions, findings, and open questions with pinned source citations. Link notes and follow backlinks or find notes that cite the active file. A citation stays with its original snapshot even after refresh.
+
+Switch between light and dark pink claymorphism themes in the workbench header. The [verification record](docs/WORKBENCH_RESULTS.md) lists tested workflows and remaining release gates.
 
 ## Windows CLI
 

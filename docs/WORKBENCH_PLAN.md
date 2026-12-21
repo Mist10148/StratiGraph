@@ -4,7 +4,7 @@
 
 This plan helps developers learn an unfamiliar repository, understand what changed, and decide what deserves a closer look. A local Windows desktop workspace will connect the repository guide, symbol search, architecture, history, and measurements through source evidence.
 
-The current app already has a generated wiki, file and symbol search, bounded static call paths, dependency views, impact analysis, and Git comparisons. The work below is proposed. The first walkthrough targets supported Rust code. See [current coverage](CAPABILITIES.md) and the [desktop verification record](../tasks/phase_tasks.md#desktop-wiki-windows-verification).
+The workbench connects the generated wiki, file and symbol search, bounded static call paths, dependency views, impact analysis, and Git comparisons. The [Windows verification record](WORKBENCH_RESULTS.md) describes the implemented views and open acceptance checks. The first walkthrough targets supported Rust code. See [current coverage](CAPABILITIES.md) and the [desktop verification record](../tasks/phase_tasks.md#desktop-wiki-windows-verification).
 
 ## Product research and design direction
 
@@ -22,7 +22,7 @@ The [visual references brief](https://chatgpt.com/space/page_aa12feaa28f48191b91
 
 Use the product references for workflows and information hierarchy. Apply StratiGraph’s own pink claymorphism design across desktop views, including settings, dialogs, and feedback states. The [desktop interface guide](UI_UX.md#pink-claymorphism) defines the shared palette and interaction states. The [visual references brief](https://chatgpt.com/space/page_aa12feaa28f48191b914ce9c6cab0da5) contains the Investigations mockup.
 
-## Proposed delivery order
+## Delivery order
 
 | Order | Outcome | Why it comes here |
 |---|---|---|
@@ -43,4 +43,4 @@ Verify the path on a labeled fixture that includes a resolved cross-file call an
 - The repository scope and snapshot stay visible in every view. The core works locally with read-only analysis and no provider credentials. Workspace navigation, charts, summaries, and exports preserve the existing [evidence rules](ARCHITECTURE.md#identity-and-evidence) and [privacy controls](PRIVACY.md).
 - Runtime tracing, product usage telemetry, and an organization-wide search index are outside this workbench plan. Structural and Git statistics are in scope.
 - Keep local scan diagnostics, runtime observability, and product usage analytics as visual references. Revisit telemetry scope before scheduling implementation.
-- Validate default graph density and pane sizes during desktop usability checks. Choose the shareable format and narration approach after reviewing the interactive walkthrough on real code.
+- Validate default graph density and pane sizes during desktop usability checks. The local walkthrough export uses plain text with the selected path, indexed source coordinates, and coverage. Choose a narration approach after reviewing the walkthrough on real code.
