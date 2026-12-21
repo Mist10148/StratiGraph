@@ -555,11 +555,54 @@ fn dataset_freezes_parent_features_and_rejects_leakage() -> Result<()> {
     assert!(registry.export(&card.id, &output).is_err());
     let exported = strata::models::read_report(&output)?;
     assert_eq!(exported.checksum, card.id);
+    assert_eq!(exported.version, 2);
+    let metadata: serde_json::Value = serde_json::from_str(&exported.payload)?;
+    assert_eq!(metadata["task"], card.task);
+    assert_eq!(metadata["feature_schema"], card.feature_schema);
+    assert_eq!(metadata["features"], serde_json::json!(card.feature_order));
+    assert_eq!(
+        metadata["manifest"],
+        serde_json::to_value(&experiment.split)?
+    );
+    let candidate: strata::learning::Candidate =
+        serde_json::from_value(metadata["candidate"].clone())?;
+    assert_eq!(candidate.epochs, experiment.candidate.epochs);
+    for (stored, expected) in candidate
+        .means
+        .iter()
+        .chain(&candidate.scales)
+        .chain(&candidate.weights)
+        .zip(
+            experiment
+                .candidate
+                .means
+                .iter()
+                .chain(&experiment.candidate.scales)
+                .chain(&experiment.candidate.weights),
+        )
+    {
+        assert!((stored - expected).abs() <= 1e-12);
+    }
+    assert!((candidate.bias - experiment.candidate.bias).abs() <= 1e-12);
+    assert!((candidate.rate - experiment.candidate.rate).abs() <= 1e-12);
+    assert_eq!(metadata["limitations"], card.limitations);
+    assert!((metadata["held_out_mrr"].as_f64().unwrap() - card.held_out_mrr).abs() <= 1e-12);
     exported.replay(&dataset)?;
     registry.select(Some(&card.id))?;
     assert!(registry.import(&damaged).is_err());
+    assert!(strata::learning::temporal(&dataset, 73, |stage| {
+        anyhow::ensure!(
+            !matches!(stage, strata::learning::Progress::Training { epoch: 2, .. }),
+            "Cancelled"
+        );
+        Ok(())
+    })
+    .is_err());
     let reopened = strata::models::Registry::open(&data.path().join("models"))?;
-    assert!(reopened.list()?[0].active);
+    let after_cancel = reopened.list()?;
+    assert_eq!(after_cancel.len(), 1);
+    assert!(after_cancel[0].active);
+    assert_eq!(after_cancel[0].id, card.id);
     assert!(matches!(
         reopened.rank(&store, working.clone(), "a.rs", 1)?,
         Prediction::Unavailable { .. }
@@ -585,13 +628,5 @@ fn dataset_freezes_parent_features_and_rejects_leakage() -> Result<()> {
         progress.last(),
         Some(strata::learning::Progress::HeldOut)
     ));
-    assert!(strata::learning::temporal(&dataset, 73, |stage| {
-        anyhow::ensure!(
-            !matches!(stage, strata::learning::Progress::Training { epoch: 2, .. }),
-            "Cancelled"
-        );
-        Ok(())
-    })
-    .is_err());
     Ok(())
 }
