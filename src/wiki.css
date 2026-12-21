@@ -172,3 +172,48 @@
     grid-column: 1;
   }
 }
+
+.walkthrough-grid {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.65fr) minmax(0, 1.35fr);
+  gap: 12px;
+}
+.walkthrough-outline {
+  padding-inline-start: 24px;
+}
+.walkthrough-outline li {
+  margin-block: 5px;
+}
+.walkthrough-map,
+.walkthrough-map > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.walkthrough-map svg {
+  color: var(--edge);
+}
+.walkthrough-outline button,
+.walkthrough-map button {
+  white-space: normal;
+  text-align: start;
+}
+.walkthrough-evidence {
+  padding: 10px;
+  margin-block: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--clay-radius);
+  box-shadow: var(--clay-highlight);
+}
+.walkthrough-evidence .code {
+  height: 195px;
+  margin-block: 8px;
+  border-radius: 8px;
+}
+@media (max-width: 1200px) {
+  .walkthrough-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

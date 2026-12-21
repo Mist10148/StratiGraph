@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   BookOpen,
   ChevronLeft,
   ChevronRight,
@@ -8,7 +9,7 @@ import {
   Search,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { api, type Hit, type Report } from "./main";
+import { api, Source, type Hit, type Report } from "./main";
 import { Evidence, type Context, type Site } from "./structure";
 import "./wiki.css";
 
@@ -27,13 +28,20 @@ type Link = {
   path: string;
   target_path?: string;
 };
+type CallPath = { steps: Link[]; stop: string };
+type WalkthroughResult = {
+  snapshot: number;
+  entry: Hit;
+  paths: CallPath[];
+  truncated: boolean;
+};
 type Guide = {
   path: string;
   declarations: Hit[];
   links: Link[];
   more_declarations: boolean;
   more_links: boolean;
-  call_paths: { steps: Link[]; stop: string }[];
+  call_paths: CallPath[];
 };
 type Preview = {
   id: number;
@@ -274,6 +282,120 @@ function Gemini({
   );
 }
 
+function Walkthrough({
+  entry,
+  ctx,
+  explore,
+}: {
+  entry: Hit;
+  ctx: Context;
+  explore: (hit: Hit) => void;
+}) {
+  const result = useWiki<WalkthroughResult>(ctx, "walkthrough", {
+    file: entry.file,
+    entity: entry.entity,
+  });
+  const [route, setRoute] = useState(0);
+  const [step, setStep] = useState(0);
+  if (result.error) return <p role="alert">{result.error}</p>;
+  if (!result.value) return <p role="status">Loading Rust walkthrough...</p>;
+  const path = result.value.paths[route];
+  if (!path) return <p>No indexed calls from this declaration.</p>;
+  const active = path.steps[step];
+  const hit = {
+    file: active.site.source,
+    path: active.path,
+    reference: active.site,
+  };
+  const target = active.site.candidates.find(
+    (candidate) => candidate.file === active.site.target,
+  );
+  return (
+    <section className="walkthrough" aria-label="Rust walkthrough">
+      <h2>{entry.symbol?.qualified}</h2>
+      <p>
+        Static call sites from snapshot #{ctx.snapshot}. Paths stop at branches,
+        unknown targets, cycles, or the four-call limit.
+      </p>
+      <div className="walkthrough-grid">
+        <div>
+          <label>
+            Entry calls
+            <select
+              value={route}
+              onChange={(e) => {
+                setRoute(Number(e.target.value));
+                setStep(0);
+              }}
+            >
+              {result.value.paths.map(({ steps }, i) => (
+                <option key={steps[0].site.id} value={i}>
+                  {steps[0].site.name} at line {steps[0].site.span.line}
+                </option>
+              ))}
+            </select>
+          </label>
+          {result.value.truncated && <p>Showing the first 12 entry calls.</p>}
+          <ol className="walkthrough-outline">
+            {path.steps.map(({ site }, i) => (
+              <li key={site.id}>
+                <button
+                  aria-current={step === i ? "step" : undefined}
+                  onClick={() => setStep(i)}
+                >
+                  {site.name} <span>Line {site.span.line}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <p>{path.stop}</p>
+        </div>
+        <div className="walkthrough-detail">
+          <div className="walkthrough-map" aria-label="Static call map">
+            {path.steps.map(({ site }, i) => (
+              <div key={site.id}>
+                <ArrowRight aria-hidden="true" />
+                <button aria-pressed={step === i} onClick={() => setStep(i)}>
+                  {site.name}
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="walkthrough-evidence">
+            <h3>Call site</h3>
+            <p>
+              {active.path} · Line {active.site.span.line} ·{" "}
+              {active.site.status}
+            </p>
+            <Source {...ctx} hit={hit} />
+            <div className="row">
+              <button onClick={() => explore(hit)}>
+                <FileCode2 /> Open call site
+              </button>
+              {target && active.target_path && (
+                <Evidence
+                  ctx={ctx}
+                  path={active.target_path}
+                  label={"Target: " + target.symbol}
+                  site={{
+                    source: target.file,
+                    name: target.symbol,
+                    kind: "Declaration",
+                    rule: active.site.rule,
+                    status: "Resolved target",
+                    span: target.span,
+                  }}
+                />
+              )}
+            </div>
+            {!target && <p>{active.site.reason || "Target unavailable."}</p>}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Wiki({
   graph,
   file,
@@ -292,9 +414,9 @@ export function Wiki({
 }) {
   const [packagePath, choosePackage] = useState<string>();
   const [page, move] = useState(0);
-  const [tab, chooseTab] = useState<"Reference" | "Types" | "Sequence">(
-    "Reference",
-  );
+  const [tab, chooseTab] = useState<
+    "Reference" | "Types" | "Sequence" | "Walkthrough"
+  >("Reference");
   const [draft, write] = useState("");
   const [question, ask] = useState("");
   const index = useWiki<Index>(ctx, "wiki", {
@@ -462,20 +584,36 @@ export function Wiki({
               </button>
             </div>
             <div className="tabs wiki-tabs">
-              {(["Reference", "Types", "Sequence"] as const).map((item) => (
-                <button
-                  key={item}
-                  aria-pressed={item === tab}
-                  onClick={() => chooseTab(item)}
-                >
-                  {item}
-                </button>
-              ))}
+              {(["Reference", "Types", "Sequence", "Walkthrough"] as const).map(
+                (item) => (
+                  <button
+                    key={item}
+                    aria-pressed={item === tab}
+                    onClick={() => chooseTab(item)}
+                  >
+                    {item}
+                  </button>
+                ),
+              )}
             </div>
             {guide.error && <p role="alert">{guide.error}</p>}
             {!guide.value && !guide.error && (
               <p role="status">Loading file guide…</p>
             )}
+            {tab === "Walkthrough" &&
+              (file.entity && file.path.endsWith(".rs") ? (
+                <Walkthrough
+                  key={file.entity}
+                  ctx={ctx}
+                  entry={file}
+                  explore={openFile}
+                />
+              ) : (
+                <p>
+                  Select a Rust declaration from the Reference tab or Explorer
+                  to start a walkthrough.
+                </p>
+              ))}
             {guide.value && tab === "Reference" && (
               <>
                 <h2>Declarations</h2>
@@ -483,9 +621,16 @@ export function Wiki({
                   {declarations.map((hit) => (
                     <div key={hit.entity}>
                       {showSource(hit)}
-                      <button onClick={() => openFile(hit)}>
-                        Inspect {hit.symbol?.name}
-                      </button>
+                      {hit.path.endsWith(".rs") && (
+                        <button
+                          onClick={() => {
+                            chooseFile(hit);
+                            chooseTab("Walkthrough");
+                          }}
+                        >
+                          Walk through {hit.symbol?.name}
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
