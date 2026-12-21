@@ -332,7 +332,13 @@ impl Store {
     /// Build a local, read-only answer from this snapshot alone.
     pub fn wiki_summary(&self, snapshot: SnapshotId, question: &str) -> Result<Vec<Hit>> {
         let hits = self.wiki_search(snapshot.clone(), question)?;
-        for hit in &hits {
+        self.verify_summary_evidence(&snapshot, &hits)?;
+        Ok(hits)
+    }
+
+    fn verify_summary_evidence(&self, snapshot: &SnapshotId, hits: &[Hit]) -> Result<()> {
+        validate_evidence(hits)?;
+        for hit in hits {
             let source = self.source(snapshot.clone(), hit.file.clone())?;
             if let Some(symbol) = &hit.symbol {
                 let span = &symbol.span;
@@ -342,8 +348,7 @@ impl Store {
                 );
             }
         }
-        validate_evidence(&hits)?;
-        Ok(hits)
+        Ok(())
     }
 
     pub fn wiki_search(&self, snapshot: SnapshotId, question: &str) -> Result<Vec<Hit>> {
@@ -614,7 +619,20 @@ mod tests {
         store.refresh(|_| Ok(()), |tx| Ok(tx.commit()?))?;
         let after = store.snapshot()?.unwrap().id;
         assert_ne!(before, after);
-        assert!(store.wiki(before, None, 0).is_err());
+        assert!(store.wiki(before.clone(), None, 0).is_err());
+        let current_analysis = serde_json::to_vec(&store.analyze(after.clone())?)?;
+        let query = store.wiki_summary(after.clone(), "replacement")?;
+        assert_eq!(query[0].symbol.as_ref().unwrap().qualified, "replacement");
+        let mixed = [query.into_iter().next().unwrap(), hits.remove(0)];
+        assert!(store.verify_summary_evidence(&after, &mixed).is_err());
+        assert_eq!(
+            current_analysis,
+            serde_json::to_vec(&store.analyze(after.clone())?)?
+        );
+        assert_eq!(
+            std::fs::read(project.path().join("lib.rs"))?,
+            b"pub fn replacement() {}\n"
+        );
         assert_eq!(store.wiki(after, None, 0)?.report.symbols, 1);
         Ok(())
     }
