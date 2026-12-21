@@ -55,29 +55,30 @@ type Preview = {
 type Answer = { claims: { text: string; citations: number[] }[] };
 
 function useWiki<T>(ctx: Context, operation: string, args: object | null) {
-  const [value, set] = useState<T>();
-  const [error, warn] = useState("");
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    value?: T;
+    error?: string;
+  }>();
   const signature = args === null ? null : JSON.stringify(args);
   const { repo, snapshot } = ctx;
+  const key = JSON.stringify([repo, snapshot, operation, signature]);
   useEffect(() => {
+    if (signature === null) return;
     let active = true;
-    set(undefined);
-    warn("");
-    if (signature !== null) {
-      api<T>(repo, operation, { snapshot, ...JSON.parse(signature) }).then(
-        (result) => {
-          if (active) set(result);
-        },
-        (reason) => {
-          if (active) warn(String(reason));
-        },
-      );
-    }
+    api<T>(repo, operation, { snapshot, ...JSON.parse(signature) }).then(
+      (value) => {
+        if (active) setLoaded({ key, value });
+      },
+      (reason) => {
+        if (active) setLoaded({ key, error: String(reason) });
+      },
+    );
     return () => {
       active = false;
     };
-  }, [repo, snapshot, operation, signature]);
-  return { value, error };
+  }, [repo, snapshot, operation, signature, key]);
+  return loaded?.key === key ? loaded : { value: undefined, error: undefined };
 }
 
 function SourceLink({
@@ -282,6 +283,93 @@ function Gemini({
   );
 }
 
+function WalkthroughExport({
+  ctx,
+  entry,
+  route,
+}: {
+  ctx: Context;
+  entry: Hit;
+  route: number;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const args = { file: entry.file, entity: entry.entity, route };
+  const preview = useWiki<string>(
+    ctx,
+    "walkthrough_preview",
+    open ? args : null,
+  );
+  async function save() {
+    setSaving(true);
+    setError("");
+    try {
+      const saved = await api<boolean>(ctx.repo, "export_walkthrough", {
+        ...args,
+        snapshot: ctx.snapshot,
+        preview: preview.value,
+      });
+      if (saved) {
+        dialog.current?.close();
+        setMessage("Walkthrough exported.");
+      }
+    } catch (reason) {
+      setError(String(reason));
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <>
+      <button
+        onClick={() => {
+          setError("");
+          setMessage("");
+          setOpen(true);
+          dialog.current?.showModal();
+        }}
+      >
+        Preview text export
+      </button>
+      {message && <p role="status">{message}</p>}
+      <dialog
+        className="gemini-review"
+        ref={dialog}
+        aria-labelledby="walkthrough-export-title"
+        onClose={() => setOpen(false)}
+        onCancel={(e) => {
+          if (saving) e.preventDefault();
+        }}
+      >
+        <h2 id="walkthrough-export-title">Export this walkthrough path</h2>
+        {preview.error || error ? (
+          <p role="alert">{preview.error || error}</p>
+        ) : null}
+        {preview.value ? (
+          <pre tabIndex={0}>{preview.value}</pre>
+        ) : (
+          !preview.error && <p role="status">Preparing preview...</p>
+        )}
+        <div className="row">
+          <button disabled={saving} onClick={() => dialog.current?.close()}>
+            Cancel
+          </button>
+          <button
+            className="primary"
+            disabled={saving || !preview.value}
+            onClick={() => void save()}
+          >
+            Save text file
+          </button>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
 function Walkthrough({
   entry,
   ctx,
@@ -349,6 +437,12 @@ function Walkthrough({
             ))}
           </ol>
           <p>{path.stop}</p>
+          <WalkthroughExport
+            key={route}
+            ctx={ctx}
+            entry={entry}
+            route={route}
+          />
         </div>
         <div className="walkthrough-detail">
           <div className="walkthrough-map" aria-label="Static call map">
