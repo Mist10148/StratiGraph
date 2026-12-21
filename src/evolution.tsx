@@ -62,6 +62,7 @@ type ImpactReport = {
   snapshot: number;
   revision: string | null;
   target: string;
+  projection: string;
   resolved: number;
   unresolved: number;
   truncated: boolean;
@@ -103,6 +104,12 @@ type Comparison = {
   base: Identity;
   head: Identity;
   changes: null | {
+    modules: Limited<{
+      module: string;
+      added: number;
+      removed: number;
+      modified: number;
+    }>;
     files: Delta<FileEvidence>;
     symbols: Delta<Symbol>;
     relationships: Delta<Edge>;
@@ -608,18 +615,20 @@ export function Evolution({
   reloadKey,
   index,
   disabled,
+  selectedPath,
 }: {
   repo: string;
   reloadKey?: number;
   index: (revision: string) => void;
   disabled: boolean;
+  selectedPath?: string;
 }) {
   const [windowSize, size] = useState("30");
   const [historyAnchor, setHistoryAnchor] = useState("HEAD");
   const [historyQuery, setHistoryQuery] = useState({
     revision: "HEAD",
     commits: 30,
-    focus: null as string | null,
+    focus: selectedPath ?? null,
     results: 30,
   });
   const history = useRequest<History | null>(repo, "history", historyQuery);
@@ -633,7 +642,7 @@ export function Evolution({
   const revisionInput = useRef<HTMLInputElement>(null);
   const [base, setBase] = useState("");
   const [head, setHead] = useState("");
-  const [focus, setFocus] = useState("");
+  const [focus, setFocus] = useState(selectedPath ?? "");
   const [selected, compare] = useState<{
     base: number;
     head: number;
@@ -712,7 +721,11 @@ export function Evolution({
           )}
           <Status request={comparison} label="Comparing snapshots…" />
           {comparison.value && (
-            <ComparisonResults repo={repo} value={comparison.value} />
+            <ComparisonResults
+              repo={repo}
+              value={comparison.value}
+              selectedPath={selectedPath}
+            />
           )}
         </section>
         <section className="evidence-group">
@@ -916,12 +929,106 @@ function Section<T>({
   );
 }
 
+function ChangeImpact({
+  repo,
+  head,
+  base,
+  paths,
+  selectedPath,
+}: {
+  repo: string;
+  head: number;
+  base: number;
+  paths: string[];
+  selectedPath?: string;
+}) {
+  const [path, choose] = useState(selectedPath ?? paths[0] ?? "");
+  const [side, setSide] = useState(head);
+  const [picked, setPicked] = useState<{ snapshot: number; path: string }>();
+  const result = useRequest<ImpactReport>(
+    repo,
+    "impact",
+    picked
+      ? {
+          ...picked,
+          limits: { depth: 3, results: 12 },
+        }
+      : null,
+  );
+  return (
+    <details>
+      <summary>Scoped dependency impact</summary>
+      <form
+        className="history-controls"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setPicked({ snapshot: side, path: path.trim() });
+        }}
+      >
+        <label>
+          Snapshot
+          <select
+            value={side}
+            onChange={(e) => setSide(Number(e.target.value))}
+          >
+            <option value={head}>Head #{head}</option>
+            <option value={base}>Base #{base}</option>
+          </select>
+        </label>
+        <label>
+          Indexed path{" "}
+          <input
+            value={path}
+            maxLength={1024}
+            onChange={(e) => choose(e.target.value)}
+          />
+        </label>
+        <button disabled={!path.trim() || result.loading}>
+          Trace consumers
+        </button>
+      </form>
+      <Status request={result} label="Tracing consumers..." />
+      {result.value && (
+        <>
+          <p>
+            {result.value.target} · Snapshot #{result.value.snapshot} ·{" "}
+            {result.value.unresolved} unresolved sites
+          </p>
+          <p>
+            {result.value.projection} ·{" "}
+            {result.value.truncated
+              ? "Results limited to depth 3 and 12 consumers."
+              : "Within depth 3."}
+          </p>
+          {!result.value.consumers.length && (
+            <p>No resolved consumers in this scope.</p>
+          )}
+          {result.value.consumers.map((row) => (
+            <details key={row.path}>
+              <summary>
+                {row.path} · {row.distance} steps
+              </summary>
+              <EdgePath
+                repo={repo}
+                snapshot={result.value!.snapshot}
+                edges={row.evidence}
+              />
+            </details>
+          ))}
+        </>
+      )}
+    </details>
+  );
+}
+
 function ComparisonResults({
   repo,
   value,
+  selectedPath,
 }: {
   repo: string;
   value: Comparison;
+  selectedPath?: string;
 }) {
   const { base, head, changes } = value;
   const display = (identity: Identity) => (
@@ -985,7 +1092,35 @@ function ComparisonResults({
       </div>
       {changes && (
         <>
-          <h3>Architecture drift</h3>
+          <h3>Revision change story</h3>
+          <p>
+            {changes.modules.total} changed indexed modules ·{" "}
+            {changes.relationships.added.total} added and{" "}
+            {changes.relationships.removed.total} removed relationships ·{" "}
+            {changes.cycles.added.total} new and {changes.cycles.removed.total}{" "}
+            resolved cycles
+          </p>
+          <Section
+            title="Changed modules by indexed source bytes"
+            rows={changes.modules}
+            render={(row) => (
+              <span>
+                {row.module === "." ? "Root" : row.module} · {row.added} added ·{" "}
+                {row.removed} removed · {row.modified} modified
+              </span>
+            )}
+          />
+          <ChangeImpact
+            key={base.snapshot + ":" + head.snapshot}
+            repo={repo}
+            base={base.snapshot}
+            head={head.snapshot}
+            paths={[
+              ...changes.metrics.items.map((item) => item.after.path),
+              ...changes.files.added.items.map((item) => item.path),
+            ]}
+            selectedPath={selectedPath}
+          />
           <Section
             title="Added files"
             rows={changes.files.added}

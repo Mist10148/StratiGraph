@@ -466,6 +466,7 @@ function App() {
             )}
             {page === 5 && (
               <Evolution
+                selectedPath={anchor?.path}
                 repo={p.repo}
                 reloadKey={job?.historical}
                 disabled={running || pending}
