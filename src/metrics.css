@@ -68,6 +68,7 @@
   text-decoration: underline;
 }
 .treemap button[aria-pressed="true"] {
+  background: var(--heat-fill);
   box-shadow:
     inset 0 0 0 2px #fff1f7,
     inset 0 0 0 4px #211521;
