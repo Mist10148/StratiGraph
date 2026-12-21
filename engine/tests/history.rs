@@ -451,6 +451,7 @@ fn dataset_freezes_parent_features_and_rejects_leakage() -> Result<()> {
         Ok(copy)
     };
     let mut inputs = [dataset.clone(), independent("dev")?, independent("test")?];
+    check_research_cli(root.path(), &inputs)?;
     let transfer = strata::learning::transfer(&inputs, "dev", "test", 73, |_| Ok(()))?;
     #[cfg(feature = "neural")]
     {
@@ -628,5 +629,115 @@ fn dataset_freezes_parent_features_and_rejects_leakage() -> Result<()> {
         progress.last(),
         Some(strata::learning::Progress::HeldOut)
     ));
+    Ok(())
+}
+
+fn check_research_cli(
+    project: &std::path::Path,
+    inputs: &[strata::dataset::Dataset],
+) -> Result<()> {
+    use serde_json::{json, Value};
+    use std::process::Command;
+
+    let data = tempfile::tempdir()?;
+    let project = project.to_str().unwrap();
+    let scratch = data.path().to_str().unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_strata"))
+            .env("LOCALAPPDATA", scratch)
+            .args(args)
+            .output()
+    };
+    let json_output = |args: &[&str]| -> Result<Value> {
+        let output = run(args)?;
+        assert_eq!(output.status.code(), Some(0), "{}", args[0]);
+        let stdout = String::from_utf8(output.stdout)?;
+        let stderr = String::from_utf8(output.stderr)?;
+        for path in [project, scratch] {
+            let escaped = path.replace('\\', "\\\\");
+            for stream in [&stdout, &stderr] {
+                assert!(!stream.contains(path) && !stream.contains(&escaped));
+            }
+        }
+        if args[0] == "experiment" {
+            assert!(stderr.contains("Scoring held-out events"));
+        } else {
+            assert!(stderr.is_empty(), "Unexpected diagnostic for {}", args[0]);
+        }
+        Ok(serde_json::from_str(&stdout)?)
+    };
+    let dataset = json_output(&[
+        "dataset",
+        project,
+        "HEAD",
+        "10",
+        "https://example.invalid/fixture",
+        "synthetic-history",
+        "synthetic fixture",
+    ])?;
+    assert_eq!(dataset["dataset"], serde_json::to_value(&inputs[0])?);
+    assert_eq!(
+        dataset["split"],
+        serde_json::to_value(inputs[0].temporal_split()?)?
+    );
+    let docs = [
+        dataset,
+        json!({"dataset": inputs[1]}),
+        json!({"dataset": inputs[2]}),
+    ];
+    let paths: Vec<_> = docs
+        .into_iter()
+        .enumerate()
+        .map(|(index, document)| -> Result<_> {
+            let path = data.path().join(format!("dataset-{index}.json"));
+            fs::write(&path, serde_json::to_vec(&document)?)?;
+            Ok(path)
+        })
+        .collect::<Result<_>>()?;
+    let files: Vec<_> = paths.iter().map(|path| path.to_str().unwrap()).collect();
+    let stitched = json_output(&[&["dataset-transfer", "dev", "test"][..], &files].concat())?;
+    assert_eq!(
+        stitched,
+        serde_json::to_value(strata::dataset::transfer_split(inputs, "dev", "test")?)?
+    );
+
+    for (report, replay, events) in [
+        (
+            json_output(&["experiment", files[0], "73"])?,
+            "model-replay",
+            2,
+        ),
+        (
+            json_output(&[&["experiment-transfer", "dev", "test", "73"][..], &files].concat())?,
+            "replay-transfer",
+            9,
+        ),
+    ] {
+        assert_eq!(report["feature_schema"], strata::dataset::SCHEMA);
+        assert_eq!(report["artifact"]["version"], 2);
+        let output = data.path().join(format!("{replay}.json"));
+        fs::write(&output, serde_json::to_vec(&report)?)?;
+        let output = output.to_str().unwrap();
+        let args = if replay == "model-replay" {
+            vec![replay, output, files[0]]
+        } else {
+            [&[replay, "dev", "test", output][..], &files].concat()
+        };
+        let measured = json_output(&args)?;
+        assert_eq!(measured["events"], events);
+        assert_eq!(measured["method"], "logistic");
+    }
+
+    let study = json_output(&["study", project, "HEAD", "73"])?;
+    assert_eq!(study["eligible"], 4);
+    assert_eq!(study["seed"], 73);
+    for row in study["anomaly"].as_array().unwrap() {
+        let path = row["path"].as_str().unwrap();
+        assert!(matches!(path, "lib.rs" | "a.rs" | "b.rs" | "c.rs"));
+    }
+    let failure = run(&["experiment", files[0], "bad-seed"])?;
+    assert_eq!(failure.status.code(), Some(1));
+    assert!(failure.stdout.is_empty());
+    assert!(String::from_utf8(failure.stderr)?.contains("Invalid experiment seed"));
     Ok(())
 }
