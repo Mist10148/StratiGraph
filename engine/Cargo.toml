@@ -26,6 +26,9 @@ tempfile = "3"
 burn-ndarray = { version = "=0.18.0", optional = true, default-features = false, features = ["std"] }
 burn-tensor = { version = "=0.18.0", optional = true, default-features = false, features = ["std"] }
 
+[dev-dependencies]
+tokio = { version = "1", features = ["rt"] }
+
 [features]
 neural = ["dep:burn-ndarray", "dep:burn-tensor"]
 

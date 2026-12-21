@@ -3968,6 +3968,7 @@ dependencies = [
  "serde_json",
  "tar",
  "tempfile",
+ "tokio",
  "tree-sitter",
  "tree-sitter-javascript",
  "tree-sitter-python",

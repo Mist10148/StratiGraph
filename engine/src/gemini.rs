@@ -89,9 +89,7 @@ impl Preview {
             "Gemini request exceeds the payload limit"
         );
         Ok(Self {
-            destination: format!(
-                "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-            ),
+            destination: destination(&model),
             model,
             body,
             evidence,
@@ -99,12 +97,23 @@ impl Preview {
     }
 
     pub async fn send(&self) -> Result<Answer> {
+        ensure!(
+            valid_model(&self.model) && self.destination == destination(&self.model),
+            "Gemini request destination differs from the approved provider"
+        );
+        ensure!(
+            self.body.len() <= 12_000,
+            "Gemini request exceeds the payload limit"
+        );
         let key = api_key()?;
-        let client = reqwest::Client::builder()
-            .redirect(reqwest::redirect::Policy::none())
-            .connect_timeout(Duration::from_secs(8))
+        let client = client()
+            .https_only(true)
             .timeout(Duration::from_secs(30))
             .build()?;
+        self.post(&client, &key).await
+    }
+
+    async fn post(&self, client: &reqwest::Client, key: &str) -> Result<Answer> {
         let mut response = client
             .post(&self.destination)
             .header("x-goog-api-key", key)
@@ -134,6 +143,17 @@ impl Preview {
         }
         decode(&bytes, self.evidence.len())
     }
+}
+
+fn destination(model: &str) -> String {
+    format!("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent")
+}
+
+fn client() -> reqwest::ClientBuilder {
+    reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .retry(reqwest::retry::never())
+        .connect_timeout(Duration::from_secs(8))
 }
 
 fn api_key() -> Result<String> {
@@ -214,6 +234,142 @@ fn decode(bytes: &[u8], total: usize) -> Result<Answer> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::{
+        io::{BufRead, BufReader, Read, Write},
+        net::TcpListener,
+        thread,
+    };
+
+    fn synthetic_reply(claims: Value) -> String {
+        json!({"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":
+            json!({"claims":claims}).to_string()}]}}]})
+        .to_string()
+    }
+
+    fn exchange(
+        status: &str,
+        headers: &str,
+        body: &str,
+        delay: Duration,
+    ) -> Result<Result<Answer>> {
+        let server = TcpListener::bind(("127.0.0.1", 0))?;
+        let address = server.local_addr()?;
+        server.set_nonblocking(true)?;
+        let wire = format!(
+            "HTTP/1.1 {status}\r\n{headers}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        let worker = thread::spawn(move || -> Result<String> {
+            let deadline = std::time::Instant::now() + Duration::from_secs(3);
+            let mut connection = loop {
+                match server.accept() {
+                    Ok((connection, _)) => break connection,
+                    Err(error)
+                        if error.kind() == std::io::ErrorKind::WouldBlock
+                            && std::time::Instant::now() < deadline =>
+                    {
+                        thread::sleep(Duration::from_millis(5));
+                    }
+                    Err(error) => return Err(error.into()),
+                }
+            };
+            connection.set_nonblocking(false)?;
+            connection.set_read_timeout(Some(Duration::from_secs(3)))?;
+            let mut reader = BufReader::new(&mut connection);
+            let mut headers = String::new();
+            loop {
+                let mut line = String::new();
+                ensure!(reader.read_line(&mut line)? > 0, "Missing HTTP request");
+                if line == "\r\n" {
+                    break;
+                }
+                headers.push_str(&line);
+            }
+            assert!(headers.starts_with("POST /preview HTTP/1.1\r\n"));
+            assert!(headers.contains("x-goog-api-key: fixture-key\r\n"));
+            let length = headers
+                .lines()
+                .find_map(|line| line.strip_prefix("content-length: "))
+                .context("Missing request length")?
+                .parse::<usize>()?;
+            ensure!(length <= 64, "Unexpected fixture payload size");
+            let mut payload = vec![0; length];
+            reader.read_exact(&mut payload)?;
+            thread::sleep(delay);
+            // A timed-out client can already have closed its connection.
+            let _ = connection.write_all(wire.as_bytes());
+            assert!(
+                matches!(server.accept(), Err(error) if error.kind() == std::io::ErrorKind::WouldBlock)
+            );
+            Ok(String::from_utf8(payload)?)
+        });
+        let preview = Preview {
+            destination: format!("http://{address}/preview"),
+            model: DEFAULT_MODEL.into(),
+            body: "fixture approved body".into(),
+            evidence: vec![],
+        };
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()?;
+        let result = runtime.block_on(async {
+            let client = client()
+                .no_proxy()
+                .timeout(Duration::from_millis(300))
+                .build()?;
+            preview.post(&client, "fixture-key").await
+        });
+        assert_eq!(worker.join().expect("test server thread")?, preview.body);
+        Ok(result)
+    }
+
+    #[test]
+    fn approved_transport_uses_reviewed_bytes_and_reports_sanitized_failures() -> Result<()> {
+        assert!(
+            exchange("200 OK", "", &synthetic_reply(json!([])), Duration::ZERO)??
+                .claims
+                .is_empty()
+        );
+        for (status, expected) in [
+            (
+                "401 Unauthorized",
+                "Gemini rejected the API key or model access",
+            ),
+            ("429 Too Many Requests", "Gemini request limit reached"),
+            ("503 Service Unavailable", "Gemini returned HTTP 503"),
+        ] {
+            let result = exchange(
+                status,
+                "",
+                "ignored synthetic provider body",
+                Duration::ZERO,
+            )?;
+            assert_eq!(result.err().unwrap().to_string(), expected);
+        }
+        let invalid = synthetic_reply(json!([{"text":"unverified","citations":[1]}]));
+        assert!(exchange("200 OK", "", &invalid, Duration::ZERO)?
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("unrecognized source citation"));
+        let delayed = exchange("200 OK", "", "delayed", Duration::from_millis(700))?;
+        assert_eq!(
+            delayed.err().unwrap().to_string(),
+            "Gemini request failed or timed out"
+        );
+        let redirect = TcpListener::bind(("127.0.0.1", 0))?;
+        redirect.set_nonblocking(true)?;
+        let location = format!("Location: http://{}/unreviewed\r\n", redirect.local_addr()?);
+        let result = exchange("307 Temporary Redirect", &location, "", Duration::ZERO)?;
+        assert_eq!(
+            result.err().unwrap().to_string(),
+            "Gemini returned HTTP 307"
+        );
+        assert!(
+            matches!(redirect.accept(), Err(error) if error.kind() == std::io::ErrorKind::WouldBlock)
+        );
+        Ok(())
+    }
 
     #[test]
     fn citation_validation_and_abstention() {
