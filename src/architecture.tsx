@@ -1,5 +1,6 @@
 import { fitGraph, graphCenter, positions } from "./layout";
 import type { LayoutInput } from "./repository-layout";
+import { recordTiming } from "./telemetry";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Minus, Plus, Focus, ArrowRight, FileCode2 } from "lucide-react";
 import {
@@ -60,12 +61,16 @@ export function Architecture({
     result: r,
     error,
     reload,
-  } = useView<MapData>(ctx, {
-    ...filter,
-    overview,
-    direction: overview ? "both" : filter.direction,
-    kind: filter.kind || null,
-  });
+  } = useView<MapData>(
+    ctx,
+    {
+      ...filter,
+      overview,
+      direction: overview ? "both" : filter.direction,
+      kind: filter.kind || null,
+    },
+    overview ? "Repository" : "Neighborhood",
+  );
   const current = r?.nodes.find(
     (n) => n.id === (selected ?? r.center ?? anchor?.file),
   );
@@ -159,6 +164,7 @@ export function Architecture({
             <div className="canvas">
               <Canvas
                 data={r}
+                ctx={ctx}
                 overview={overview}
                 selected={current?.id}
                 edge={site?.id}
@@ -340,6 +346,7 @@ export function Architecture({
 }
 function Canvas({
   data,
+  ctx: { repo, snapshot },
   overview,
   selected,
   edge,
@@ -347,6 +354,7 @@ function Canvas({
   inspect,
 }: {
   data: MapData;
+  ctx: Context;
   overview: boolean;
   selected?: number;
   edge?: number;
@@ -371,11 +379,22 @@ function Canvas({
     [layout, nodes],
   );
   const fitted = useMemo(() => fitGraph(coords, overview), [coords, overview]);
-  const pending = overview && !layout && !layoutFailed;
+  const pending = !layout && !layoutFailed;
   const [viewport, setViewport] = useState<typeof fitted>();
   const { z, x, y } = viewport ?? fitted;
   useEffect(() => {
-    if (!overview) return;
+    const timed = (elapsedMs: number | null) =>
+      recordTiming(
+        { repo, snapshot },
+        {
+          mode: overview ? "Repository" : "Neighborhood",
+          stage: "Graph layout",
+          elapsedMs,
+          outcome: elapsedMs === null ? "Failed" : "Completed",
+          files: nodes.length,
+          links: data.edges.length,
+        },
+      );
     let worker: Worker;
     try {
       worker = new Worker(
@@ -385,18 +404,24 @@ function Canvas({
         },
       );
     } catch {
+      timed(null);
       setLayoutFailed(true);
       return;
     }
-    worker.onmessage = (event: MessageEvent<typeof coords>) => {
-      setLayout(event.data);
+    worker.onmessage = (
+      event: MessageEvent<{ points: typeof coords; elapsedMs: number }>,
+    ) => {
+      timed(event.data.elapsedMs);
+      setLayout(event.data.points);
       worker.terminate();
     };
     worker.onerror = () => {
+      timed(null);
       setLayoutFailed(true);
       worker.terminate();
     };
     const input: LayoutInput = {
+      overview,
       ids: nodes.map(({ id }) => id),
       links: data.edges.flatMap(({ source, target }) =>
         target === null ? [] : [[source, target]],
@@ -404,7 +429,7 @@ function Canvas({
     };
     worker.postMessage(input);
     return () => worker.terminate();
-  }, [data, nodes, overview]);
+  }, [data, nodes, overview, repo, snapshot]);
   const svg = useRef<SVGSVGElement>(null);
   const marker = useId();
   const drag = useRef<{ x: number; y: number } | null>(null);

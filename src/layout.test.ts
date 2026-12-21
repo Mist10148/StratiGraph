@@ -20,6 +20,7 @@ test("bounded maps give every file a distinct selectable rectangle", () => {
 
 test("repository layout is deterministic and fits connected and isolated files", () => {
   const input = {
+    overview: true,
     ids: [1, 2, 3, 4, 5],
     links: [
       [1, 2],

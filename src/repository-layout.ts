@@ -9,6 +9,7 @@ import {
 } from "d3-force";
 
 export type LayoutInput = {
+  overview: boolean;
   ids: number[];
   links: [number, number][];
 };

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, Source, type Hit } from "./main";
 import { ArrowLeft, ArrowRight, FileCode2, X } from "lucide-react";
+import { recordTiming, type GraphMode } from "./telemetry";
 import "./structure.css";
 export type Context = { repo: string; snapshot: number };
 export type Site = {
@@ -39,7 +40,11 @@ type Report = {
   findings: Finding[];
   count: number;
 };
-export function useView<T>({ repo, snapshot }: Context, filter: object) {
+export function useView<T>(
+  { repo, snapshot }: Context,
+  filter: object,
+  graphMode?: GraphMode,
+) {
   const [version, refresh] = useState(0);
   const key = JSON.stringify(filter);
   const request = JSON.stringify([repo, snapshot, key, version]);
@@ -50,22 +55,41 @@ export function useView<T>({ repo, snapshot }: Context, filter: object) {
   }>();
   useEffect(() => {
     let active = true;
-    const timer = setTimeout(
-      () =>
-        api<T>(repo, "structure", { snapshot, filter: JSON.parse(key) })
-          .then((v) => {
-            if (active) set({ request, result: v });
-          })
-          .catch((e) => {
-            if (active) set({ request, error: String(e) });
-          }),
-      100,
-    );
+    const timer = setTimeout(() => {
+      const start = performance.now();
+      const timed = (outcome: "Completed" | "Failed", result?: T) => {
+        if (!graphMode) return;
+        const graph = result as
+          { nodes?: unknown[]; edges?: unknown[] } | undefined;
+        recordTiming(
+          { repo, snapshot },
+          {
+            mode: graphMode,
+            stage: "Graph load",
+            elapsedMs: performance.now() - start,
+            outcome,
+            files: graph?.nodes?.length,
+            links: graph?.edges?.length,
+          },
+        );
+      };
+      void api<T>(repo, "structure", { snapshot, filter: JSON.parse(key) })
+        .then((v) => {
+          if (!active) return;
+          timed("Completed", v);
+          set({ request, result: v });
+        })
+        .catch((e) => {
+          if (!active) return;
+          timed("Failed");
+          set({ request, error: String(e) });
+        });
+    }, 100);
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [repo, snapshot, key, request]);
+  }, [repo, snapshot, key, request, graphMode]);
   return {
     result: answer?.request === request ? answer.result : undefined,
     error: answer?.request === request ? answer.error : undefined,
