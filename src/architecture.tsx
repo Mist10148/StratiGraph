@@ -74,6 +74,8 @@ export function Architecture({
   const current = r?.nodes.find(
     (n) => n.id === (selected ?? r.center ?? anchor?.file),
   );
+  const fileTotal = r && (r.filtered_files ?? r.nodes.length);
+  const linkTotal = r && (r.filtered_links ?? r.edges.length);
   const byId = (id: number) => r!.nodes.find((n) => n.id === id)!;
   const site =
     r?.edges.find((s) => s.id === edge) ??
@@ -176,9 +178,11 @@ export function Architecture({
               />
               <div className="legend">
                 {r.nodes.length}
-                {overview && ` of ${r.filtered_files}`} files · {r.edges.length}
-                {overview && ` of ${r.filtered_links}`} links · consumer →
-                provider {r.truncated && <b> · Limited view</b>}
+                {overview && ` of ${fileTotal}`}{" "}
+                {fileTotal === 1 ? "file" : "files"} · {r.edges.length}
+                {overview && ` of ${linkTotal}`}{" "}
+                {linkTotal === 1 ? "link" : "links"} · consumer → provider
+                {r.truncated && <b> · Limited view</b>}
               </div>
             </div>
             <div className="detail">
@@ -472,9 +476,12 @@ function Canvas({
   }, [fitted, pending]);
   const points = new Map(nodes.map((n, i) => [n.id, coords[i]]));
   const links = new Map<string, Site[]>();
+  const linkedFiles = new Set<number>();
   for (const s of data.edges) {
     const k = s.source + "-" + s.target;
     links.set(k, [...(links.get(k) ?? []), s]);
+    linkedFiles.add(s.source);
+    if (s.target !== null) linkedFiles.add(s.target);
   }
   if (pending)
     return (
@@ -613,7 +620,7 @@ function Canvas({
                 key={n.id}
                 onClick={() => select(n.id)}
                 transform={`translate(${x},${y})`}
-                className={selected === n.id ? "chosen" : "node"}
+                className={`${selected === n.id ? "chosen" : "node"}${linkedFiles.has(n.id) ? " node-linked" : ""}`}
               >
                 <title>{n.path}</title>
                 {overview ? (
@@ -624,7 +631,7 @@ function Canvas({
                       className="node-dot"
                     />
                     <text
-                      className={`node-name${nodes.length <= 12 || z >= 2.5 ? " show-name" : ""}`}
+                      className={`node-name${nodes.length <= 12 || z >= 2.5 || (linkedFiles.size <= 8 && linkedFiles.has(n.id)) ? " show-name" : ""}`}
                       x="10"
                       y="4"
                     >

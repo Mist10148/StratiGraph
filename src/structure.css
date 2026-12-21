@@ -106,7 +106,7 @@ dialog .viewer {
 }
 .network-overview .arc {
   stroke-width: 1.45;
-  opacity: 0.55;
+  opacity: 0.72;
 }
 .network-overview .arc:hover,
 .network-overview .arc-active {
@@ -120,6 +120,9 @@ dialog .viewer {
   fill: var(--sub);
   stroke: var(--surface);
   stroke-width: 1.3px;
+}
+.node-linked .node-dot {
+  fill: var(--accent);
 }
 .chosen .node-dot,
 .node:hover .node-dot {
