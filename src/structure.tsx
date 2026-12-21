@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, Source, type Hit } from "./main";
 import { ArrowLeft, ArrowRight, FileCode2, X } from "lucide-react";
 import "./structure.css";
@@ -96,10 +96,19 @@ export function Evidence({
   label?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const dismiss = useRef<HTMLButtonElement>(null);
   const [hit, select] = useState<Hit>();
+  useLayoutEffect(() => {
+    if (hit && dialog.current && !dialog.current.open) {
+      dialog.current.showModal();
+      dismiss.current?.focus();
+    }
+  }, [hit]);
   return (
     <>
       <button
+        ref={trigger}
         onClick={() => {
           select({
             file: site.source,
@@ -111,7 +120,6 @@ export function Evidence({
               span: site.span,
             },
           });
-          dialog.current?.showModal();
         }}
       >
         <FileCode2 />
@@ -121,7 +129,10 @@ export function Evidence({
       <dialog
         aria-label="Source evidence"
         ref={dialog}
-        onClose={() => select(undefined)}
+        onClose={() => {
+          select(undefined);
+          trigger.current?.focus({ preventScroll: true });
+        }}
       >
         {hit && (
           <div className="viewer">
@@ -131,6 +142,7 @@ export function Evidence({
                 {site.span && ` · ${site.span.line}:${site.span.column}`}
               </strong>
               <button
+                ref={dismiss}
                 aria-label="Close evidence"
                 onClick={() => dialog.current?.close()}
               >
