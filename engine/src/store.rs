@@ -64,7 +64,7 @@ impl Store {
         };
         let mut c = store.connect()?;
         let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        ensure!(v <= 5, "Index needs a newer version of StratiGraph");
+        ensure!(v <= 6, "Index needs a newer version of StratiGraph");
         if v == 0 {
             c.pragma_update(None, "journal_mode", "WAL")?;
             let tx = c.transaction()?;
@@ -94,6 +94,11 @@ impl Store {
                     ALTER TABLE snapshots ADD COLUMN definitions TEXT NOT NULL DEFAULT 'rust.metrics.v1';
                     PRAGMA user_version=5;")?;
             }
+            tx.commit()?;
+        }
+        if v < 6 {
+            let tx = c.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+            tx.execute_batch(crate::investigations::MIGRATION)?;
             tx.commit()?;
         }
         Ok(store)

@@ -21,6 +21,7 @@ pub mod github;
 pub mod graph;
 pub mod history;
 pub mod impact;
+pub mod investigations;
 mod jobs;
 pub mod learning;
 pub mod metrics;

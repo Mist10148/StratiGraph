@@ -87,6 +87,14 @@ enum Request {
         page: usize,
         files: bool,
     },
+    Investigations,
+    SaveInvestigation {
+        draft: strata::investigations::Draft,
+    },
+    DeleteInvestigation {
+        id: i64,
+        version: i64,
+    },
     Metrics {
         snapshot: SnapshotId,
         filter: strata::metrics::Filter,
@@ -344,6 +352,22 @@ impl Desktop {
                 let s = store.clone();
                 drop(selected);
                 return Ok(json!(s.search(snapshot, &query, page, files)?));
+            }
+            Request::Investigations => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.investigations()?));
+            }
+            Request::SaveInvestigation { draft } => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.save_investigation(draft)?));
+            }
+            Request::DeleteInvestigation { id, version } => {
+                let s = store.clone();
+                drop(selected);
+                s.delete_investigation(id, version)?;
+                return Ok(Value::Null);
             }
             Request::Metrics { snapshot, filter } => {
                 let s = store.clone();
