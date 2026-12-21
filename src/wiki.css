@@ -20,6 +20,11 @@
   background: var(--surface);
 }
 .wiki-document {
+  margin: 0;
+  border-block: 0;
+  border-radius: 0;
+  background: var(--bg);
+  box-shadow: none;
   border-inline: 1px solid var(--border);
   padding: clamp(18px, 3vw, 38px);
 }
@@ -152,5 +157,18 @@
   .wiki-ask {
     grid-column: 2;
     border-top: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 580px) {
+  .wiki {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wiki-index {
+    max-height: 220px;
+    overflow: auto;
+  }
+  .wiki-ask {
+    grid-column: 1;
   }
 }

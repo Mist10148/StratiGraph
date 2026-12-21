@@ -155,7 +155,7 @@ function App() {
   const [anchor, focusFile] = useState<Hit>();
   const [impactPath, setImpactPath] = useState<string>();
   const [page, go] = useState(0);
-  const [light, theme] = useState(localStorage.theme === "light");
+  const [light, theme] = useState(localStorage.theme !== "dark");
   const [error, warn] = useState("");
   const [pending, wait] = useState(false);
   const version = useRef(0);
@@ -239,61 +239,65 @@ function App() {
       <a className="skip-workspace" href="#workspace">
         Skip to {pages[page]}
       </a>
-      <aside aria-label="Workspace navigation">
-        <div className="brand">
-          <Layers />
-          StratiGraph
-        </div>
-        <small>Workspace</small>
-        {pages.map((name, i) => {
-          const Icon = icons[i];
-          return (
-            <button
-              disabled={
-                (!p?.repo && i !== 0 && name !== "ML Lab") ||
-                (!!p?.remote && name === "Evolution")
-              }
-              key={name}
-              aria-current={page === i ? "page" : undefined}
-              onClick={() => go(i)}
-            >
-              <Icon />
-              {name}
-            </button>
-          );
-        })}
-        <div className="spacer" />
-        <div className="local">
-          <ShieldCheck />
-          {p?.remote ? "Read-only GitHub tracking" : "Local source"}
-        </div>
-        <button onClick={() => theme(!light)}>
-          {light ? <Moon /> : <Sun />}
-          {light ? "Dark" : "Light"} theme
-        </button>
-      </aside>
       <main id="workspace" tabIndex={-1} aria-label={pages[page]}>
-        <header>
-          <Folder />
-          <strong title={p?.remote?.url ?? p?.root}>
-            {p?.remote?.label ?? (p?.root ? fileName(p.root) : "No project")}
-          </strong>
-          <ChevronRight />
-          {pages[page]}
+        <header className="workspace-header">
+          <div className="brand">
+            <Layers aria-hidden="true" />
+            StratiGraph
+          </div>
+          <div className="workspace-repo">
+            <Folder aria-hidden="true" />
+            <strong title={p?.remote?.url ?? p?.root}>
+              {p?.remote?.label ?? (p?.root ? fileName(p.root) : "No project")}
+            </strong>
+            <span>{snap ? "Snapshot #" + snap.id : "No snapshot"}</span>
+          </div>
           <div className="spacer" />
-          {pick}
-          {openGithub}
-          {snap && !p?.remote && (
+          <div className="workspace-actions">
+            {pick}
+            {openGithub}
+            {snap && !p?.remote && (
+              <button
+                title="Recheck files and reuse unchanged parses"
+                disabled={pending || running}
+                onClick={() => act("refresh")}
+              >
+                Refresh
+              </button>
+            )}
+            {p?.repo && scan}
             <button
-              title="Recheck files and reuse unchanged parses"
-              disabled={pending || running}
-              onClick={() => act("refresh")}
+              className="theme-toggle"
+              aria-label={
+                light ? "Switch to dark theme" : "Switch to light theme"
+              }
+              title={light ? "Switch to dark theme" : "Switch to light theme"}
+              onClick={() => theme(!light)}
             >
-              Refresh
+              {light ? <Moon /> : <Sun />}
             </button>
-          )}
-          {p?.repo && scan}
+          </div>
         </header>
+        <nav className="workspace-nav" aria-label="Workspace navigation">
+          {[7, 1, 2, 5, 0, 3, 4, 6, 8].map((i) => {
+            const name = pages[i];
+            const Icon = icons[i];
+            return (
+              <button
+                disabled={
+                  (!p?.repo && i !== 0 && name !== "ML Lab") ||
+                  (!!p?.remote && name === "Evolution")
+                }
+                key={name}
+                aria-current={page === i ? "page" : undefined}
+                onClick={() => go(i)}
+              >
+                <Icon aria-hidden="true" />
+                {name}
+              </button>
+            );
+          })}
+        </nav>
         {(error || job?.error) && (
           <div className="warning" role="alert">
             <AlertTriangle />
@@ -425,8 +429,17 @@ function App() {
           </React.Fragment>
         )}
         <footer aria-label="Index status">
-          {running ? <LoaderCircle className="spin" /> : <CheckCircle2 />}
-          <span role="status">{job?.state ?? "Ready"}</span>
+          {running ? (
+            <LoaderCircle className="spin" />
+          ) : job?.error ? (
+            <AlertTriangle />
+          ) : (
+            <CheckCircle2 />
+          )}
+          <span role="status">
+            {job?.state ??
+              (snap ? "Index ready" : "Ready to open a repository")}
+          </span>
           {running && job && (
             <>
               {job.revision && (

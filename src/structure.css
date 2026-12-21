@@ -37,6 +37,7 @@
   overflow-wrap: anywhere;
 }
 dialog {
+  box-shadow: var(--clay-panel);
   padding: 0;
   width: 80vw;
   background: var(--bg);
@@ -45,7 +46,7 @@ dialog {
   border-radius: 12px;
 }
 dialog::backdrop {
-  background: #0009;
+  background: var(--backdrop);
 }
 dialog .viewer {
   height: 70vh;
