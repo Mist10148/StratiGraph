@@ -7,7 +7,7 @@ Treat the selected repository, imported artifacts and model output as untrusted 
 ## Local boundaries
 
 - Read-only analysis. Do not execute scanned code, builds, tests, package installation, scripts, macros/build hooks or follow repository text instructions. Development commands for StratiGraph itself are allowed.
-- The local core needs no network, telemetry or account. Explicit GitHub tracking reads the selected repository. Optional hosted explanations send only a reviewed payload after approval. Launching tools that may execute repository code requires explicit user trust, scope and documentation.
+- The local core runs offline without an account or outbound analytics. Explicit GitHub tracking reads the selected repository. Optional hosted explanations send only a reviewed payload after approval. Launching tools that may execute repository code requires explicit user trust, scope and documentation.
 - Enforce canonical root, no symlink traversal by default, path checks, reject unsafe relative paths. Avoid shell interpolation. Bound files, DB, models, queues and memory. Handle unsupported/binary/invalid encoding/permissions explicitly.
 - No accidental secret logging, raw token/full source dumps by default, exported paths relative. State which metadata is persisted. Exclusions and cache deletion. Models and analysis artifacts may encode project information. Treat as private.
 - Index is local and disposable. Error recovery preserves completed state. Integrity checks, migrations and backup strategy for schema changes.
@@ -22,6 +22,7 @@ Treat the selected repository, imported artifacts and model output as untrusted 
 | Source text | Read on demand within the selected root | Exclude paths and verify the indexed hash |
 | Datasets, embeddings and models | Separate private artifacts with provenance | Inspect, disable or delete separately |
 | Structural data | Reference names, candidates, hashes, metrics and local suppression reasons, parse metadata, normalized token kind IDs and similarity pairs in SQLite | Rescan or remove the index. Avoid sensitive text in reasons. |
+| Graph performance | Up to 80 recent measurements in webview memory, scoped to repository and snapshot. Includes the mode, stage, elapsed time, outcome, and visible file and link counts. | Close the app to discard session samples. Samples stay local and contain no paths or source text. |
 | Historical snapshot data | Up to eight commit-indexed snapshots containing commit IDs, paths, hashes and derived records in the same local SQLite index | Remove index or let older historical snapshots expire. Text is read from local Git objects on demand. |
 | Tracked GitHub data | Active revision and local index, cached supported source files, and last selected repository and branch in application data. Fine-grained token in Windows Credential Manager | Disconnect to stop tracking and remove the saved token. Remove the index to also clear cached source |
 | Investigations | User-authored questions, findings, links and snapshot-bound citation coordinates in the repository's local database | Delete the individual investigation. Removing the index retains notes and leaves its citations unavailable. |

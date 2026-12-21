@@ -41,6 +41,5 @@ Verify the path on a labeled fixture that includes a resolved cross-file call an
 ## Boundaries and open decisions
 
 - The repository scope and snapshot stay visible in every view. The core works locally with read-only analysis and no provider credentials. Workspace navigation, charts, summaries, and exports preserve the existing [evidence rules](ARCHITECTURE.md#identity-and-evidence) and [privacy controls](PRIVACY.md).
-- Runtime tracing, product usage telemetry, and an organization-wide search index are outside this workbench plan. Structural and Git statistics are in scope.
-- Keep local scan diagnostics, runtime observability, and product usage analytics as visual references. Revisit telemetry scope before scheduling implementation.
+- Structural and Git statistics, visual scan diagnostics, and session-local graph performance measurements are in scope. Runtime tracing of analyzed programs, product usage analytics, and an organization-wide search index remain outside this workbench.
 - Validate default graph density and pane sizes during desktop usability checks. The local walkthrough export uses plain text with the selected path, indexed source coordinates, and coverage. Choose a narration approach after reviewing the walkthrough on real code.
