@@ -87,6 +87,14 @@ enum Request {
         page: usize,
         files: bool,
     },
+    WorkspaceSearch {
+        snapshot: SnapshotId,
+        filter: strata::workspace::SearchFilter,
+    },
+    WorkspaceSelection {
+        snapshot: SnapshotId,
+        key: strata::workspace::SelectionKey,
+    },
     Source {
         snapshot: SnapshotId,
         file: FileId,
@@ -327,6 +335,16 @@ impl Desktop {
                 let s = store.clone();
                 drop(selected);
                 return Ok(json!(s.search(snapshot, &query, page, files)?));
+            }
+            Request::WorkspaceSearch { snapshot, filter } => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.workspace_search(snapshot, filter)?));
+            }
+            Request::WorkspaceSelection { snapshot, key } => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.workspace_selection(snapshot, key)?));
             }
             Request::Source { snapshot, file } => {
                 let s = store.clone();

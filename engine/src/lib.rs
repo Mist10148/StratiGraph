@@ -6,6 +6,7 @@ mod similarity;
 mod syntax;
 pub mod view;
 pub mod wiki;
+pub mod workspace;
 pub use domain::*;
 mod parser;
 pub mod resolver;
