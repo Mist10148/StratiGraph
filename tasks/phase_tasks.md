@@ -424,6 +424,12 @@ Each row links the PRD requirement to its primary work. M7 rechecks every requir
 
 ## Completion record
 
+### Repository graph and local dashboards
+
+- **FR-08, FR-34 and WB.01.** The release Windows app opened a repository graph with 48 of 168 indexed files from a disposable fixture containing two linked components and isolated files. The UI and CLI agreed on four resolved sites for snapshot 1. Source evidence, Explorer navigation, a one-file neighborhood, fit and keyboard zoom, a file outside the visible limit, and empty-filter recovery worked in the desktop window.
+- **FR-10, FR-37 and WB.04.** The mixed-language fixture checks full-scope composition and language-filtered rows. The desktop run exercised scan outcome charts, graph measurement controls and timing samples, language drill-down, and trend navigation across two retained Git revisions. Four worker layout samples for 48 visible files and four sites took 22.9–27.1 ms on this host. A one-file filtered graph took 1.7 ms. These are observations from the synthetic fixture in one session.
+- **Checks.** `npm ci`, `npm test`, `npm run build`, `cargo fmt --all -- --check`, `cargo check --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, and the focused `cargo test -p strata --test graph --test history --test languages` passed on Windows x64. `cargo build --locked --release -p strata --bin strata` and `npm run tauri build -- --no-bundle` passed. The desktop build used a separate target directory because the default executable was in use. The ignored live GitHub case, NSIS installation, and dedicated screen-reader pass were outside this verification.
+
 ### Windows workbench follow-up
 
 The [Windows follow-up](../docs/WORKBENCH_RESULTS.md#windows-follow-up) records same-window repository switching, evidence focus and navigation, chart colors, offline investigation recaps, hosted failure and approval checks, CLI contracts, and the preview build. The private reference, clean installation, full outbound blocking, and system accessibility gates remain open.
