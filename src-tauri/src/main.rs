@@ -108,6 +108,11 @@ enum Request {
         snapshot: SnapshotId,
         file: FileId,
     },
+    Walkthrough {
+        snapshot: SnapshotId,
+        file: FileId,
+        entity: strata::EntityId,
+    },
     WikiSearch {
         snapshot: SnapshotId,
         question: String,
@@ -364,6 +369,15 @@ impl Desktop {
                 let s = store.clone();
                 drop(selected);
                 return Ok(json!(s.wiki_file(snapshot, file)?));
+            }
+            Request::Walkthrough {
+                snapshot,
+                file,
+                entity,
+            } => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.walkthrough(snapshot, file, entity)?));
             }
             Request::WikiSearch { snapshot, question } => {
                 let s = store.clone();

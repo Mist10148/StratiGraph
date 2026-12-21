@@ -145,47 +145,15 @@ impl Store {
         }
         let more_links = links.len() > 100;
         links.truncate(100);
-        let mut outgoing = c.prepare(
-            "SELECT s.evidence,f.path,t.path FROM sites s JOIN files f ON f.id=s.source
-            LEFT JOIN files t ON t.id=s.target WHERE s.snapshot=? AND s.source=? AND s.kind='Calls'
-            AND json_extract(s.evidence,'$.owner')=? ORDER BY s.id LIMIT 2",
+        let call_paths = follow_calls(
+            &c,
+            &snapshot,
+            links
+                .iter()
+                .filter(|link| link.site.kind == crate::Kind::Calls)
+                .take(12)
+                .cloned(),
         )?;
-        let call_paths = links
-            .iter()
-            .filter(|link| link.site.kind == crate::Kind::Calls)
-            .take(12)
-            .map(|entry| -> Result<CallPath> {
-                let mut steps = vec![entry.clone()];
-                let mut seen = BTreeSet::from([entry.site.id]);
-                let stop = loop {
-                    let last = &steps.last().unwrap().site;
-                    let ([target], Some(file)) = (last.candidates.as_slice(), last.target) else {
-                        break "Unresolved target";
-                    };
-                    if steps.len() == 4 {
-                        break "Depth limit reached";
-                    }
-                    let mut rows = outgoing.query(params![snapshot.0, file, target.symbol])?;
-                    let Some(row) = rows.next()? else {
-                        break "No further indexed calls";
-                    };
-                    let site: Site = serde_json::from_str(&row.get::<_, String>(0)?)?;
-                    let next = Link {
-                        site,
-                        path: row.get(1)?,
-                        target_path: row.get(2)?,
-                    };
-                    if rows.next()?.is_some() {
-                        break "Multiple outgoing calls";
-                    }
-                    if !seen.insert(next.site.id) {
-                        break "Cycle reached";
-                    }
-                    steps.push(next);
-                };
-                Ok(CallPath { steps, stop })
-            })
-            .collect::<Result<_>>()?;
         Ok(FileGuide {
             path,
             declarations,
@@ -193,6 +161,63 @@ impl Store {
             links,
             more_links,
             call_paths,
+        })
+    }
+
+    pub fn walkthrough(
+        &self,
+        snapshot: SnapshotId,
+        file: FileId,
+        entity: crate::EntityId,
+    ) -> Result<Walkthrough> {
+        let c = self.connect()?;
+        let tx = c.unchecked_transaction()?;
+        let (path, symbol): (String, String) = tx.query_row(
+            "SELECT f.path,h.symbol FROM hits h JOIN files f ON f.id=h.file
+             JOIN snapshots sn ON sn.id=f.snapshot
+             WHERE h.id=? AND f.id=? AND f.snapshot=? AND h.symbol IS NOT NULL AND sn.report IS NOT NULL",
+            params![entity.0, file.0, snapshot.0], |row| Ok((row.get(0)?, row.get(1)?))
+        ).context("Walkthrough entry is outside this snapshot")?;
+        let symbol: crate::Symbol = serde_json::from_str(&symbol)?;
+        ensure!(
+            path.ends_with(".rs"),
+            "Walkthroughs require a Rust declaration"
+        );
+        let mut q = tx.prepare(
+            "SELECT s.evidence,f.path,t.path FROM sites s
+            JOIN files f ON f.id=s.source LEFT JOIN files t ON t.id=s.target
+            WHERE s.snapshot=?1 AND s.source=?2 AND s.kind='Calls'
+            AND json_extract(s.evidence,'$.owner')=?3
+            AND json_extract(s.evidence,'$.span.start')>=?4
+            AND json_extract(s.evidence,'$.span.end')<=?5 ORDER BY s.id LIMIT 13",
+        )?;
+        let mut rows = q.query(params![
+            snapshot.0,
+            file.0,
+            symbol.qualified,
+            symbol.span.start,
+            symbol.span.end
+        ])?;
+        let mut starts = Vec::new();
+        while let Some(row) = rows.next()? {
+            starts.push(Link {
+                site: serde_json::from_str(&row.get::<_, String>(0)?)?,
+                path: row.get(1)?,
+                target_path: row.get(2)?,
+            });
+        }
+        let truncated = starts.len() > 12;
+        let paths = follow_calls(&tx, &snapshot, starts.into_iter().take(12))?;
+        Ok(Walkthrough {
+            snapshot,
+            entry: Hit {
+                file,
+                path,
+                entity: Some(entity),
+                symbol: Some(symbol),
+            },
+            paths,
+            truncated,
         })
     }
 
@@ -250,6 +275,68 @@ impl Store {
     }
 }
 
+#[derive(Serialize)]
+pub struct Walkthrough {
+    snapshot: SnapshotId,
+    entry: Hit,
+    paths: Vec<CallPath>,
+    truncated: bool,
+}
+
+fn follow_calls(
+    c: &rusqlite::Connection,
+    snapshot: &SnapshotId,
+    starts: impl IntoIterator<Item = Link>,
+) -> Result<Vec<CallPath>> {
+    let mut outgoing = c.prepare(
+        "SELECT s.evidence,f.path,t.path FROM sites s JOIN files f ON f.id=s.source
+            LEFT JOIN files t ON t.id=s.target WHERE s.snapshot=? AND s.source=? AND s.kind='Calls'
+            AND json_extract(s.evidence,'$.owner')=?
+            AND json_extract(s.evidence,'$.span.start')>=?
+            AND json_extract(s.evidence,'$.span.end')<=? ORDER BY s.id LIMIT 2",
+    )?;
+    starts
+        .into_iter()
+        .map(|entry| -> Result<CallPath> {
+            let mut seen = BTreeSet::from([entry.site.id]);
+            let mut steps = vec![entry];
+            let stop = loop {
+                let last = &steps.last().unwrap().site;
+                let ([target], Some(file)) = (last.candidates.as_slice(), last.target) else {
+                    break "Unresolved target";
+                };
+                if steps.len() == 4 {
+                    break "Depth limit reached";
+                }
+                let mut rows = outgoing.query(params![
+                    snapshot.0,
+                    file,
+                    target.symbol,
+                    target.span.start,
+                    target.span.end
+                ])?;
+                let Some(row) = rows.next()? else {
+                    break "No further indexed calls";
+                };
+                let site: Site = serde_json::from_str(&row.get::<_, String>(0)?)?;
+                let next = Link {
+                    site,
+                    path: row.get(1)?,
+                    target_path: row.get(2)?,
+                };
+                if rows.next()?.is_some() {
+                    break "Multiple outgoing calls";
+                }
+                if !seen.insert(next.site.id) {
+                    break "Cycle reached";
+                }
+                steps.push(next);
+            };
+            Ok(CallPath { steps, stop })
+        })
+        .collect()
+}
+
 fn validate_evidence(hits: &[Hit]) -> Result<()> {
     ensure!(
         hits.len() <= 8 && serde_json::to_vec(hits)?.len() <= 32 * 1024,
@@ -272,6 +359,60 @@ fn validate_evidence(hits: &[Hit]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn walkthrough_is_scoped_to_entry_and_reports_stops() -> Result<()> {
+        let project = tempfile::tempdir()?;
+        let data = tempfile::tempdir()?;
+        let lib = "mod worker;\nfn start() { worker::branch(); }\nfn next() { worker::finish(); }\nfn loop_entry() { recurse(); }\nfn recurse() { recurse(); }\nfn unknown() { not_here(); }\nfn deep() { a(); }\nfn a() { b(); }\nfn b() { c(); }\nfn c() { d(); }\nfn d() {}\n";
+        std::fs::write(project.path().join("lib.rs"), lib)?;
+        std::fs::write(project.path().join("worker.rs"),
+            "pub fn branch() { left(); right(); }\npub fn finish() { left(); }\nfn left() {}\nfn right() {}\n")?;
+        let store = Store::open(project.path(), data.path())?;
+        store.index(|_| Ok(()), |tx| Ok(tx.commit()?))?;
+        let snapshot = store.snapshot()?.unwrap().id;
+        let project_guide = store.wiki(snapshot.clone(), None, 0)?;
+        let guide = store.wiki_file(snapshot.clone(), project_guide.files[0].file.clone())?;
+        for (name, stop, expected) in [
+            ("start", "Multiple outgoing calls", 1),
+            ("next", "No further indexed calls", 2),
+            ("loop_entry", "Cycle reached", 2),
+            ("unknown", "Unresolved target", 1),
+            ("deep", "Depth limit reached", 4),
+        ] {
+            let hit = guide
+                .declarations
+                .iter()
+                .find(|h| h.symbol.as_ref().unwrap().name == name)
+                .unwrap();
+            let routes = store.walkthrough(
+                snapshot.clone(),
+                hit.file.clone(),
+                hit.entity.clone().unwrap(),
+            )?;
+            assert_eq!(routes.paths.len(), 1, "{name}");
+            let route = &routes.paths[0];
+            assert_eq!(route.stop, stop, "{name}");
+            assert_eq!(route.steps.len(), expected, "{name}");
+            for link in &route.steps {
+                let text = store.source(snapshot.clone(), FileId(link.site.source))?;
+                assert!(text[link.site.span.start..link.site.span.end].contains(&link.site.name));
+            }
+        }
+        let branch = guide
+            .declarations
+            .iter()
+            .find(|h| h.symbol.as_ref().unwrap().name == "start")
+            .unwrap();
+        assert!(store
+            .walkthrough(
+                SnapshotId(-1),
+                branch.file.clone(),
+                branch.entity.clone().unwrap()
+            )
+            .is_err());
+        Ok(())
+    }
 
     #[test]
     fn file_guide_follows_resolved_calls_and_refreshes_with_snapshot() -> Result<()> {
