@@ -103,9 +103,7 @@ export function Metrics({
     >
       <div className="workbench-heading">
         <h1 id="metrics-title">Metrics</h1>
-        <p>
-          Rank indexed files by physical lines or approximate complexity.
-        </p>
+        <p>Rank indexed files by physical lines or approximate complexity.</p>
       </div>
       <div className="history-controls">
         <label className="grow">
@@ -151,8 +149,8 @@ export function Metrics({
           <p className="result-context">
             Snapshot #{report.snapshot} · {report.definitions} ·{" "}
             {report.totals.files} of {report.coverage.indexed} indexed files ·{" "}
-            {report.totals.physical} physical lines · complexity available
-            for {report.totals.files_with_complexity} files
+            {report.totals.physical} physical lines · complexity available for{" "}
+            {report.totals.files_with_complexity} files
           </p>
           {(report.coverage.failed > 0 || report.coverage.truncated) && (
             <p role="status">Index coverage is limited.</p>
@@ -163,8 +161,8 @@ export function Metrics({
                 <ChartNoAxesColumn /> Hotspot map
               </h2>
               <p>
-                Area is physical lines. Color is approximate complexity.
-                Showing {report.chart.length} files by the current rank.
+                Area is physical lines. Color is approximate complexity. Showing{" "}
+                {report.chart.length} files by the current rank.
               </p>
               <div className="metric-legend">
                 {["0", "1 to 4", "5 to 9", "10+", "Unavailable"].map(
