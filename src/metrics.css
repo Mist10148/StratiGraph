@@ -1,0 +1,100 @@
+.metrics-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.metrics-selection {
+  margin-block: 10px;
+}
+.treemap {
+  position: relative;
+  height: 290px;
+  overflow: hidden;
+  border-radius: var(--clay-radius);
+  background: var(--bg);
+}
+.metric-legend,
+.metric-legend span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.metric-legend {
+  margin-block: 6px;
+}
+.metric-legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.treemap button {
+  position: absolute;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: start;
+  padding: 3px;
+  box-shadow: none;
+  border: 1px solid var(--surface);
+  border-radius: 4px;
+}
+:is(.treemap, .metric-legend) .heat-0 {
+  background: #dbf3ec;
+  color: #163f46;
+}
+:is(.treemap, .metric-legend) .heat-1 {
+  background: #a9dccc;
+  color: #163f46;
+}
+:is(.treemap, .metric-legend) .heat-2 {
+  background: #367c90;
+  color: #fff;
+}
+:is(.treemap, .metric-legend) .heat-3 {
+  background: #3b488d;
+  color: #fff;
+}
+:is(.treemap, .metric-legend) .heat-4 {
+  background: #dde0e6;
+  color: #293447;
+}
+.treemap button[aria-pressed="true"] {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+  z-index: 1;
+}
+.metrics-grid table button {
+  white-space: normal;
+  text-align: start;
+}
+.metric-trend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+}
+.metric-trend li {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 105px;
+}
+.trend-meter {
+  height: 68px;
+  width: 100%;
+  position: relative;
+  border-bottom: 1px solid var(--edge);
+}
+.trend-meter i {
+  position: absolute;
+  inset: auto 10% 0;
+  background: #367c90;
+  border-radius: 4px 4px 0 0;
+}
+@media (max-width: 900px) {
+  .metrics-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

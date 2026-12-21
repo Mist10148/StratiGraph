@@ -1,10 +1,12 @@
 import { Findings, Summary, type Site } from "./structure";
 import { Architecture } from "./architecture";
 import { Evolution, Impact } from "./evolution";
+import { Metrics } from "./metrics";
 import { ModelLab } from "./model-lab";
 import { Wiki } from "./wiki";
 import {
   Boxes,
+  ChartNoAxesColumn,
   Network,
   ListChecks,
   GitCompare,
@@ -128,6 +130,7 @@ const pages = [
   "ML Lab",
   "Wiki",
   "Settings",
+  "Metrics",
 ];
 const icons = [
   LayoutDashboard,
@@ -139,6 +142,7 @@ const icons = [
   Boxes,
   BookOpen,
   Settings2,
+  ChartNoAxesColumn,
 ];
 export function api<T>(
   repo: string | undefined,
@@ -160,6 +164,7 @@ function App() {
   }>();
   const [selectionStatus, setSelectionStatus] = useState("");
   const [impactPath, setImpactPath] = useState<string>();
+  const [revision, setRevision] = useState<string>();
   const [page, go] = useState(0);
   const [light, theme] = useState(localStorage.theme !== "dark");
   const [error, warn] = useState("");
@@ -239,6 +244,7 @@ function App() {
       if (next.repo !== p?.repo || !next.snapshot) {
         focusFile(undefined);
         setImpactPath(undefined);
+        setRevision(undefined);
       }
       set(next);
       return true;
@@ -335,7 +341,7 @@ function App() {
           </div>
         </header>
         <nav className="workspace-nav" aria-label="Workspace navigation">
-          {[7, 1, 2, 5, 0, 3, 4, 6, 8].map((i) => {
+          {[7, 1, 2, 5, 9, 0, 3, 4, 6, 8].map((i) => {
             const name = pages[i];
             const Icon = icons[i];
             return (
@@ -466,6 +472,7 @@ function App() {
             )}
             {page === 5 && (
               <Evolution
+                initialRevision={revision}
                 selectedPath={anchor?.path}
                 repo={p.repo}
                 reloadKey={job?.historical}
@@ -496,6 +503,28 @@ function App() {
                 <section className="center">
                   <BookOpen />
                   <h2>Scan to build the repository wiki</h2>
+                  {scan}
+                </section>
+              ))}
+            {pages[page] === "Metrics" &&
+              (snap ? (
+                <Metrics
+                  repo={p.repo}
+                  snapshot={snap.id}
+                  anchor={anchor}
+                  select={focusFile}
+                  open={(hit) => {
+                    focusFile(hit);
+                    go(1);
+                  }}
+                  revision={(sha) => {
+                    setRevision(sha);
+                    go(5);
+                  }}
+                />
+              ) : (
+                <section className="center">
+                  <h2>Scan to measure source files</h2>
                   {scan}
                 </section>
               ))}

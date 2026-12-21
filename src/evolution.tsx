@@ -127,7 +127,7 @@ type Comparison = {
   };
 };
 
-function useRequest<T>(
+export function useRequest<T>(
   repo: string,
   op: string,
   data: object | null,
@@ -164,7 +164,7 @@ function useRequest<T>(
   };
 }
 
-function Status({
+export function Status({
   request,
   label,
 }: {
@@ -616,17 +616,19 @@ export function Evolution({
   index,
   disabled,
   selectedPath,
+  initialRevision = "HEAD",
 }: {
   repo: string;
   reloadKey?: number;
   index: (revision: string) => void;
   disabled: boolean;
   selectedPath?: string;
+  initialRevision?: string;
 }) {
   const [windowSize, size] = useState("30");
-  const [historyAnchor, setHistoryAnchor] = useState("HEAD");
+  const [historyAnchor, setHistoryAnchor] = useState(initialRevision);
   const [historyQuery, setHistoryQuery] = useState({
-    revision: "HEAD",
+    revision: initialRevision,
     commits: 30,
     focus: selectedPath ?? null,
     results: 30,
@@ -638,7 +640,7 @@ export function Evolution({
     {},
     reloadKey,
   );
-  const [revision, setRevision] = useState("HEAD");
+  const [revision, setRevision] = useState(initialRevision);
   const revisionInput = useRef<HTMLInputElement>(null);
   const [base, setBase] = useState("");
   const [head, setHead] = useState("");
