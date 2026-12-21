@@ -12,6 +12,8 @@
 }
 .donut-chart svg {
   width: clamp(125px, 25%, 180px);
+  height: auto;
+  aspect-ratio: 1;
   flex: 0 0 auto;
 }
 .donut-chart circle {
@@ -115,6 +117,8 @@
 }
 .line-chart {
   width: 100%;
+  height: auto;
+  aspect-ratio: 600 / 158;
   max-height: 240px;
 }
 .chart-axis line {

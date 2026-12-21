@@ -12,7 +12,7 @@ type Categories = {
 const number = (value: number | null) =>
   value === null
     ? "Unavailable"
-    : value.toLocaleString(undefined, { maximumFractionDigits: 1 });
+    : value.toLocaleString(undefined, { maximumFractionDigits: 2 });
 
 export function DonutChart({ items, unit, selected, select }: Categories) {
   const total = items.reduce((sum, { value }) => sum + (value ?? 0), 0);
@@ -141,8 +141,9 @@ export function LineChart({
 }) {
   const values = items.flatMap(({ value }) => (value === null ? [] : [value]));
   if (!values.length) return <p>No comparable measurements to plot.</p>;
-  const max = Math.max(...values);
-  const step = Math.ceil(max / 4) || 1;
+  const quarter = Math.max(0.01, ...values) / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(quarter));
+  const step = Math.max(0.01, Math.ceil(quarter / magnitude) * magnitude);
   const ceiling = step * 4;
   const coordinates = items.map(({ value }, index) => ({
     x: items.length === 1 ? 300 : 62 + (516 * index) / (items.length - 1),
