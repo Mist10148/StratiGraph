@@ -172,12 +172,14 @@ function App() {
   const [page, go] = useState(0);
   const [light, theme] = useState(localStorage.theme !== "dark");
   const [error, warn] = useState("");
+  const [dismissedJob, dismissJob] = useState<number>();
   const [pending, wait] = useState(false);
   const version = useRef(0);
   const github = useRef<HTMLDialogElement>(null);
   const job = p?.event,
     snap = p?.snapshot,
     running = busy(job);
+  const jobError = job?.job !== dismissedJob ? job?.error : undefined;
   const repo = p?.repo;
   const snapshot = snap?.id;
   const anchor =
@@ -364,10 +366,10 @@ function App() {
             );
           })}
         </nav>
-        {(error || job?.error) && (
+        {(error || jobError) && (
           <div className="warning" role="alert">
             <AlertTriangle />
-            {error || job?.error}
+            {error || jobError}
             <button
               onClick={() => {
                 warn("");
@@ -375,6 +377,14 @@ function App() {
               }}
             >
               Reload
+            </button>
+            <button
+              onClick={() => {
+                warn("");
+                dismissJob(job?.job);
+              }}
+            >
+              Dismiss
             </button>
           </div>
         )}
