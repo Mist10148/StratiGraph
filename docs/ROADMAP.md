@@ -32,7 +32,7 @@ Use the [phase checklist](../tasks/phase_tasks.md) for implementation order, dep
 
 ## Repository workbench
 
-Build on the existing desktop wiki, graph, history, and metrics. The first increment is a shared repository workspace and a source-linked Rust walkthrough. Follow with revision change stories, a metrics dashboard and hotspots, saved investigations and recaps, then shareable explainers with optional narration.
+Build on the existing desktop wiki, graph, history, and metrics. The first increment establishes the shared repository workspace, its [pink claymorphism design](UI_UX.md#pink-claymorphism), and a source-linked Rust walkthrough. Follow with revision change stories, a metrics dashboard and hotspots, saved investigations and recaps, then shareable explainers with optional narration. Apply the shared design to each view as it lands.
 
 The [workbench plan](WORKBENCH_PLAN.md) records the product research, dependencies, and open choices. The [workbench tasks](../tasks/phase_tasks.md#repository-workbench) define acceptance for each increment. M7 remains the release gate for whichever workbench increments a build claims.
 

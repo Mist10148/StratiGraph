@@ -314,6 +314,7 @@ Use the [side-by-side product screenshots](https://chatgpt.com/space/page_aa12fe
 
 - [ ] Use the existing Wiki, Explorer and Architecture views to preserve repository, snapshot, selected symbol or file, and source context. Verify repo switching, refresh during inspection, and returning from the evidence panel.
 - [ ] Add bounded path, symbol kind, and language filters. Distinguish exact indexed definitions and resolved references from text matches. Verify keyboard-only selection, narrow-window layout, focus return, and both themes.
+- [ ] Apply shared [pink claymorphism styles](../docs/UI_UX.md#pink-claymorphism) to the desktop shell, existing views, Settings, dialogs, and workflow states. Reuse them in new workbench views as they land. Verify control and text contrast, visible keyboard focus, disabled and selected states, and text scaling in both themes.
 - [ ] Review the Google Code Wiki and DeepWiki reference screens for guide navigation and the GitDiagram and Windsurf Codemaps screens for map-to-source navigation. Test that someone can switch from a guide to the relevant map and return to the same source selection.
 
 ### WB.02 Rust entry-point walkthroughs
@@ -331,12 +332,14 @@ Use the [side-by-side product screenshots](https://chatgpt.com/space/page_aa12fe
 - [ ] After WB.03, connect a ranked table, scoped treemap, and comparable snapshot trend to the same file or module selection. Show area and color measures, units, coverage, filters, denominators, and history window as applicable.
 - [ ] Reconcile chart values and selected evidence against known fixture measurements and the same-snapshot engine report. Exercise measured zero, unavailable values, trend gaps, and keyboard navigation without the chart canvas.
 - [ ] Review Understand’s treemap, CodeScene’s hotspots, and Sourcegraph’s trend dashboard. Verify that a user can read each chart’s scope and measures, then open the contributing file or revision from the visual or its accessible equivalent.
+- [ ] Verify that quantitative color, graph edges, and source syntax remain legible against claymorphism surfaces and that selection stays visible independently of chart values.
 
 ### WB.05 Saved investigations and recaps
 
 - [ ] After WB.04 and the applicable M6C.01 and DX.04 evidence checks, keep a local investigation with questions, answers, source evidence and snapshot IDs. Reopen it offline and summarize supported findings and open questions.
 - [ ] Verify restart, repository isolation, deletion, and removed or stale source. Apply the current per-payload approval flow to any optional hosted recap.
 - [ ] Use Obsidian’s links and backlinks as the interaction reference. Let users link local investigation notes and navigate back from a linked note or cited source item to the investigations that reference it. Verify that these links survive restart, keep their original snapshot, and appear separately from analyzed code dependencies.
+- [ ] Use the pink claymorphism Investigations mockup in the [visual references brief](https://chatgpt.com/space/page_aa12feaa28f48191b914ce9c6cab0da5) to review the note list, findings, open questions, backlinks, source links, and local note graph. Verify the empty and missing-source states and the keyboard path between panes.
 
 ### WB.06 Shareable walkthroughs and optional narration
 

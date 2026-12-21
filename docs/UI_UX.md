@@ -58,7 +58,7 @@ Evolution shows a first-parent timeline with exclusions, commit changes and chur
 
 - Support Tab navigation, visible focus, arrow keys in trees, Enter to open and Escape to dismiss. Return focus to the invoking control. Announce job transitions without reading every progress event.
 - Use a compact navigation rail, resizable panes and a persistent status strip. Paginate large results. Display diagnostics and source as plain text.
-- Use the Forge dark palette as a starting point. Base `#09090B`, panels `#111113`, inputs `#18181B`, primary text `#FAFAFA`, secondary text `#A1A1AA` and violet accent `#8B5CF6`. Verify contrast in light and dark themes, including focus, selection and disabled states.
+- Keep contrast and interaction states readable in both supported themes, including focus, selection and disabled states. The planned workbench applies the shared [pink claymorphism design](#pink-claymorphism).
 - Use Inter or a system sans serif for controls and a monospace face for code. Scale text without hiding essential actions. Pair every status color with text or an icon.
 
 ## Planned repository workbench
@@ -89,6 +89,15 @@ On narrow windows, stack or collapse the navigation and evidence panes while kee
 - **Change story.** Show base and head revisions together. Separate changed entities, changed edges, metric deltas, and review paths. Base and head evidence open their respective source. Surface incompatible measures and coverage before showing deltas.
 - **Metrics and hotspots.** Provide a sortable table and a treemap that resize tiles by a named measure such as lines of code and color them by an independently labeled measure such as approximate complexity. Show units, scope, legend, and raw values. Clicking a tile, row, or trend point opens its file, module, or revision evidence. Show unavailable values and gaps explicitly. Keep Git churn and co-change in their own view, with the history window and support counts visible.
 - **Investigations and sharing.** Keep saved questions, answers, citations, and open questions under the relevant repository. Show the original snapshot on reopen. Preview a proposed export and its source inclusions before writing. Keep narration optional and expose a readable transcript or captions.
+
+### Pink claymorphism
+
+Use pink claymorphism throughout the planned desktop workbench. Apply it to the app shell, navigation, Wiki, Explorer, Architecture, Analysis, Impact, Evolution, Metrics, Investigations, ML Lab, Settings, and dialogs. Apply the same design to loading, progress, empty, stale, error, and disabled states. Use the [Investigations mockup in the visual references brief](https://chatgpt.com/space/page_aa12feaa28f48191b914ce9c6cab0da5) as the visual anchor.
+
+- Define shared styles for control shape, spacing, surface depth, typography, and focus. Use rounded panels and controls with subtle inset highlights and soft rose shadows. Keep the desktop layout compact enough for code and data.
+- Start the light palette with a warm blush background `#FFF5F7`, pale rose panels `#FDE9F2`, raised cards `#FFF2F7`, a saturated pink accent `#E9519A`, and deep plum text `#312239`. Treat these as starting colors. Adjust foregrounds, accents, and focus outlines to meet contrast on their actual surfaces. Adapt the same colors by role in the dark theme.
+- Keep source text, graph edges, and chart marks crisp. Give quantitative charts their own readable scales. Distinguish selection, errors, stale evidence, and disabled controls with shape, labels, or icons as well as color.
+- In Investigations, use softly raised cards for findings and open questions. Place incoming backlinks, source citations, and a small note graph in the inspector. Keep note links distinct from static code dependencies. Preserve legible paths, snapshot identity, and keyboard focus across the note list, main pane, and inspector.
 
 ## Views by milestone
 
