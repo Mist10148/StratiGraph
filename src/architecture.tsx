@@ -22,7 +22,9 @@ type MapData = {
   nodes: Node[];
   edges: Site[];
   truncated: boolean;
-  center: number;
+  center: number | null;
+  filtered_files?: number;
+  filtered_links?: number;
   packages: string[];
   projection: string;
   unresolved: number;
@@ -36,10 +38,10 @@ export function Architecture({
   ...ctx
 }: Context & { anchor?: Hit; openFile: (hit: Hit) => void }) {
   const [filter, set] = useState({
-    center: anchor?.file,
+    center: undefined as number | undefined,
     depth: 1,
-    nodes: 12,
-    edges: 24,
+    nodes: 48,
+    edges: 100,
     kind: "",
     direction: "both",
     package: "",
@@ -47,6 +49,7 @@ export function Architecture({
   });
   const [selected, pick] = useState<number>(),
     [edge, inspect] = useState<number>();
+  const overview = filter.center === undefined;
   const change = (v: Partial<typeof filter>) => {
     pick(undefined);
     inspect(undefined);
@@ -56,8 +59,15 @@ export function Architecture({
     result: r,
     error,
     reload,
-  } = useView<MapData>(ctx, { ...filter, kind: filter.kind || null });
-  const current = r?.nodes.find((n) => n.id === (selected ?? r.center));
+  } = useView<MapData>(ctx, {
+    ...filter,
+    overview,
+    direction: overview ? "both" : filter.direction,
+    kind: filter.kind || null,
+  });
+  const current = r?.nodes.find(
+    (n) => n.id === (selected ?? r.center ?? anchor?.file),
+  );
   const byId = (id: number) => r!.nodes.find((n) => n.id === id)!;
   const site =
     r?.edges.find((s) => s.id === edge) ??
@@ -69,47 +79,67 @@ export function Architecture({
   return (
     <section className="architecture">
       <div className="tools">
+        <button
+          aria-pressed={overview}
+          onClick={() => change({ center: undefined })}
+        >
+          Repository graph
+        </button>
+        <button
+          aria-pressed={!overview}
+          disabled={!current && !anchor && overview}
+          onClick={() =>
+            change({ center: current?.id ?? anchor?.file, depth: 1 })
+          }
+        >
+          <Focus /> Neighborhood
+        </button>
         <input
           type="search"
           aria-label="Filter file paths"
           placeholder="Filter file paths"
           maxLength={128}
           value={filter.path}
-          onChange={(e) => change({ path: e.target.value, center: undefined })}
+          onChange={(e) => change({ path: e.target.value })}
         />
         <Choice
           title="All packages"
           options={["", ...(r?.packages ?? [])]}
           value={filter.package}
-          onChange={(v) => change({ package: v, center: undefined })}
+          onChange={(v) => change({ package: v })}
         />
-        <Choice
-          title="Direction"
-          options={["both", "in", "out"]}
-          value={filter.direction}
-          onChange={(direction) => change({ direction })}
-        />
+        {!overview && (
+          <Choice
+            title="Direction"
+            options={["both", "in", "out"]}
+            value={filter.direction}
+            onChange={(direction) => change({ direction })}
+          />
+        )}
         <Choice
           title="All links"
           options={["", "Imports", "Calls"]}
           value={filter.kind}
           onChange={(kind) => change({ kind })}
         />
-        {(["depth", "nodes", "edges"] as const).map((key, i) => (
-          <label key={key}>
-            {key}
-            <Choice
-              title={key}
-              options={[
-                [1, 2, 3, 4, 5],
-                [4, 12, 24, 48, 80],
-                [8, 24, 50, 100, 150],
-              ][i].map(String)}
-              value={String(filter[key])}
-              onChange={(v) => change({ [key]: Number(v) })}
-            />
-          </label>
-        ))}
+        {(["depth", "nodes", "edges"] as const).map(
+          (key, i) =>
+            (key !== "depth" || !overview) && (
+              <label key={key}>
+                {key}
+                <Choice
+                  title={key}
+                  options={[
+                    [1, 2, 3, 4, 5],
+                    [4, 12, 24, 48, 80],
+                    [8, 24, 50, 100, 150],
+                  ][i].map(String)}
+                  value={String(filter[key])}
+                  onChange={(v) => change({ [key]: Number(v) })}
+                />
+              </label>
+            ),
+        )}
       </div>
       {error ? (
         <div role="alert">
@@ -117,8 +147,10 @@ export function Architecture({
           <button onClick={reload}>Retry</button>
         </div>
       ) : !r ? (
-        <p>Building neighborhood…</p>
-      ) : !current ? (
+        <p role="status">
+          Loading {overview ? "repository graph" : "neighborhood"}…
+        </p>
+      ) : !r.nodes.length ? (
         <p>No matching files. Clear filters or review scan coverage.</p>
       ) : (
         <>
@@ -126,7 +158,7 @@ export function Architecture({
             <div className="canvas">
               <Canvas
                 data={r}
-                selected={current.id}
+                selected={current?.id}
                 edge={site?.id}
                 select={show}
                 inspect={(id) => {
@@ -135,99 +167,107 @@ export function Architecture({
                 }}
               />
               <div className="legend">
-                {r.nodes.length} {r.nodes.length === 1 ? "file" : "files"} ·{" "}
-                {r.edges.length} {r.edges.length === 1 ? "link" : "links"} ·
-                consumer → provider {r.truncated && <b> · Limited view</b>}
+                {r.nodes.length}
+                {overview && ` of ${r.filtered_files}`} files · {r.edges.length}
+                {overview && ` of ${r.filtered_links}`} links · consumer →
+                provider {r.truncated && <b> · Limited view</b>}
               </div>
             </div>
             <div className="detail">
               <small>File inspector</small>
-              <h2>{current.path}</h2>
-              <div className="tools">
-                <button
-                  onClick={() =>
-                    openFile(
-                      anchor?.file === current.id
-                        ? anchor
-                        : { file: current.id, path: current.path },
-                    )
-                  }
-                >
-                  <FileCode2 /> Open in Explorer
-                </button>
-                <button onClick={() => change({ center: current.id })}>
-                  <Focus />
-                  Center
-                </button>
-                <button
-                  disabled={filter.depth === 5}
-                  onClick={() =>
-                    change({ center: current.id, depth: filter.depth + 1 })
-                  }
-                >
-                  <Plus />
-                  Expand
-                </button>
-              </div>
-              <span>
-                {current.language} · Import fan-in {current.fan_in ?? "N/A"} ·
-                fan-out {current.fan_out ?? "N/A"}
-              </span>
-              <div className="measures">
-                {Object.entries(current.metrics).map(([k, v]) => (
-                  <div key={k}>
-                    {k}
-                    <strong>{v ?? "N/A"}</strong>
-                  </div>
-                ))}
-              </div>
-              <details>
-                <summary>Definitions &amp; limits</summary>
-                <p>
-                  {r.projection}. {r.definitions}. {r.limitations}{" "}
-                  {r.unresolved} unresolved sites excluded.
-                </p>
-              </details>
-              {site ? (
+              {!current ? (
+                <p>Select a file in the graph or file list to inspect it.</p>
+              ) : (
                 <>
-                  <hr />
-                  <small>Relationship #{site.id}</small>
-                  <h2>
-                    {name(byId(site.source))} → {name(byId(site.target!))}
-                  </h2>
-                  <p>
-                    {site.kind} · {site.status} · {site.reason}
-                    <br />
-                    {site.rule} · {site.name}
-                  </p>
+                  <h2>{current.path}</h2>
                   <div className="tools">
-                    <Evidence
-                      ctx={ctx}
-                      site={site}
-                      path={byId(site.source).path}
-                      label="View evidence"
-                    />
-                    {site.candidates[0] && (
-                      <Evidence
-                        ctx={ctx}
-                        site={{
-                          ...site,
-                          source: site.target!,
-                          span: site.candidates[0].span,
-                        }}
-                        path={byId(site.target!).path}
-                        label="Definition"
-                      />
+                    <button
+                      onClick={() =>
+                        openFile(
+                          anchor?.file === current.id
+                            ? anchor
+                            : { file: current.id, path: current.path },
+                        )
+                      }
+                    >
+                      <FileCode2 /> Open in Explorer
+                    </button>
+                    {!overview && (
+                      <button
+                        disabled={filter.depth === 5}
+                        onClick={() =>
+                          change({
+                            center: current.id,
+                            depth: filter.depth + 1,
+                          })
+                        }
+                      >
+                        <Plus />
+                        Expand
+                      </button>
                     )}
                   </div>
+                  <span>
+                    {current.language} · Import fan-in {current.fan_in ?? "N/A"}{" "}
+                    · fan-out {current.fan_out ?? "N/A"}
+                  </span>
+                  <div className="measures">
+                    {Object.entries(current.metrics).map(([k, v]) => (
+                      <div key={k}>
+                        {k}
+                        <strong>{v ?? "N/A"}</strong>
+                      </div>
+                    ))}
+                  </div>
+                  <details>
+                    <summary>Definitions &amp; limits</summary>
+                    <p>
+                      {r.projection}. {r.definitions}. {r.limitations}{" "}
+                      {r.unresolved} unresolved sites excluded.
+                    </p>
+                  </details>
+                  {site ? (
+                    <>
+                      <hr />
+                      <small>Relationship #{site.id}</small>
+                      <h2>
+                        {name(byId(site.source))} → {name(byId(site.target!))}
+                      </h2>
+                      <p>
+                        {site.kind} · {site.status} · {site.reason}
+                        <br />
+                        {site.rule} · {site.name}
+                      </p>
+                      <div className="tools">
+                        <Evidence
+                          ctx={ctx}
+                          site={site}
+                          path={byId(site.source).path}
+                          label="View evidence"
+                        />
+                        {site.candidates[0] && (
+                          <Evidence
+                            ctx={ctx}
+                            site={{
+                              ...site,
+                              source: site.target!,
+                              span: site.candidates[0].span,
+                            }}
+                            path={byId(site.target!).path}
+                            label="Definition"
+                          />
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <p>No resolved relationships in view.</p>
+                  )}
                 </>
-              ) : (
-                <p>No resolved relationships in view.</p>
               )}
             </div>
           </div>
           <div className="relationships">
-            <small>Relationships by package</small>
+            <small>Files and relationships by project path</small>
             {Array.from(new Set(r.nodes.map((n) => n.package))).map((pkg) => (
               <div key={pkg}>
                 <div className="tools">
@@ -237,7 +277,7 @@ export function Architecture({
                     .map((n) => (
                       <button
                         key={n.id}
-                        aria-pressed={n.id === current.id}
+                        aria-pressed={n.id === current?.id}
                         onClick={() => show(n.id)}
                       >
                         {n.path}
@@ -304,7 +344,7 @@ function Canvas({
   inspect,
 }: {
   data: MapData;
-  selected: number;
+  selected?: number;
   edge?: number;
   select: (id: number) => void;
   inspect: (id: number) => void;

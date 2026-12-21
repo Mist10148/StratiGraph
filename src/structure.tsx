@@ -40,22 +40,24 @@ type Report = {
   count: number;
 };
 export function useView<T>({ repo, snapshot }: Context, filter: object) {
-  const [result, set] = useState<T>(),
-    [error, warn] = useState(""),
-    [version, refresh] = useState(0);
+  const [version, refresh] = useState(0);
   const key = JSON.stringify(filter);
+  const request = JSON.stringify([repo, snapshot, key, version]);
+  const [answer, set] = useState<{
+    request: string;
+    result?: T;
+    error?: string;
+  }>();
   useEffect(() => {
     let active = true;
-    warn("");
-    set(undefined);
     const timer = setTimeout(
       () =>
         api<T>(repo, "structure", { snapshot, filter: JSON.parse(key) })
           .then((v) => {
-            if (active) set(v);
+            if (active) set({ request, result: v });
           })
           .catch((e) => {
-            if (active) warn(String(e));
+            if (active) set({ request, error: String(e) });
           }),
       100,
     );
@@ -63,8 +65,12 @@ export function useView<T>({ repo, snapshot }: Context, filter: object) {
       active = false;
       clearTimeout(timer);
     };
-  }, [repo, snapshot, key, version]);
-  return { result, error, reload: () => refresh((v) => v + 1) };
+  }, [repo, snapshot, key, request]);
+  return {
+    result: answer?.request === request ? answer.result : undefined,
+    error: answer?.request === request ? answer.error : undefined,
+    reload: () => refresh((v) => v + 1),
+  };
 }
 export function Summary(props: Context) {
   const { result: r, error } = useView<Report>(props, {});

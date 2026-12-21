@@ -451,7 +451,7 @@ function App() {
             {page === 2 &&
               (snap ? (
                 <Architecture
-                  key={snap.id + ":" + (anchor?.file ?? "")}
+                  key={p.repo + ":" + snap.id}
                   openFile={(hit) => {
                     focusFile(hit);
                     go(1);
