@@ -88,6 +88,10 @@ enum Request {
         files: bool,
     },
     Investigations,
+    InvestigationRecap {
+        id: i64,
+        version: i64,
+    },
     SaveInvestigation {
         draft: strata::investigations::Draft,
     },
@@ -370,6 +374,11 @@ impl Desktop {
                 let s = store.clone();
                 drop(selected);
                 return Ok(json!(s.investigations()?));
+            }
+            Request::InvestigationRecap { id, version } => {
+                let s = store.clone();
+                drop(selected);
+                return Ok(json!(s.investigation_recap(id, version)?));
             }
             Request::SaveInvestigation { draft } => {
                 let s = store.clone();

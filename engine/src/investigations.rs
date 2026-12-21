@@ -61,6 +61,20 @@ pub struct Note {
     pub evidence: Vec<Citation>,
 }
 
+#[derive(Serialize)]
+pub struct Recap {
+    pub snapshot: SnapshotId,
+    pub findings: String,
+    pub open_questions: String,
+    pub sources: Vec<RecapSource>,
+}
+
+#[derive(Serialize)]
+pub struct RecapSource {
+    pub citation: Citation,
+    pub verified: bool,
+}
+
 impl Store {
     pub fn investigations(&self) -> Result<Vec<Note>> {
         let c = self.connect()?;
@@ -92,6 +106,41 @@ impl Store {
             });
         }
         Ok(notes)
+    }
+
+    /// Check citations against their pinned source without inferring support for user-authored claims.
+    pub fn investigation_recap(&self, id: i64, version: i64) -> Result<Recap> {
+        let (snapshot, findings, open_questions, evidence): (i64, String, String, String) = self
+            .connect()?
+            .query_row(
+                "SELECT snapshot,findings,open_questions,evidence FROM notes WHERE id=? AND version=?",
+                params![id, version],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            )
+            .context("Investigation was changed or removed. Reopen it to review.")?;
+        let snapshot = SnapshotId(snapshot);
+        let evidence: Vec<Citation> = serde_json::from_str(&evidence)?;
+        ensure!(
+            evidence.len() <= 24,
+            "Investigation citation limit exceeded"
+        );
+        let mut sources = Vec::with_capacity(evidence.len());
+        for citation in evidence {
+            let verified = self
+                .source(snapshot.clone(), citation.file.clone())
+                .is_ok_and(|text| {
+                    citation.span.as_ref().is_none_or(|span| {
+                        span.start < span.end && text.get(span.start..span.end).is_some()
+                    })
+                });
+            sources.push(RecapSource { citation, verified });
+        }
+        Ok(Recap {
+            snapshot,
+            findings,
+            open_questions,
+            sources,
+        })
     }
 
     pub fn save_investigation(&self, d: Draft) -> Result<i64> {
@@ -280,7 +329,18 @@ mod tests {
         assert!(Store::open(other.path(), data.path())?
             .investigations()?
             .is_empty());
+        let recap = store.investigation_recap(first, 1)?;
+        assert_eq!(recap.snapshot, snapshot);
+        assert_eq!(recap.findings, "At seed");
+        assert_eq!(recap.open_questions, "Callers?");
+        assert!(recap.sources[0].verified);
+        assert!(store.investigation_recap(second, 1)?.sources.is_empty());
+        assert!(store.investigation_recap(first, 2).is_err());
+        assert!(Store::open(other.path(), data.path())?
+            .investigation_recap(first, 1)
+            .is_err());
         std::fs::write(source, "fn changed() {}\n")?;
+        assert!(!store.investigation_recap(first, 1)?.sources[0].verified);
         assert!(store
             .source(snapshot.clone(), file.clone())
             .unwrap_err()
@@ -288,6 +348,9 @@ mod tests {
             .contains("Stale"));
         store.refresh(|_| Ok(()), |tx| Ok(tx.commit()?))?;
         assert!(store.source(snapshot.clone(), file).is_err());
+        let recap = store.investigation_recap(first, 1)?;
+        assert_eq!(recap.snapshot, snapshot);
+        assert!(!recap.sources[0].verified);
         assert!(store
             .save_investigation(Draft {
                 id: Some(first),
