@@ -274,10 +274,10 @@ See the [expanded model card](../docs/M5_HOLDOUT.md) for the new lineage holdout
 
 ### M6D.01 Hosted explanations (optional)
 
-- [ ] Require M6C.01 and the [provider privacy checks](../docs/PRIVACY.md). Start disabled. Allow only user-selected providers and approved HTTPS destinations. Keep keys outside the frontend, project database and logs.
-- [ ] Show destination, model, exact redacted payload, omissions, size and request limits. Require explicit approval per payload. Invalidate approval after any change and allow cancellation or revocation.
+- [x] Require M6C.01 and the [provider privacy checks](../docs/PRIVACY.md). Start disabled. Allow only user-selected providers and approved HTTPS destinations. Keep keys outside the frontend, project database and logs.
+- [x] Show destination, model, exact redacted payload, omissions, size and request limits. Require explicit approval per payload. Invalidate approval after any change and allow cancellation or revocation.
 - [ ] Use a controlled test transport to count requests. Expect zero when disabled, denied, changed after approval or missing credentials. Expect one for an approved request. Reject redirects to unapproved destinations.
-- [ ] Test bad credentials, rate limits, timeouts, invalid citations and provider failure. Prevent silent escalation and retries. Check sanitized logs and verify no analysis records changed.
+- [x] Test bad credentials, rate limits, timeouts, invalid citations and provider failure. Prevent silent escalation and retries. Check sanitized logs and verify no analysis records changed.
 
 ### M6 exit
 
@@ -312,7 +312,7 @@ Use the [side-by-side product screenshots](https://chatgpt.com/space/page_aa12fe
 
 ### WB.01 Workspace and navigation
 
-- [ ] Use the existing Wiki, Explorer and Architecture views to preserve repository, snapshot, selected symbol or file, and source context. Verify repo switching, refresh during inspection, and returning from the evidence panel.
+- [x] Use the existing Wiki, Explorer and Architecture views to preserve repository, snapshot, selected symbol or file, and source context. Verify repo switching, refresh during inspection, and returning from the evidence panel.
 - [x] Add bounded path, symbol kind, and language filters. Distinguish exact indexed definitions and resolved references from text matches. Verify keyboard-only selection, narrow-window layout, focus return, and both themes.
 - [x] Apply shared [pink claymorphism styles](../docs/UI_UX.md#pink-claymorphism) to the desktop shell, existing views, Settings, dialogs, and workflow states. Reuse them in new workbench views as they land. Verify control and text contrast, visible keyboard focus, disabled and selected states, and text scaling in both themes.
 - [ ] Review the Google Code Wiki and DeepWiki reference screens for guide navigation and the GitDiagram and Windsurf Codemaps screens for map-to-source navigation. Test that someone can switch from a guide to the relevant map and return to the same source selection.
@@ -332,14 +332,14 @@ Use the [side-by-side product screenshots](https://chatgpt.com/space/page_aa12fe
 - [x] After WB.03, connect a ranked table, scoped treemap, and comparable snapshot trend to the same file or module selection. Show area and color measures, units, coverage, filters, denominators, and history window as applicable.
 - [x] Reconcile chart values and selected evidence against known fixture measurements and the same-snapshot engine report. Exercise measured zero, unavailable values, trend gaps, and keyboard navigation without the chart canvas.
 - [ ] Review Understand’s treemap, CodeScene’s hotspots, and Sourcegraph’s trend dashboard. Verify that a user can read each chart’s scope and measures, then open the contributing file or revision from the visual or its accessible equivalent.
-- [ ] Verify that quantitative color, graph edges, and source syntax remain legible against claymorphism surfaces and that selection stays visible independently of chart values.
+- [x] Verify that quantitative color, graph edges, and source syntax remain legible against claymorphism surfaces and that selection stays visible independently of chart values.
 
 ### WB.05 Saved investigations and recaps
 
-- [ ] After WB.04 and the applicable M6C.01 and DX.04 evidence checks, keep a local investigation with questions, answers, source evidence and snapshot IDs. Reopen it offline and summarize supported findings and open questions.
+- [x] After WB.04 and the applicable M6C.01 and DX.04 evidence checks, keep a local investigation with questions, answers, source evidence and snapshot IDs. Reopen it offline and summarize supported findings and open questions.
 - [x] Verify restart, repository isolation, deletion, and removed or stale source. Apply the current per-payload approval flow to any optional hosted recap.
 - [x] Use Obsidian’s links and backlinks as the interaction reference. Let users link local investigation notes and navigate back from a linked note or cited source item to the investigations that reference it. Verify that these links survive restart, keep their original snapshot, and appear separately from analyzed code dependencies.
-- [ ] Use the pink claymorphism Investigations mockup in the [visual references brief](https://chatgpt.com/space/page_aa12feaa28f48191b914ce9c6cab0da5) to review the note list, findings, open questions, backlinks, source links, and local note graph. Verify the empty and missing-source states and the keyboard path between panes.
+- [x] Use the pink claymorphism Investigations mockup in the [visual references brief](https://chatgpt.com/space/page_aa12feaa28f48191b914ce9c6cab0da5) to review the note list, findings, open questions, backlinks, source links, and local note graph. Verify the empty and missing-source states and the keyboard path between panes.
 
 ### WB.06 Shareable walkthroughs and optional narration
 
@@ -355,7 +355,7 @@ Use the [side-by-side product screenshots](https://chatgpt.com/space/page_aa12fe
 - [ ] Freeze the release scope. Match each claimed requirement to fixture results, supported constructs, platforms and known limitations. Run the [contributor checks](../CONTRIBUTING.md) from a clean checkout.
 - [x] Exercise schema upgrades, interrupted writes, damaged caches, disk exhaustion and permission loss. Verify recovery or a clear rebuild path without touching source files.
 - [x] Test large trees, long paths, non-ASCII names, deep nesting, malformed input and repeated scan/cancel cycles. Record peak memory, queue limits and skip reasons.
-- [ ] Test CLI output against versioned examples and verify help, exit codes, relative paths, schema compatibility and redaction for every shipped command.
+- [x] Test CLI output against versioned examples and verify help, exit codes, relative paths, schema compatibility and redaction for every shipped command.
 
 ### M7.02 Performance and accessibility
 
@@ -423,6 +423,10 @@ Each row links the PRD requirement to its primary work. M7 rechecks every requir
 | FR-39 Shareable walkthroughs | [WB.06 Shareable walkthroughs and optional narration](#wb06-shareable-walkthroughs-and-optional-narration) |
 
 ## Completion record
+
+### Windows workbench follow-up
+
+The [Windows follow-up](../docs/WORKBENCH_RESULTS.md#windows-follow-up) records same-window repository switching, evidence focus and navigation, chart colors, offline investigation recaps, hosted failure and approval checks, CLI contracts, and the preview build. The private reference, clean installation, full outbound blocking, and system accessibility gates remain open.
 
 ### Windows repository workbench
 
