@@ -56,6 +56,18 @@
   margin: 0;
   white-space: pre-wrap;
 }
+.recap-body {
+  padding: 10px 12px;
+}
+.recap-body p {
+  padding-inline: 0;
+}
+.recap-body ul {
+  padding-inline-start: 22px;
+}
+.recap-body li {
+  margin-block: 6px;
+}
 .note-graph {
   text-align: center;
 }

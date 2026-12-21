@@ -29,6 +29,78 @@ type Note = {
   }[];
 };
 
+type Recap = {
+  snapshot: number;
+  findings: string;
+  open_questions: string;
+  sources: { citation: Note["evidence"][number]; verified: boolean }[];
+};
+
+function InvestigationRecap({ repo, note }: { repo: string; note: Note }) {
+  const [expanded, show] = useState(false);
+  const request = useRequest<Recap>(
+    repo,
+    "investigation_recap",
+    expanded ? { id: note.id, version: note.version } : null,
+  );
+  const recap = request.value;
+  return (
+    <section className="note-card">
+      <h2>Local recap</h2>
+      <div className="recap-body">
+        <button
+          aria-expanded={expanded}
+          onClick={() => {
+            if (!expanded) request.reload();
+            show(!expanded);
+          }}
+        >
+          {expanded ? "Hide recap" : "Review recap and sources"}
+        </button>
+        <Status request={request} label="Checking pinned source citations…" />
+        {recap && (
+          <>
+            <h3>Findings from your notes</h3>
+            <p>{recap.findings || "No findings recorded."}</p>
+            <h3>Open questions</h3>
+            <p>{recap.open_questions || "No open questions recorded."}</p>
+            <h3>Source citations · Snapshot #{recap.snapshot}</h3>
+            {recap.sources.length ? (
+              <ul>
+                {recap.sources.map(({ citation, verified }, index) => (
+                  <li key={index}>
+                    {verified ? (
+                      <Evidence
+                        ctx={{ repo, snapshot: recap.snapshot }}
+                        path={citation.path}
+                        label={citation.label}
+                        site={{
+                          source: citation.file,
+                          name: citation.label,
+                          span: citation.span ?? undefined,
+                          kind: "Citation",
+                          rule: "Snapshot #" + recap.snapshot,
+                          status: "Source verified",
+                        }}
+                      />
+                    ) : (
+                      <span>
+                        {citation.path} · Source unavailable or changed
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>No source citations to verify.</p>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function Investigations({
   repo,
   snapshot,
@@ -196,10 +268,11 @@ export function Investigations({
               <h2>Open questions</h2>
               <p>{note.open_questions || "No open questions recorded."}</p>
             </section>
-            <small>
-              Local recap from your saved notes · {note.evidence.length} source
-              citations
-            </small>
+            <InvestigationRecap
+              key={`${note.id}:${note.version}:${snapshot}`}
+              repo={repo}
+              note={note}
+            />
           </>
         ) : (
           <section className="center">
