@@ -40,29 +40,44 @@
   border-radius: 4px;
 }
 :is(.treemap, .metric-legend) .heat-0 {
-  background: #dbf3ec;
+  --heat-fill: #dbf3ec;
   color: #163f46;
 }
 :is(.treemap, .metric-legend) .heat-1 {
-  background: #a9dccc;
+  --heat-fill: #a9dccc;
   color: #163f46;
 }
 :is(.treemap, .metric-legend) .heat-2 {
-  background: #367c90;
+  --heat-fill: #367c90;
   color: #fff;
 }
 :is(.treemap, .metric-legend) .heat-3 {
-  background: #3b488d;
+  --heat-fill: #3b488d;
   color: #fff;
 }
 :is(.treemap, .metric-legend) .heat-4 {
-  background: #dde0e6;
+  --heat-fill: #dde0e6;
   color: #293447;
 }
+.treemap button,
+.treemap button:hover:not(:disabled),
+.metric-legend i {
+  background: var(--heat-fill);
+}
+.treemap button:hover:not(:disabled) {
+  text-decoration: underline;
+}
 .treemap button[aria-pressed="true"] {
-  outline: 3px solid var(--accent);
-  outline-offset: -3px;
+  box-shadow:
+    inset 0 0 0 2px #fff1f7,
+    inset 0 0 0 4px #211521;
   z-index: 1;
+}
+@media (forced-colors: active) {
+  .treemap button[aria-pressed="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
 }
 .metrics-grid table button {
   white-space: normal;
