@@ -17,7 +17,7 @@ import {
   BookOpen,
   GitBranch,
 } from "lucide-react";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -170,13 +170,29 @@ function App() {
   const [selectionStatus, setSelectionStatus] = useState("");
   const [impactPath, setImpactPath] = useState<string>();
   const [revision, setRevision] = useState<string>();
-  const [page, go] = useState(0);
+  const [page, setPage] = useState(0);
   const [light, theme] = useState(localStorage.theme !== "dark");
   const [error, warn] = useState("");
   const [dismissedJob, dismissJob] = useState<number>();
   const [pending, wait] = useState(false);
   const version = useRef(0);
   const github = useRef<HTMLDialogElement>(null);
+  const viewStart = useRef<HTMLHeadingElement>(null);
+  const focusView = useRef(false);
+  function go(next: number) {
+    if (next === page) {
+      viewStart.current?.focus();
+      return;
+    }
+    focusView.current = true;
+    setPage(next);
+  }
+  useLayoutEffect(() => {
+    if (focusView.current) {
+      focusView.current = false;
+      viewStart.current?.focus();
+    }
+  }, [page]);
   const job = p?.event,
     snap = p?.snapshot,
     running = busy(job);
@@ -305,10 +321,10 @@ function App() {
   );
   return (
     <div className="app">
-      <a className="skip-workspace" href="#workspace">
+      <a className="skip-workspace" href="#workspace-view">
         Skip to {pages[page]}
       </a>
-      <main id="workspace" tabIndex={-1} aria-label={pages[page]}>
+      <main id="workspace" aria-label={pages[page]}>
         <header className="workspace-header">
           <div className="brand">
             <Layers aria-hidden="true" />
@@ -359,7 +375,7 @@ function App() {
                 }
                 key={name}
                 aria-current={page === i ? "page" : undefined}
-                onClick={() => go(i)}
+                onClick={() => setPage(i)}
               >
                 <Icon aria-hidden="true" />
                 {name}
@@ -394,6 +410,9 @@ function App() {
             {selectionStatus}
           </p>
         )}
+        <h1 className="visually-hidden" id="workspace-view" tabIndex={-1} ref={viewStart}>
+          {pages[page]}
+        </h1>
         {pages[page] === "ML Lab" ? (
           <ModelLab repo={p?.repo} snapshot={snap?.id} />
         ) : !p?.repo ? (
