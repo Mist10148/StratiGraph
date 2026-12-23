@@ -149,6 +149,7 @@ const icons = [
   ChartNoAxesColumn,
   NotebookPen,
 ];
+const workspaceOrder = [0, 1, 7, 2, 3, 4, 5, 9, 10, 6, 8];
 export function api<T>(
   repo: string | undefined,
   op: string,
@@ -296,7 +297,11 @@ function App() {
     localStorage.theme = light ? "light" : "dark";
   }, [light]);
   const pick = (
-    <button disabled={pending || running} onClick={() => act("pick")}>
+    <button
+      className={p?.repo ? undefined : "primary"}
+      disabled={pending || running}
+      onClick={() => act("pick")}
+    >
       <FolderOpen />
       Open folder
     </button>
@@ -339,8 +344,8 @@ function App() {
           </div>
           <div className="spacer" />
           <div className="workspace-actions">
-            {pick}
-            {openGithub}
+            {p?.repo && pick}
+            {p?.repo && openGithub}
             {snap && !p?.remote && (
               <button
                 title="Recheck files and reuse unchanged parses"
@@ -350,7 +355,7 @@ function App() {
                 Refresh
               </button>
             )}
-            {p?.repo && scan}
+            {p?.repo && (snap || page !== 0) && scan}
             <button
               className="theme-toggle"
               aria-label={
@@ -364,7 +369,7 @@ function App() {
           </div>
         </header>
         <nav className="workspace-nav" aria-label="Workspace navigation">
-          {[7, 1, 2, 5, 9, 10, 0, 3, 4, 6, 8].map((i) => {
+          {workspaceOrder.map((i) => {
             const name = pages[i];
             const Icon = icons[i];
             return (
@@ -416,17 +421,14 @@ function App() {
         {pages[page] === "ML Lab" ? (
           <ModelLab repo={p?.repo} snapshot={snap?.id} />
         ) : !p?.repo ? (
-          <section className="center">
-            <div className="emblem">
+          <section className="center welcome">
+            <div className="emblem" aria-hidden="true">
               <Layers />
             </div>
-            <small>StratiGraph / Local</small>
             <h1>Explore a repository</h1>
             <p>
-              Choose a local folder or track a GitHub branch to inspect its
-              source.
-              <br />
-              Your files stay on this device and remain unchanged.
+              Open a folder to index and search its source locally, or track a
+              GitHub branch.
             </p>
             <div className="row">
               {pick}
@@ -583,8 +585,12 @@ function App() {
             <CheckCircle2 />
           )}
           <span role="status">
-            {job?.state ??
-              (snap ? "Index ready" : "Ready to open a repository")}
+            {job?.state === "cancelled"
+              ? snap
+                ? "Scan cancelled. Previous snapshot available."
+                : "Scan cancelled. Start a new scan to index this repository."
+              : job?.state ??
+                (snap ? "Index ready" : "Ready to open a repository")}
           </span>
           {running && job && (
             <>
@@ -1084,9 +1090,9 @@ function Explorer({
           {error ? (
             <p role="alert">{error}</p>
           ) : !hits ? (
-            <p role="status">Searching...</p>
+            <p>Searching…</p>
           ) : !hits.length ? (
-            <p role="status">No matches. Try another name or check coverage.</p>
+            <p>No matches. Try another name or check coverage.</p>
           ) : (
             rows.map((row) => {
               const result: Hit =
@@ -1147,7 +1153,16 @@ function Explorer({
           >
             <ChevronLeft />
           </button>
-          Page {page + 1}
+          <span>Page {page + 1}</span>
+          <span className="visually-hidden" role="status">
+            {error
+              ? ""
+              : !hits
+                ? "Searching…"
+                : rows.length
+                  ? `Page ${page + 1}, ${rows.length} search results`
+                  : "No search matches"}
+          </span>
           <button
             aria-label="Next"
             disabled={!hits || hits.length < 26}

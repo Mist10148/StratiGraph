@@ -52,6 +52,7 @@ export function Architecture({
   const [selected, pick] = useState<number>(),
     [edge, inspect] = useState<number>();
   const [browseAll, setBrowseAll] = useState(false);
+  const pathInput = useRef<HTMLInputElement>(null);
   const overview = filter.center === undefined;
   const change = (v: Partial<typeof filter>) => {
     pick(undefined);
@@ -104,6 +105,7 @@ export function Architecture({
           <Focus /> Neighborhood
         </button>
         <input
+          ref={pathInput}
           type="search"
           aria-label="Filter file paths"
           placeholder="Filter file paths"
@@ -160,7 +162,19 @@ export function Architecture({
           Loading {overview ? "repository graph" : "neighborhood"}…
         </p>
       ) : !r.nodes.length ? (
-        <p>No matching files. Clear filters or review scan coverage.</p>
+        <div className="tools">
+          <p role="status">No matching files.</p>
+          {(filter.path || filter.package || filter.kind) && (
+            <button
+              onClick={() => {
+                change({ path: "", package: "", kind: "" });
+                pathInput.current?.focus();
+              }}
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
       ) : (
         <>
           <div className="mapgrid">
@@ -282,6 +296,7 @@ export function Architecture({
           {overview && (
             <div
               className="tools graph-browse-switch"
+              role="group"
               aria-label="Graph results"
             >
               <button
