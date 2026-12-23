@@ -24,13 +24,15 @@ npm.cmd run tauri build -- --no-bundle
 
 The executable embeds the frontend. It needs no development server, API key or Git repository. The Windows CI workflow saves unsigned desktop and CLI executables under its run artifacts after a successful build.
 
+The unsigned NSIS preview uses the installed WebView2 Runtime or downloads it during installation. If a scan reports a disk I/O error and the drive that holds local application data is full, free space and retry. A previously published snapshot remains available when the replacement fails. [Windows release checks](docs/WORKBENCH_RESULTS.md#windows-release-checks)
+
 ## Explore a project
 
 1. Choose **Open folder** and select a local folder containing supported source files. Review the scan limits and excluded names in **Settings**.
 2. Select **Start scan**. Overview reports indexed files, declarations, skipped entries and syntax diagnostics.
 3. Open **Explorer**. Use Names, Paths, or Resolved references. Search by relative path or qualified name, such as `Store::source` in this repository. Filter by path, language, or declaration kind. Select a result to see its source or exact indexed span.
 4. StratiGraph refreshes an indexed local project after changes while it is selected. Use **Refresh** to check immediately or **Rescan** for a full build. Cancelling leaves the previous snapshot searchable. Reopen the same folder after restart to load its index.
-5. Select **File graph** from a result or open **Architecture**. Choose a node, adjust direction and link type, then expand. Zoom with Ctrl + scroll or focus the map and press `+` or `-`. Press `0` to reset. Use the relationship list to open evidence or a definition.
+5. Select **File graph** from a result or open **Architecture**. Choose a node, adjust direction and link type, then expand. Zoom with Ctrl + scroll or focus the map and press `+` or `-`. Press `0` to reset. Choose **All matching results** to page through files and resolved links beyond the visible graph and open their source evidence.
 6. Open **Analysis** to inspect cycle paths and unresolved calls. Filter by path, rule, severity or certainty. Confirm the finding scope and enter a reason to suppress it. Choose **Include suppressed** to restore it. New suppressions expire if the rule or its evidence changes. Review similarity candidates using both file links and the Jaccard score.
 
 7. Open **Impact** or use the button beside a file in Explorer. Choose an indexed snapshot and trace direct and transitive consumers. Expand a path to open its source evidence. Historical co-change has its own list.

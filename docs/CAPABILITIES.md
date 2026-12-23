@@ -35,6 +35,8 @@ An SCC yields one witness, with evidence IDs in traversal order. Its first membe
 
 The scan accepts up to 20,000 sites per file, 250,000 per snapshot and 50,000 shadow entries per file. Site and declaration metadata are retained in memory during resolution. Queries rebuild the full analysis from SQLite before returning bounded results. Large snapshots can be slow and memory intensive.
 
+The desktop repository map samples up to 80 files and 150 resolved sites. Its **All matching results** lists page through the same filtered scope at 25 rows per page. A link is eligible when both endpoint files match the path and package filters and its kind matches the link filter. Each row retains its snapshot and source evidence.
+
 ## Repository wiki coverage
 
 The wiki groups indexed files by first-level directory and pages through them 40 at a time. A file guide shows up to 100 declarations and reference sites. Type cards use declared lexical scopes. The sequence view shows up to 12 static call paths per file with at most four steps each. It follows uniquely resolved calls with a single next call site and shows where resolution, branching, cycles, or limits stop the path. Runtime ordering and inheritance need language evidence the current adapters do not provide.

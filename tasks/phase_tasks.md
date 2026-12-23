@@ -361,7 +361,7 @@ Use the [side-by-side product screenshots](https://chatgpt.com/space/page_aa12fe
 
 - [x] Pin a roughly 1,000-file fixture, query set and mutation sequence. Record bytes, hardware, storage, build mode, versions, cache state, repetitions and raw timings.
 - [x] Compare cold scan, warm search p95 and eligible single-file refresh with the proposed targets of 30 s, 200 ms and 2 s respectively. Report measured gaps and profile the slowest stage before changing limits.
-- [ ] Check graph truncation, paging, responsiveness and cancellation under load. Repeat with optional models disabled and enabled when included.
+- [x] Check graph truncation, paging, responsiveness and cancellation under load. Repeat with optional models disabled and enabled when included.
 - [ ] Complete primary workflows with keyboard only. Test focus order, screen reader labels, progress announcements, high text scaling, both themes, narrow windows and status cues without color.
 
 ### M7.03 Packaging and distribution
@@ -423,6 +423,10 @@ Each row links the PRD requirement to its primary work. M7 rechecks every requir
 | FR-39 Shareable walkthroughs | [WB.06 Shareable walkthroughs and optional narration](#wb06-shareable-walkthroughs-and-optional-narration) |
 
 ## Completion record
+
+### Windows release checks
+
+The [release check record](../docs/WORKBENCH_RESULTS.md#windows-release-checks) covers FR-02, FR-04–08, FR-34 and M7.01–M7.03 on the Windows x64 preview. It records the fixture results, test commands, benchmark, and package hashes. The build exercised graph paging and cancellation without a bundled or selected model. Clean installation, host-wide outbound blocking, full release-scope accessibility coverage, and owner distribution decisions remain open.
 
 ### Repository graph and local dashboards
 

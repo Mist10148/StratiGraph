@@ -86,6 +86,48 @@ The follow-up package passed the release path audit. The generated NSIS input li
 | stratigraph.exe | 8E482D5A957429DAFB3DA3C370E18D4277424DC445D9C36C929EF314830EED93 |
 | StratiGraph_0.1.0_x64-setup.exe | C56352B98C2BC3191FF4BAC379AF9ACD7DB903A4C974F1E7992771D82A8998D4 |
 
+## Windows release checks
+
+The Windows x64 preview build under test was `55702033834a523ccd29b631348aaeaeeca59abc`. The baseline was `b05bdd8`. The host ran Windows 11 Home build 26300 on an AMD Ryzen 7 7435HS with NVMe storage, WebView2 159.0.4402.72, Rust 1.99.1, Node 24.11.1, npm 11.6.2, PowerShell 7.7.0, and x64 Python 3.13.3.
+
+### Desktop observations
+
+- **FR-08, FR-34, M7.02.** Baseline Architecture showed 48 of 169 indexed Rust files with no page controls. In the follow-up, all 169 paths appeared exactly once across seven pages while the map stayed at 48 files. A fixture with 35 resolved calls produced two link pages. The desktop and `strata analyze ROOT` agreed on all 35 site IDs, endpoint paths, kinds and spans for snapshot 2. Opening a call on page two highlighted `unit0025::unit0025` on line 62. Escape restored the evidence button. A missing path produced an empty state and clearing filters focused the path input.
+- **FR-02, FR-04, M7.02.** A release-executable rescan of 1,800 Rust files (124,890 bytes) showed 323 indexed and 324 discovered at cancellation. Architecture became the active view 112 ms after starting the rescan. The cancelled state appeared at 523 ms. Snapshot 1 stayed searchable, and a combined hash of the fixture paths and source bytes matched before and after. These are observations during one run. No model was selected or bundled.
+- **FR-05, FR-06, FR-07, FR-34, M7.02.** Opening a file from Architecture previously moved focus to the document body. The follow-up moved focus to the Explorer heading and Tab entered symbol search. An exact name query opened indexed source. Windows Narrator Speech Recap showed the Explorer heading, the search field label, the no-results announcement, and scan start and completion. The no-results phrase appeared twice during that run. A follow-up observed one update to the no-results text in the live region after the search completed.
+- **FR-05, FR-06, FR-07, FR-34, M7.02.** File browsing, keyboard search, exact source selection, and the round trip through Wiki worked in both themes at 1190 × 780 and 760 × 520. At 204% Windows **Text size**, the narrow window exposed a 373 × 255 CSS viewport and the original source pane collapsed to zero height. After the fix, the 106-pixel results list and 129-pixel code viewport remained separately scrollable, and the exact declaration was reachable in both themes. The test restored **Text size** to 100%.
+- **M7.01 and M7.03.** The larger stress attempt exhausted system-drive space and surfaced a SQLite I/O failure. Its last completed snapshot remained available for queries. The bounded rescan above used a smaller declaration payload. The standalone package executable opened a fixture through the native folder picker and indexed with WebView2 in offline mode and no development server. A synthetic CLI export returned schema 2 and one indexed file. Scan and export output passed checks for the fixture root, a source-comment sentinel, and a fabricated credential.
+
+The public references informed specific workflow choices. SciTools exposes incoming and outgoing dependencies and the associated references, so the bounded map keeps its scope while the paged results reach more evidence. Sourcegraph distinguishes search-based and index-backed navigation, so Explorer keeps the result category visible. W3C describes status announcements without moving focus and reflow around two-dimensional content. Microsoft distinguishes Windows **Text size** from display scale, so the check used Accessibility settings and observed WebView2's viewport. The private visual reference Page still denied access. [SciTools Dependencies](https://documentation.scitools.com/graphs/Dependencies.html) · [Sourcegraph Code Navigation](https://sourcegraph.com/docs/code-navigation) · [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) · [W3C Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) · [Microsoft Text scaling](https://learn.microsoft.com/windows/apps/develop/input/text-scaling)
+
+### Commands and preview artifacts
+
+The contributor checks ran from a clean detached checkout. The commands were `npm ci`, `npm test`, `npm run build`, `cargo fmt --all -- --check`, `cargo check --workspace`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace`. The default workspace tests exclude the ignored live public GitHub case. The preview script `pwsh -NoProfile -File scripts/windows_release.ps1` built the locked release CLI, ran `npm run tauri build -- --no-bundle`, audited both executables for local build paths, and bundled NSIS. The export check used `strata scan ROOT` and `strata export ROOT NEW_FILE` with a disposable local data directory. [Contributor checks](../CONTRIBUTING.md#local-verification)
+
+The NSIS recipe lists the desktop executable as the app payload. Generated Tauri capabilities are empty, and the renderer's CSP limits connections to IPC. The installer is unsigned. It uses the existing WebView2 Runtime or downloads the bootstrapper when the runtime is missing. This pass exercised the renderer offline with the runtime installed. [Tauri Windows Installer](https://v2.tauri.app/distribute/windows-installer/)
+
+| Artifact | SHA-256 |
+|---|---|
+| strata.exe | A14031D1A463A0524FBF40EE230FAD518C1FDBA1ED06C548D1630F985E7207BA |
+| stratigraph.exe | 254A76F181226A082C738393D99CE3D5B10B6BED4E0546E23B38D8F814E94E8A |
+| StratiGraph_0.1.0_x64-setup.exe | B5472F49C7F71D48B6ED087BABC12A6B2E0BB04A9ECA6B3217B0623F06E769DC |
+
+### CLI benchmark
+
+`python scripts/windows_benchmark.py` ran the release CLI three times against fresh temporary indexes. Each fixture contains 1,000 synthetic Rust files (32,890 bytes). Each run scans, queries five known names four times, appends a declaration to one file, refreshes, and searches for that declaration. The times include process startup and JSON output. Each measured scan, warm search p95, and refresh met the proposed targets of 30 s, 200 ms, and 2 s.
+
+| Run | Cold scan ms | Warm search p95 ms | Refresh ms | Mutation search ms | Peak working set MiB |
+|---|---:|---:|---:|---:|---:|
+| 1 | 544.93 | 124.63 | 524.50 | 125.62 | 11.43 |
+| 2 | 551.51 | 118.97 | 500.20 | 114.64 | 11.43 |
+| 3 | 636.27 | 154.36 | 496.02 | 105.74 | 11.47 |
+
+Warm samples in query order, in milliseconds.
+
+- Run 1 — 124.63, 113.41, 113.84, 109.79, 115.81, 116.84, 119.06, 122.52, 111.49, 117.51, 114.59, 108.01, 108.34, 111.72, 110.10, 114.70, 136.09, 122.17, 121.13, 112.40.
+- Run 2 — 115.26, 111.23, 111.13, 110.52, 110.70, 118.97, 120.73, 114.66, 112.08, 110.92, 108.14, 113.53, 110.69, 112.70, 112.69, 112.35, 114.45, 115.62, 114.38, 111.61.
+- Run 3 — 126.55, 125.37, 125.92, 127.35, 133.68, 131.09, 119.91, 127.41, 116.13, 118.98, 120.53, 138.33, 145.32, 130.85, 154.36, 171.01, 124.17, 120.41, 110.03, 102.24.
+
 ## Remaining gates
 
 | Area | Concrete dependency |
@@ -94,6 +136,6 @@ The follow-up package passed the release path audit. The generated NSIS input li
 | M6A.02, M6B.01 | Optional graph and defect studies need independently reviewed labels or comparable graph projections. The encoder track needs approved weights, rights, hardware limits, and a reviewed query set. |
 | M6C.02, M6D.01 and M6 exit | The optional loopback provider needs compatible weights and a selected provider. The full offline gate needs a clean system with outbound networking blocked. WebView2 offline testing covers the renderer. |
 | DX.03, DX.04 | Private-branch acceptance needs a disposable read-only credential and a test repository with revocation access. Live Gemini acceptance needs a test key and independently labeled answers. |
-| WB.01, WB.04, WB.05 | The private visual brief still denies access. Full reference and product review need access to the brief. A complete screen-reader and system text-scale pass needs a dedicated Windows accessibility session. |
+| WB.01, WB.04, WB.05 | The private visual brief still denies access. Full reference and product review need access to the brief. |
 | WB.06 | Optional narration needs an agreed local voice and transcript approach. Product telemetry, runtime tracing, and usage analytics are deferred under the workbench plan. |
-| M7 | A clean Windows installation and upgrade/uninstall run requires a separate test system. This Windows Home host does not have Windows Sandbox. Screen-reader and higher system text scaling checks and the owner's distribution and licensing decisions remain required for a public release. |
+| M7 | A clean Windows installation, upgrade, data removal and uninstall require a separate test system. This Windows Home host does not have Windows Sandbox. Host-wide offline and complete assistive-technology coverage across the declared release scope remain open. Public scope, signing, licensing, third-party notices and distribution need owner decisions. |

@@ -36,6 +36,8 @@ Show only Overview, Explorer and Settings in M1. Collapse the inspector first on
 
 Architecture opens a repository graph of individual indexed files, including disconnected components and isolated files. A selection from Explorer or Wiki opens its inspector when the file is in view. Search by path to bring a file into a limited view. The legend shows visible and filtered totals. The graph shows up to 80 files and 150 resolved reference sites, with multiple sites between the same files sharing a curve.
 
+Choose **All matching results** to page through files or resolved sites in the repository scope. File rows open Explorer. Link rows open the cited source span. Pages contain up to 25 rows and use the current filters and snapshot. Use **In the graph** for keyboard selection on the visible map. **Clear filters** recovers from an empty graph and returns focus to the path filter.
+
 Select **Neighborhood** to center on a file and filter by direction. **Expand** adds a traversal level up to five, and **Repository graph** returns to the broad view. Path, estimated package, and link type apply to both modes. Drag or focus the map and use arrow keys to pan. Ctrl + scroll zooms at the pointer. Press `+` or `-` to zoom and `0` or **Fit** to bring the visible graph into view. The file and relationship list supports keyboard selection.
 
 Parallel links share a curve. Select it repeatedly to cycle through sites, or use Up and Down on the relationship list. Tab to evidence and press Enter. Escape closes the source dialog. Analysis pages ten findings at a time with ten witness steps per group. Derived and unresolved are evidence statuses. A suppression follows the same finding across refreshes while the rule and evidence still match. Review hidden findings with Include suppressed.
@@ -58,10 +60,10 @@ In Impact, select the working snapshot or an indexed revision, enter a provider 
 
 Evolution shows a first-parent timeline with exclusions, commit changes and churn. Choose a history anchor by commit ID or HEAD. Expand a commit and transfer its ID into the revision index field. Select two indexed snapshots to see coverage and architecture drift. Open base and head links with the corresponding revision's bytes. Index jobs use the shared footer, including cancellation. On narrow windows the comparison and history panels stack. Tab and Enter operate inputs and disclosures, and Escape closes a source dialog.
 
-- Support Tab navigation, visible focus, arrow keys in trees, Enter to open and Escape to dismiss. Return focus to the invoking control. Announce job transitions without reading every progress event.
+- Support Tab navigation, visible focus, arrow keys in trees, Enter to open and Escape to dismiss. Return focus to the invoking control after closing a dialog. When a source action opens another view, focus its heading. The skip link moves past the workspace navigation. Announce search results and job transitions without reading every progress event.
 - Use a compact navigation rail, resizable panes and a persistent status strip. Paginate large results. Display diagnostics and source as plain text.
 - Keep contrast and interaction states readable in both supported themes, including focus, selection and disabled states. The planned workbench applies the shared [pink claymorphism design](#pink-claymorphism).
-- Use Inter or a system sans serif for controls and a monospace face for code. Scale text without hiding essential actions. Pair every status color with text or an icon.
+- Use Inter or a system sans serif for controls and a monospace face for code. Wrap navigation and allow the workspace to scroll in short viewports so text scaling leaves space for search and source. Pair every status color with text or an icon.
 
 ## Planned repository workbench
 
