@@ -51,6 +51,7 @@ export function Architecture({
   });
   const [selected, pick] = useState<number>(),
     [edge, inspect] = useState<number>();
+  const [browseAll, setBrowseAll] = useState(false);
   const overview = filter.center === undefined;
   const change = (v: Partial<typeof filter>) => {
     pick(undefined);
@@ -278,76 +279,217 @@ export function Architecture({
               )}
             </div>
           </div>
-          <div className="relationships">
-            <small>Files and relationships by project path</small>
-            {Array.from(new Set(r.nodes.map((n) => n.package))).map((pkg) => (
-              <div key={pkg}>
-                <div className="tools">
-                  <b>{pkg === "." ? "Root" : pkg}</b>
-                  {r.nodes
-                    .filter((n) => n.package === pkg)
-                    .map((n) => (
-                      <button
-                        key={n.id}
-                        aria-pressed={n.id === current?.id}
-                        onClick={() => show(n.id)}
-                      >
-                        {n.path}
-                      </button>
+          {overview && (
+            <div
+              className="tools graph-browse-switch"
+              aria-label="Graph results"
+            >
+              <button
+                aria-pressed={!browseAll}
+                onClick={() => setBrowseAll(false)}
+              >
+                In the graph
+              </button>
+              <button
+                aria-pressed={browseAll}
+                onClick={() => setBrowseAll(true)}
+              >
+                All matching results
+              </button>
+            </div>
+          )}
+          {overview && browseAll ? (
+            <GraphBrowse
+              key={JSON.stringify([
+                ctx.snapshot,
+                filter.path,
+                filter.package,
+                filter.kind,
+              ])}
+              ctx={ctx}
+              filters={{
+                path: filter.path,
+                package: filter.package,
+                kind: filter.kind,
+              }}
+              openFile={openFile}
+            />
+          ) : (
+            <div className="relationships">
+              <small>Files and relationships in the graph</small>
+              {Array.from(new Set(r.nodes.map((n) => n.package))).map((pkg) => (
+                <div key={pkg}>
+                  <div className="tools">
+                    <b>{pkg === "." ? "Root" : pkg}</b>
+                    {r.nodes
+                      .filter((n) => n.package === pkg)
+                      .map((n) => (
+                        <button
+                          key={n.id}
+                          aria-pressed={n.id === current?.id}
+                          onClick={() => show(n.id)}
+                        >
+                          {n.path}
+                        </button>
+                      ))}
+                  </div>
+                  {r.edges
+                    .filter((s) => byId(s.source).package === pkg)
+                    .map((s) => (
+                      <div className="relationship" key={s.id}>
+                        <button
+                          className="linkrow"
+                          onKeyDown={(e) => {
+                            if (e.key !== "ArrowUp" && e.key !== "ArrowDown")
+                              return;
+                            e.preventDefault();
+                            const rows = Array.from(
+                              e.currentTarget
+                                .closest(".relationships")!
+                                .querySelectorAll<HTMLButtonElement>(
+                                  ".linkrow",
+                                ),
+                            );
+                            const next =
+                              rows[
+                                rows.indexOf(e.currentTarget) +
+                                  (e.key === "ArrowDown" ? 1 : -1)
+                              ];
+                            next?.focus();
+                            next?.click();
+                          }}
+                          aria-pressed={s.id === site?.id}
+                          onClick={() => {
+                            pick(s.source);
+                            inspect(s.id);
+                          }}
+                        >
+                          <span>
+                            #{s.id} · {s.kind}
+                          </span>
+                          {byId(s.source).path}
+                          <ArrowRight />
+                          {byId(s.target!).path} · L{s.span.line}
+                        </button>
+                        <Evidence
+                          ctx={ctx}
+                          site={s}
+                          path={byId(s.source).path}
+                          label={"Evidence #" + s.id}
+                        />
+                      </div>
                     ))}
                 </div>
-                {r.edges
-                  .filter((s) => byId(s.source).package === pkg)
-                  .map((s) => (
-                    <div className="relationship" key={s.id}>
-                      <button
-                        className="linkrow"
-                        onKeyDown={(e) => {
-                          if (e.key !== "ArrowUp" && e.key !== "ArrowDown")
-                            return;
-                          e.preventDefault();
-                          const rows = Array.from(
-                            e.currentTarget
-                              .closest(".relationships")!
-                              .querySelectorAll<HTMLButtonElement>(".linkrow"),
-                          );
-                          const next =
-                            rows[
-                              rows.indexOf(e.currentTarget) +
-                                (e.key === "ArrowDown" ? 1 : -1)
-                            ];
-                          next?.focus();
-                          next?.click();
-                        }}
-                        aria-pressed={s.id === site?.id}
-                        onClick={() => {
-                          pick(s.source);
-                          inspect(s.id);
-                        }}
-                      >
-                        <span>
-                          #{s.id} · {s.kind}
-                        </span>
-                        {byId(s.source).path}
-                        <ArrowRight />
-                        {byId(s.target!).path} · L{s.span.line}
-                      </button>
-                      <Evidence
-                        ctx={ctx}
-                        site={s}
-                        path={byId(s.source).path}
-                        label={"Evidence #" + s.id}
-                      />
-                    </div>
-                  ))}
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </>
       )}
     </section>
   );
 }
+
+type BrowseMode = "files" | "links";
+type BrowseData = {
+  count: number;
+  page_size: number;
+  file_page?: Node[];
+  link_page?: { site: Site; source: string; target: string }[];
+};
+
+function GraphBrowse({
+  ctx,
+  filters,
+  openFile,
+}: {
+  ctx: Context;
+  filters: { path: string; package: string; kind: string };
+  openFile: (hit: Hit) => void;
+}) {
+  const [mode, setMode] = useState<BrowseMode>("files");
+  const [page, setPage] = useState(0);
+  const { result, error, reload } = useView<BrowseData>(ctx, {
+    ...filters,
+    overview: true,
+    direction: "both",
+    kind: filters.kind || null,
+    graph_browse: mode,
+    page,
+  });
+  const pages = result ? Math.ceil(result.count / result.page_size) : 0;
+  const next = page + 1 < pages;
+  const previous = page > 0;
+  return (
+    <section
+      className="relationships graph-browse"
+      aria-label="All matching graph results"
+    >
+      <div className="tools">
+        {(["files", "links"] as const).map((option) => (
+          <button
+            key={option}
+            aria-pressed={option === mode}
+            onClick={() => {
+              setMode(option);
+              setPage(0);
+            }}
+          >
+            {option === "files" ? "Files" : "Resolved links"}
+          </button>
+        ))}
+      </div>
+      <div className="tools">
+        <button
+          aria-disabled={!previous}
+          onClick={() => previous && setPage(page - 1)}
+        >
+          Previous page
+        </button>
+        <button aria-disabled={!next} onClick={() => next && setPage(page + 1)}>
+          Next page
+        </button>
+        <span role="status">
+          {error
+            ? ""
+            : !result
+              ? "Loading results…"
+              : result.count
+                ? `Page ${page + 1} of ${pages} · ${result.count} ${mode}`
+                : `No matching ${mode}.`}
+        </span>
+      </div>
+      {error && (
+        <p role="alert">
+          {error} <button onClick={reload}>Retry</button>
+        </p>
+      )}
+      {result?.file_page?.map((n) => (
+        <div className="relationship" key={n.id}>
+          <button
+            className="graph-file"
+            onClick={() => openFile({ file: n.id, path: n.path })}
+          >
+            <FileCode2 aria-hidden="true" /> {n.path}
+          </button>
+        </div>
+      ))}
+      {result?.link_page?.map(({ source, target, site }) => (
+        <div className="relationship" key={site.id}>
+          <span>
+            {source} → {target} · {site.kind} · line {site.span.line}
+          </span>
+          <Evidence
+            ctx={ctx}
+            site={site}
+            path={source}
+            label={`Evidence #${site.id}`}
+          />
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function Canvas({
   data,
   ctx: { repo, snapshot },

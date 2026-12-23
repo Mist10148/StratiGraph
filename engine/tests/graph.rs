@@ -234,3 +234,84 @@ fn repository_graph_spans_components_and_isolates() -> Result<()> {
         .is_err());
     Ok(())
 }
+
+#[test]
+fn repository_graph_pages_outside_the_visual_limits() -> Result<()> {
+    use strata::{
+        view::{Filter, GraphBrowse},
+        Kind,
+    };
+
+    let source = tempfile::tempdir()?;
+    let data = tempfile::tempdir()?;
+    let mut modules = String::new();
+    let mut calls = String::from("fn run() {\n");
+    for index in 0..28 {
+        let name = format!("unit_{index:02}");
+        modules.push_str(&format!("mod {name};\n"));
+        calls.push_str(&format!("    {name}::item();\n"));
+        fs::write(source.path().join(format!("{name}.rs")), "pub fn item() {}")?;
+    }
+    fs::write(source.path().join("lib.rs"), modules + &calls + "}\n")?;
+    let store = Store::open(source.path(), data.path())?;
+    store.index(|_| Ok(()), |tx| Ok(tx.commit()?))?;
+    let analysis = store.analyze(SnapshotId(1))?;
+    let filter = || Filter {
+        overview: true,
+        nodes: 4,
+        edges: 1,
+        direction: "both".into(),
+        kind: Some(Kind::Calls),
+        ..Default::default()
+    };
+
+    let graph = analysis.view(filter())?;
+    assert_eq!(graph["filtered_files"], 29);
+    assert_eq!(graph["filtered_links"], 28);
+    assert_eq!(graph["nodes"].as_array().unwrap().len(), 4);
+    assert_eq!(graph["edges"].as_array().unwrap().len(), 1);
+    let files = |page| {
+        analysis.view(Filter {
+            graph_browse: Some(GraphBrowse::Files),
+            page,
+            ..filter()
+        })
+    };
+    assert_eq!(files(0)?["file_page"].as_array().unwrap().len(), 25);
+    let tail = files(1)?;
+    assert_eq!(tail["count"], 29);
+    assert_eq!(tail["file_page"][0]["path"], "unit_24.rs");
+    assert_eq!(tail["file_page"][3]["path"], "unit_27.rs");
+    assert_eq!(files(2)?["file_page"], serde_json::json!([]));
+
+    let links = |page, path: &str| {
+        analysis.view(Filter {
+            graph_browse: Some(GraphBrowse::Links),
+            page,
+            path: path.into(),
+            ..filter()
+        })
+    };
+    let head = links(0, "")?;
+    assert_eq!(head["link_page"].as_array().unwrap().len(), 25);
+    let tail = links(1, "")?;
+    assert_eq!(tail["count"], 28);
+    assert_eq!(tail["link_page"].as_array().unwrap().len(), 3);
+    assert_eq!(tail["link_page"][0]["source"], "lib.rs");
+    assert_eq!(tail["link_page"][0]["target"], "unit_25.rs");
+    assert_eq!(tail["link_page"][0]["site"]["span"]["line"], 55);
+    assert_ne!(
+        head["link_page"][24]["site"]["id"],
+        tail["link_page"][0]["site"]["id"]
+    );
+    assert_eq!(links(0, "unit_")?["count"], 0);
+    assert_eq!(analysis.view(filter())?, graph);
+    assert!(analysis
+        .view(Filter {
+            graph_browse: Some(GraphBrowse::Files),
+            overview: false,
+            ..filter()
+        })
+        .is_err());
+    Ok(())
+}

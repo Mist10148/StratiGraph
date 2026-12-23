@@ -3,6 +3,16 @@ use anyhow::{ensure, Result};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+const GRAPH_PAGE_SIZE: usize = 25;
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GraphBrowse {
+    Files,
+    Links,
+}
+
 #[derive(Debug, Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
 pub struct Filter {
@@ -16,6 +26,7 @@ pub struct Filter {
     pub path: String,
     pub package: String,
     pub page: usize,
+    pub graph_browse: Option<GraphBrowse>,
     pub rule: String,
     pub severity: String,
     pub status: String,
@@ -46,6 +57,10 @@ impl Analysis {
             "Filter exceeds limits"
         );
         let mut result = json!({"snapshot":self.snapshot,"definitions":self.definitions,"projection":self.projection,"limitations":self.limitations,"unresolved":self.unresolved,"similarity_available":self.similarity_available,"cycles":self.findings.iter().filter(|r|r.rule=="imports.cycle.v1").count(),"total":self.sites.len(),"files":self.nodes.len()});
+        ensure!(
+            f.graph_browse.is_none() || f.overview,
+            "Browse pages require a repository graph"
+        );
         if f.depth == 0 && !f.overview {
             let query = f.scope.to_lowercase();
             let mut rows: Vec<_> = self
@@ -82,9 +97,8 @@ impl Analysis {
             return Ok(result);
         }
         ensure!(
-            f.depth <= 5
-                && (1..=80).contains(&f.nodes)
-                && (1..=150).contains(&f.edges)
+            (f.graph_browse.is_some()
+                || f.depth <= 5 && (1..=80).contains(&f.nodes) && (1..=150).contains(&f.edges))
                 && matches!(f.direction.as_str(), "both" | "in" | "out"),
             "Invalid graph limits"
         );
@@ -177,6 +191,49 @@ impl Analysis {
 
     fn overview(&self, f: &Filter, matches: impl Fn(&i64) -> bool, result: &mut Value) {
         let mut files: Vec<_> = self.nodes.keys().copied().filter(matches).collect();
+        if let Some(browse) = &f.graph_browse {
+            let offset = f.page * GRAPH_PAGE_SIZE;
+            result["page_size"] = json!(GRAPH_PAGE_SIZE);
+            match browse {
+                GraphBrowse::Files => {
+                    files.sort_unstable_by_key(|id| &self.nodes[id].path);
+                    result["count"] = json!(files.len());
+                    result["file_page"] = json!(files
+                        .iter()
+                        .skip(offset)
+                        .take(GRAPH_PAGE_SIZE)
+                        .map(|id| &self.nodes[id])
+                        .collect::<Vec<_>>());
+                }
+                GraphBrowse::Links => {
+                    let ids: BTreeSet<_> = files.into_iter().collect();
+                    let mut count = 0;
+                    let mut rows = Vec::new();
+                    for site in &self.sites {
+                        let Some(target) = site.target else {
+                            continue;
+                        };
+                        if f.kind.is_some_and(|kind| kind != site.kind)
+                            || !ids.contains(&site.source)
+                            || !ids.contains(&target)
+                        {
+                            continue;
+                        }
+                        if (offset..offset + GRAPH_PAGE_SIZE).contains(&count) {
+                            rows.push(json!({
+                                "site": site,
+                                "source": self.nodes[&site.source].path,
+                                "target": self.nodes[&target].path
+                            }));
+                        }
+                        count += 1;
+                    }
+                    result["count"] = json!(count);
+                    result["link_page"] = json!(rows);
+                }
+            }
+            return;
+        }
         files.sort_unstable_by_key(|id| &self.nodes[id].path);
         let mut neighbors: BTreeMap<_, Vec<_>> = files.iter().map(|&id| (id, Vec::new())).collect();
         let links: Vec<_> = self

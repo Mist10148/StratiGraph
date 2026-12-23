@@ -246,3 +246,15 @@ dialog .viewer {
 .relationship .linkrow {
   min-width: 0;
 }
+.graph-browse-switch {
+  margin-block: 12px;
+}
+.graph-browse .tools [aria-disabled="true"] {
+  opacity: 0.65;
+  cursor: default;
+}
+.graph-browse .graph-file {
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
