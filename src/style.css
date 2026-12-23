@@ -732,3 +732,26 @@ dialog.github-dialog {
     scrollbar-width: thin;
   }
 }
+
+@media (max-height: 420px) {
+  main {
+    overflow-y: auto;
+  }
+  main > .holder {
+    min-block-size: 27rem;
+    flex-shrink: 0;
+  }
+  main > :is(.scroll, .center) {
+    min-block-size: 18rem;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-height: 420px) and (max-width: 690px) {
+  main > .holder:has(> .explorer) {
+    min-block-size: 42rem;
+  }
+  .explorer {
+    grid-template-rows: 21rem minmax(0, 1fr);
+  }
+}
