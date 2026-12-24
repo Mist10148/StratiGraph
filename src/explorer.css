@@ -1,0 +1,293 @@
+/* Results, source and what depends on it, side by side. */
+.explorer {
+  display: grid;
+  grid-template:
+    minmax(0, 1fr) / var(--results, 232px) auto minmax(0, 1fr)
+    auto auto;
+}
+.segments.pane-tabs {
+  display: none;
+}
+.results,
+.reader,
+.dependents {
+  min-width: 0;
+  min-height: 0;
+}
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s3) var(--s3) 0;
+}
+.segments {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: clip;
+}
+.segments button {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 1.85rem;
+  padding: 0 0.4rem;
+  border: 0;
+  border-radius: 0;
+}
+.segments button + button {
+  border-inline-start: 1px solid var(--line);
+}
+.segments button:focus-visible {
+  outline-offset: -2px;
+}
+.filters[open] {
+  display: grid;
+  gap: var(--s2);
+  max-height: 50%;
+  overflow: auto;
+  flex: none;
+}
+.filters > * + .field {
+  margin-top: var(--s2);
+}
+.filters > button {
+  margin-block: var(--s2);
+}
+.found,
+.outline {
+  overflow: auto;
+  margin-inline: calc(-1 * var(--s2));
+  padding-inline: var(--s2);
+}
+.found {
+  flex: 0 1 auto;
+  min-height: 7rem;
+}
+.outline {
+  flex: 1 1 45%;
+  min-height: 5rem;
+  padding-block: var(--s2);
+  border-top: 1px solid var(--line);
+}
+.results h3,
+.dependents h3 {
+  padding: var(--s2) 0 var(--s1);
+  font-size: var(--t-m);
+}
+.result {
+  display: grid;
+  gap: 0;
+  width: 100%;
+  padding: 0.3rem var(--s2);
+}
+.result > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.outline button {
+  width: 100%;
+  min-height: var(--row);
+  padding: 0 var(--s2);
+}
+.outline b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.end {
+  margin-inline-start: auto;
+}
+.none {
+  padding: var(--s3) var(--s2);
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+}
+.splitter {
+  position: relative;
+  width: 1px;
+  background: var(--line);
+  cursor: col-resize;
+  touch-action: none;
+}
+/* The line is 1px. The part you can grab is 24px. */
+.splitter::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0 -12px;
+}
+.splitter:is(:hover, :focus-visible, :active) {
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  outline: none;
+}
+.reader {
+  display: flex;
+  flex-direction: column;
+  background: var(--raised);
+}
+.reader .code {
+  flex: 1;
+  min-height: 0;
+  border-block: 1px solid var(--line);
+}
+.reader > .problem {
+  margin: var(--s4);
+}
+.where {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s4);
+  margin: 0;
+  max-width: none;
+  padding: var(--s2) var(--s3);
+  color: var(--sub);
+  font-size: var(--t-s);
+}
+.where b {
+  color: var(--text);
+}
+.dependents {
+  width: var(--uses, 280px);
+  overflow: auto;
+  padding: var(--s3) var(--s4);
+}
+.dependents p {
+  margin: var(--s1) 0 var(--s2);
+}
+.dependents > .caution {
+  padding-bottom: var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+.dependents > section {
+  padding-block: var(--s2);
+}
+.dependents h4 {
+  padding-block: var(--s2) var(--s1);
+}
+.site-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--s2);
+  width: calc(100% + 2 * var(--s2));
+  max-width: none;
+  margin-inline: calc(-1 * var(--s2));
+  padding: 0.3rem var(--s2);
+}
+.site-line,
+.site-how {
+  color: var(--sub);
+}
+.site-how {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+.fold {
+  border-top: 1px solid var(--line);
+}
+.fold > summary {
+  padding-block: var(--s2);
+}
+.fold > :last-child {
+  margin-bottom: var(--s4);
+}
+summary {
+  min-height: 1.75rem;
+  cursor: pointer;
+}
+@media (max-width: 1000px) {
+  .explorer {
+    grid-template: auto minmax(0, 1fr) / var(--results, 232px) auto minmax(
+        0,
+        1fr
+      );
+  }
+  .explorer > .segments.pane-tabs {
+    display: flex;
+    grid-column: 3;
+    margin: var(--s2) var(--s3);
+  }
+  .explorer .results,
+  .explorer .splitter {
+    grid-row: 1 / -1;
+  }
+  .explorer .results {
+    grid-column: 1;
+  }
+  .explorer .splitter {
+    grid-column: 2;
+  }
+  .explorer .splitter:nth-last-child(2):not(:nth-child(3)),
+  .explorer [data-tab="results"] {
+    display: none;
+  }
+  .explorer :is(.reader, .dependents) {
+    grid-area: 2 / 3;
+    width: auto;
+  }
+  .explorer[data-pane="uses"] .reader,
+  .explorer:not([data-pane="uses"]) .dependents {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .explorer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .explorer > .segments.pane-tabs,
+  .explorer :is(.results, .reader, .dependents) {
+    grid-column: 1;
+  }
+  .explorer .results {
+    grid-row: 2;
+    padding-top: 0;
+  }
+  .explorer .splitter {
+    display: none;
+  }
+  .explorer .pane-tabs [data-tab="results"] {
+    display: inline-flex;
+  }
+  .explorer[data-pane="results"] :is(.reader, .dependents),
+  .explorer:not([data-pane="results"]) .results {
+    display: none;
+  }
+}
+.reader {
+  container-type: inline-size;
+}
+@container (max-width: 40rem) {
+  .reader .pane-head button svg + span {
+    display: none;
+  }
+}
+/* Very short windows: the lists scroll together instead of separately. */
+@media (max-height: 560px) {
+  .results {
+    overflow: auto;
+  }
+  .found,
+  .outline {
+    flex: none;
+    overflow: visible;
+  }
+  .filters[open] {
+    max-height: none;
+  }
+}
+@media (max-height: 420px) {
+  .explorer {
+    overflow: auto;
+  }
+  .reader .code {
+    flex: 1 0 12rem;
+  }
+  .reader {
+    min-height: min-content;
+  }
+}
