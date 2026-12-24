@@ -12,7 +12,7 @@ import { api, type Hit, type Job, type Project } from "./core";
 import { Evolution } from "./evolution";
 import { Findings } from "./findings";
 import { Explorer } from "./explorer";
-import { Investigations } from "./investigations";
+import { Notes } from "./notes";
 import { Metrics } from "./metrics";
 import { ModelLab } from "./model-lab";
 import { Overview } from "./overview";
@@ -52,6 +52,8 @@ function App() {
   const [trail, setTrail] = useState<Trail>();
   const [selectionStatus, setSelectionStatus] = useState("");
   const [revision, setRevision] = useState<string>();
+  const [composing, compose] = useState(false);
+  const composed = useCallback(() => compose(false), []);
   const [screen, setScreen] = useState<Screen>("Overview");
   const [light, setLight] = useState(localStorage.theme !== "dark");
   const [roomy, setRoomy] = useState(localStorage.density === "roomy");
@@ -268,7 +270,14 @@ function App() {
       );
     if (screen === "Notes")
       return (
-        <Investigations repo={p.repo} snapshot={snap?.id} anchor={anchor} />
+        <Notes
+          key={p.repo}
+          repo={p.repo}
+          snapshot={snap?.id}
+          anchor={anchor}
+          compose={composing}
+          composed={composed}
+        />
       );
     if (!snap) return <NeedsScan {...scan} what={screen} />;
     const ctx = { repo: p.repo, snapshot: snap.id };
@@ -295,6 +304,10 @@ function App() {
             choose={select}
             languages={Object.keys(snap.report.languages ?? {})}
             wiki={() => go("Wiki")}
+            note={() => {
+              compose(true);
+              go("Notes");
+            }}
             graph={() => go("Architecture")}
             reloadKey={job?.historical}
             back={trail && trail.at > 0 ? () => step(-1) : undefined}

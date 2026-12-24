@@ -1,0 +1,120 @@
+/* The panels come from the Explorer, so both screens work the same way. */
+.notes {
+  --results: var(--note-list, 232px);
+  --uses: var(--note-links, 280px);
+}
+.note-list {
+  overflow: auto;
+  margin-inline: calc(-1 * var(--s2));
+  padding-inline: var(--s2);
+}
+.note-page {
+  display: block;
+  overflow: auto;
+  padding: var(--s4) clamp(var(--s3), 3cqi, var(--s5));
+}
+.note-page > * {
+  max-width: 46rem;
+}
+.note-page h1 {
+  overflow-wrap: anywhere;
+}
+.note-page h2 {
+  padding: var(--s4) 0 var(--s1);
+}
+.note-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.note-actions {
+  padding-block: var(--s1) var(--s2);
+}
+.note-sources {
+  list-style: none;
+  margin: var(--s1) 0 var(--s2);
+  padding: 0;
+}
+.note-sources li {
+  padding-block: var(--s1);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.note-form {
+  display: grid;
+  gap: var(--s3);
+}
+.note-form > p {
+  margin: 0;
+}
+.note-form textarea {
+  resize: vertical;
+}
+.note-form fieldset {
+  max-height: 9rem;
+  overflow: auto;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--control);
+  overflow-wrap: anywhere;
+}
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: var(--s1) var(--s3) var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+legend {
+  padding-inline: var(--s1);
+  font-weight: 600;
+}
+.dialog-actions {
+  justify-content: flex-end;
+  margin-top: var(--s4);
+}
+.small-dialog {
+  width: min(28rem, calc(100vw - 2rem));
+}
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s4);
+  padding-block: var(--s1);
+}
+.setting > span {
+  width: 6rem;
+}
+.setting .segments {
+  width: 14rem;
+}
+.settings h1 {
+  margin-bottom: var(--s3);
+}
+.settings form {
+  display: grid;
+  gap: var(--s3);
+  max-width: 26rem;
+}
+.lab .row {
+  margin-block: var(--s2);
+}
+.model {
+  max-width: 46rem;
+  padding-block: var(--s3);
+  border-top: 1px solid var(--line);
+}
+.model h3 {
+  margin-bottom: var(--s1);
+}
+.in-use {
+  color: var(--green);
+  font-weight: 400;
+}
+.scores td {
+  width: 55%;
+}

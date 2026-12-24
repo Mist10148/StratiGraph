@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  NotebookPen,
   ChevronLeft,
   ChevronRight,
   Network,
@@ -64,6 +65,7 @@ export function Explorer({
   languages,
   graph,
   wiki,
+  note,
   reloadKey,
   back,
   forward,
@@ -75,6 +77,7 @@ export function Explorer({
   languages: string[];
   graph: () => void;
   wiki: () => void;
+  note: () => void;
   reloadKey?: number;
   back?: () => void;
   forward?: () => void;
@@ -351,6 +354,15 @@ export function Explorer({
               >
                 <BookOpen aria-hidden="true" />
                 <span>Guide</span>
+              </button>
+              <button
+                className="quiet"
+                aria-label="Add to a new note"
+                title="Add to a new note"
+                onClick={note}
+              >
+                <NotebookPen aria-hidden="true" />
+                <span>Add to note</span>
               </button>
             </div>
             <Source
