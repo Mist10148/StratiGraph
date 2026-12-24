@@ -8,6 +8,7 @@ describe("error messages", () => {
     ["Stale source. Rescan to update the index.", /changed after/],
     ["Target file is absent from the selected snapshot", /not in the chosen/],
     ["Snapshot expired. Refresh results.", /no longer available/],
+    ["database or disk is full", /disk is full/],
     ["File expired", /no longer available/],
     ["Choose a new export filename. Existing files are kept.", /not saved/],
     [

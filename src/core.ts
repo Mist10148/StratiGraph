@@ -121,6 +121,13 @@ export function languageClass(language: string) {
 type Advice = { title: string; help: string };
 const advice: [RegExp, Advice][] = [
   [
+    /disk is full|disk I\/O error|os error 112\b/i,
+    {
+      title: "The disk is full or not responding",
+      help: "Free some space on the drive that holds your Windows user folder, then try again. Your last saved results are still available.",
+    },
+  ],
+  [
     /os error [23]\b|cannot find the (file|path)|Folder (unavailable|is not readable)/i,
     {
       title: "The file or folder could not be found",
