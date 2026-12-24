@@ -141,7 +141,7 @@ function App() {
           !hit
             ? `${path} is not in the new scan.`
             : (symbol && !hit.symbol) || reference
-              ? "The symbol you had selected is not in the new scan. Showing its file."
+              ? "The exact place you had selected was not found in the new scan. Showing its file."
               : "",
         );
       },
