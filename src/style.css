@@ -8,18 +8,10 @@ main,
   min-width: 0;
   min-height: 0;
 }
-.tabs button,
-.results button,
-.path button {
+.tabs button {
   border-color: transparent;
   background: transparent;
   color: var(--sub);
-}
-button[aria-current],
-button[aria-pressed="true"] {
-  background: var(--soft);
-  color: var(--accent);
-  border-color: var(--accent);
 }
 .spacer,
 .viewer,
@@ -81,8 +73,7 @@ article h2,
   margin-top: 14px;
 }
 .item,
-label,
-.pager {
+.scroll label {
   justify-content: space-between;
   border-bottom: 1px solid var(--border);
   padding: 12px 0;
@@ -94,31 +85,9 @@ label,
   border-block-end: 1px solid var(--border);
   overflow-wrap: anywhere;
 }
-form button {
+.scroll form button {
   margin: 16px 8px 8px 0;
   display: inline-flex;
-}
-.explorer {
-  display: grid;
-  grid-template-columns: clamp(210px, 24vw, 320px) minmax(0, 1fr);
-}
-.results {
-  background: var(--surface);
-  border-right: 1px solid var(--border);
-  min-width: 0;
-}
-.search {
-  margin: 15px 12px 6px;
-  position: relative;
-}
-.search svg {
-  position: absolute;
-  left: 10px;
-  color: var(--sub);
-}
-.search input {
-  width: 100%;
-  padding-left: 34px;
 }
 .tabs,
 .pager {
@@ -162,51 +131,6 @@ form button {
 .path button {
   flex-shrink: 0;
   white-space: nowrap;
-}
-.code {
-  overflow: auto;
-  background: var(--bg);
-  font: 1rem/23px var(--mono);
-  tab-size: 4;
-}
-.code span {
-  font-size: inherit;
-  color: inherit;
-}
-.line {
-  height: 23px;
-  white-space: pre;
-  width: max-content;
-  min-width: 100%;
-}
-.line i {
-  font-style: normal;
-  display: inline-block;
-  width: 60px;
-  text-align: right;
-  color: var(--sub);
-  padding-right: 18px;
-  user-select: none;
-}
-.code :is(.hljs-keyword, .hljs-meta, .hljs-selector-tag) {
-  color: var(--syntax-keyword);
-}
-.code :is(.hljs-string, .hljs-regexp) {
-  color: var(--syntax-string);
-}
-.code :is(.hljs-number, .hljs-literal) {
-  color: var(--syntax-number);
-}
-.code :is(.hljs-title, .hljs-type, .hljs-built_in) {
-  color: var(--syntax-name);
-}
-.code .hljs-comment {
-  color: var(--sub);
-  font-style: italic;
-}
-.code mark {
-  color: inherit;
-  outline: 1px solid var(--accent);
 }
 .inspector {
   padding: 14px 20px;
@@ -252,16 +176,6 @@ form button {
 :where(.wiki-edge, .wiki-types section, .evidence-group, .detail, .canvas) {
   border-radius: var(--radius);
 }
-@media (max-width: 690px) {
-  .explorer {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(165px, 38%) minmax(0, 1fr);
-  }
-  .results {
-    border-inline-end: 0;
-    border-block-end: 1px solid var(--border);
-  }
-}
 @media (forced-colors: active) {
   button[aria-current],
   button[aria-pressed="true"] {
@@ -270,24 +184,6 @@ form button {
   :focus-visible {
     outline-color: Highlight;
   }
-}
-
-.search-modes {
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.workspace-filters {
-  margin-inline: 10px;
-}
-.workspace-filters label {
-  padding: 4px 0;
-  font-size: 0.88rem;
-}
-.workspace-filters :is(input, select) {
-  width: 10rem;
-  max-width: 65%;
-  min-width: 0;
-  padding: 4px 6px;
 }
 
 @media (max-height: 420px) {
@@ -301,14 +197,5 @@ form button {
   main > :is(.scroll, .center) {
     min-block-size: 18rem;
     flex-shrink: 0;
-  }
-}
-
-@media (max-height: 420px) and (max-width: 690px) {
-  main > .holder:has(> .explorer) {
-    min-block-size: 42rem;
-  }
-  .explorer {
-    grid-template-rows: 21rem minmax(0, 1fr);
   }
 }

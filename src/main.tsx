@@ -9,7 +9,7 @@ import {
 import { createRoot } from "react-dom/client";
 import { Architecture } from "./architecture";
 import { api, type Hit, type Job, type Project } from "./core";
-import { Evolution, Impact } from "./evolution";
+import { Evolution } from "./evolution";
 import { Explorer } from "./explorer";
 import { Investigations } from "./investigations";
 import { Metrics } from "./metrics";
@@ -31,6 +31,7 @@ import {
   type Screen,
 } from "./shell";
 import { Findings } from "./structure";
+import { OpenInExplorer } from "./source";
 import { Problem, Title } from "./ui";
 import { Wiki } from "./wiki";
 import "./theme.css";
@@ -49,9 +50,8 @@ function App() {
   const [p, set] = useState<Project>();
   const [trail, setTrail] = useState<Trail>();
   const [selectionStatus, setSelectionStatus] = useState("");
-  const [impactPath, setImpactPath] = useState<string>();
   const [revision, setRevision] = useState<string>();
-  const [screen, setScreen] = useState<Screen | "Impact">("Overview");
+  const [screen, setScreen] = useState<Screen>("Overview");
   const [light, setLight] = useState(localStorage.theme !== "dark");
   const [roomy, setRoomy] = useState(localStorage.density === "roomy");
   const [error, warn] = useState("");
@@ -61,16 +61,15 @@ function App() {
   const github = useRef<HTMLDialogElement>(null);
   const palette = useRef<HTMLDialogElement>(null);
   const focusView = useRef(false);
-  const go = useCallback((next: Screen | "Impact") => {
+  const go = useCallback((next: Screen) => {
     focusView.current = true;
     setScreen(next);
-    if (next !== "Impact")
-      requestAnimationFrame(() => {
-        // The screen may already be open, so the effect below will not run.
-        if (!focusView.current) return;
-        focusView.current = false;
-        document.getElementById("workspace-view")?.focus();
-      });
+    requestAnimationFrame(() => {
+      // The screen may already be open, so the effect below will not run.
+      if (!focusView.current) return;
+      focusView.current = false;
+      document.getElementById("workspace-view")?.focus();
+    });
   }, []);
   useLayoutEffect(() => {
     if (!focusView.current) return;
@@ -176,7 +175,6 @@ function App() {
       if (next.repo !== p?.repo || !next.snapshot) {
         setTrail(undefined);
         setSelectionStatus("");
-        setImpactPath(undefined);
         setRevision(undefined);
       }
       set(next);
@@ -235,7 +233,7 @@ function App() {
   const openGithub = () => github.current?.showModal();
   const nav = {
     p,
-    current: (screen === "Impact" ? "Explorer" : screen) as Screen,
+    current: screen,
     go,
   };
   const failed = error || jobError;
@@ -253,16 +251,6 @@ function App() {
           setLight={setLight}
           roomy={roomy}
           setRoomy={setRoomy}
-        />
-      );
-    if (screen === "Impact")
-      return (
-        <Impact
-          repo={p.repo}
-          worktree={snap?.id}
-          initialPath={impactPath}
-          reloadKey={job?.historical}
-          evolve={() => go("History")}
         />
       );
     if (screen === "History")
@@ -294,14 +282,14 @@ function App() {
             choose={select}
             languages={Object.keys(snap.report.languages ?? {})}
             wiki={() => go("Wiki")}
-            graph={(hit) => {
-              select(hit);
-              go("Architecture");
-            }}
-            impact={(hit) => {
-              setImpactPath(hit.path);
-              go("Impact");
-            }}
+            graph={() => go("Architecture")}
+            reloadKey={job?.historical}
+            back={trail && trail.at > 0 ? () => step(-1) : undefined}
+            forward={
+              trail && trail.at < trail.items.length - 1
+                ? () => step(1)
+                : undefined
+            }
           />
         );
       case "Architecture":
@@ -347,92 +335,94 @@ function App() {
     }
   };
   return (
-    <div className="app">
-      <a className="skip-workspace" href="#workspace">
-        Skip to {screen}
-      </a>
-      <Rail {...nav} />
-      <Header
-        {...scan}
-        light={light}
-        setLight={setLight}
-        openGithub={openGithub}
-        find={() => palette.current?.showModal()}
-      />
-      <main id="workspace" tabIndex={-1} aria-label={screen}>
-        {failed && (
-          <Problem
-            key={failed}
-            error={failed}
-            title={
-              error
-                ? undefined
-                : job?.revision
-                  ? "The commit was not indexed"
-                  : snap
-                    ? "The rescan did not finish"
-                    : "The scan did not finish"
-            }
-          >
-            {error ? (
+    <OpenInExplorer value={{ snapshot, open: read }}>
+      <div className="app">
+        <a className="skip-workspace" href="#workspace">
+          Skip to {screen}
+        </a>
+        <Rail {...nav} />
+        <Header
+          {...scan}
+          light={light}
+          setLight={setLight}
+          openGithub={openGithub}
+          find={() => palette.current?.showModal()}
+        />
+        <main id="workspace" tabIndex={-1} aria-label={screen}>
+          {failed && (
+            <Problem
+              key={failed}
+              error={failed}
+              title={
+                error
+                  ? undefined
+                  : job?.revision
+                    ? "The commit was not indexed"
+                    : snap
+                      ? "The rescan did not finish"
+                      : "The scan did not finish"
+              }
+            >
+              {error ? (
+                <button
+                  onClick={() => {
+                    warn("");
+                    void act("status");
+                  }}
+                >
+                  Reload
+                </button>
+              ) : (
+                !job?.revision && (
+                  <button
+                    className="primary"
+                    disabled={disabled}
+                    onClick={() => void act("start")}
+                  >
+                    {snap ? "Try again" : scanLabel(p)}
+                  </button>
+                )
+              )}
+              {!p?.remote && !error && !job?.revision && (
+                <button disabled={disabled} onClick={() => void act("pick")}>
+                  Choose the folder
+                </button>
+              )}
               <button
                 onClick={() => {
                   warn("");
-                  void act("status");
+                  dismissJob(job?.job);
                 }}
               >
-                Reload
+                Hide
               </button>
-            ) : (
-              !job?.revision && (
-                <button
-                  className="primary"
-                  disabled={disabled}
-                  onClick={() => void act("start")}
-                >
-                  {snap ? "Try again" : scanLabel(p)}
-                </button>
-              )
-            )}
-            {!p?.remote && !error && !job?.revision && (
-              <button disabled={disabled} onClick={() => void act("pick")}>
-                Choose the folder
-              </button>
-            )}
-            <button
-              onClick={() => {
-                warn("");
-                dismissJob(job?.job);
-              }}
-            >
-              Hide
-            </button>
-          </Problem>
-        )}
-        {selectionStatus && (
-          <p className="notice" role="status">
-            {selectionStatus}
-          </p>
-        )}
-        {p?.repo &&
-          (snap || screen === "Notes") &&
-          ["Explorer", "Architecture", "Wiki", "Notes"].includes(screen) && (
-            <Title hidden>{screen}</Title>
+            </Problem>
           )}
-        <Fragment key={p?.repo}>{page()}</Fragment>
-      </main>
-      <StatusBar {...scan} />
-      <TabBar {...nav} />
-      <GithubDialog {...scan} dialog={github} error={error} />
-      <Palette
-        {...scan}
-        dialog={palette}
-        go={go}
-        open={read}
-        light={light}
-        setLight={setLight}
-      />
-    </div>
+          {selectionStatus && (
+            <p className="notice" role="status">
+              {selectionStatus}
+            </p>
+          )}
+          {p?.repo &&
+            (snap || screen === "Notes") &&
+            ["Explorer", "Architecture", "Wiki", "Notes"].includes(screen) && (
+              <Title hidden>{screen}</Title>
+            )}
+          <Fragment key={p?.repo}>{page()}</Fragment>
+        </main>
+        <StatusBar {...scan} />
+        <TabBar {...nav} />
+        <GithubDialog {...scan} dialog={github} error={error} />
+        <Palette
+          {...scan}
+          dialog={palette}
+          go={go}
+          open={read}
+          light={light}
+          setLight={setLight}
+        />
+      </div>
+    </OpenInExplorer>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
