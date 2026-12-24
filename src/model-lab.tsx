@@ -2,6 +2,7 @@ import { Title } from "./ui";
 import { useEffect, useRef, useState } from "react";
 import { Boxes, FolderOpen } from "lucide-react";
 import { api } from "./core";
+import "./evolution.css";
 
 type ModelCard = {
   id: string;
