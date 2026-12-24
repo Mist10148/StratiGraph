@@ -1,0 +1,81 @@
+.history > .history-views.segments {
+  max-width: 30rem;
+  margin-bottom: var(--s3);
+}
+.history-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s2) var(--s3);
+  padding-block: var(--s1) var(--s3);
+}
+.history-form .field {
+  flex: 0 1 17rem;
+  min-width: 0;
+}
+.history-form input[type="number"] {
+  max-width: 8rem;
+}
+.commit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.commit-list > li {
+  display: flex;
+  align-items: start;
+  gap: var(--s3);
+  padding-block: var(--s1);
+  border-bottom: 1px solid var(--line);
+}
+.commit-list > li > details {
+  flex: 1;
+  min-width: 0;
+}
+.commit-list > li > .muted {
+  padding: var(--s1) var(--s3);
+}
+.commit-list summary {
+  padding-block: var(--s1);
+}
+.commit-list summary > * {
+  margin-inline-end: var(--s3);
+}
+.commit-id {
+  overflow-wrap: anywhere;
+}
+.churn-bar {
+  width: 32%;
+}
+.evidence-path,
+.delta-list {
+  margin: var(--s1) 0 var(--s2);
+  padding-inline-start: 1.4rem;
+}
+.delta-list {
+  list-style: none;
+  padding: 0;
+}
+.delta-list .evidence-path {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.evidence-path li,
+.delta-list > li {
+  padding-block: 0.15rem;
+  overflow-wrap: anywhere;
+}
+.both {
+  white-space: nowrap;
+}
+.both button {
+  margin-inline-end: var(--s2);
+}
+.history details .two {
+  margin: 0;
+}
+.results-of-compare h2 {
+  margin-top: var(--s4);
+}

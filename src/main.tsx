@@ -257,6 +257,7 @@ function App() {
     if (screen === "History")
       return (
         <Evolution
+          key={p.repo + ":" + revision}
           initialRevision={revision}
           selectedPath={anchor?.path}
           repo={p.repo}
