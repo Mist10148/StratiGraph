@@ -108,20 +108,6 @@ pub struct Snapshot {
     pub grammar: String,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn contract() {
-        let cfg = Config::default();
-        cfg.validate().unwrap();
-        assert!(Config { files: 0, ..cfg }.validate().is_err());
-        let json = r#"{"file":1,"entity":2,"path":"src/a.rs","symbol":{"name":"a","qualified":"m::a","kind":"function","span":{"start":0,"end":8,"line":1,"column":1}}}"#;
-        let hit: Hit = serde_json::from_str(json).unwrap();
-        assert_eq!(serde_json::to_string(&hit).unwrap(), json);
-    }
-}
-
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub enum Kind {
     Imports,
@@ -155,4 +141,18 @@ pub struct LanguageCoverage {
     pub syntax_errors: usize,
     pub unsupported_sites: usize,
     pub failed: usize,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn contract() {
+        let cfg = Config::default();
+        cfg.validate().unwrap();
+        assert!(Config { files: 0, ..cfg }.validate().is_err());
+        let json = r#"{"file":1,"entity":2,"path":"src/a.rs","symbol":{"name":"a","qualified":"m::a","kind":"function","span":{"start":0,"end":8,"line":1,"column":1}}}"#;
+        let hit: Hit = serde_json::from_str(json).unwrap();
+        assert_eq!(serde_json::to_string(&hit).unwrap(), json);
+    }
 }

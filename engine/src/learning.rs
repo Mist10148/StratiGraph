@@ -641,7 +641,7 @@ fn average_precision(rows: &mut [(f64, bool)]) -> Option<f64> {
         positives += added;
         area += added as f64 * positives as f64 / seen as f64;
     }
-    (positives > 0).then(|| area / positives as f64)
+    (positives > 0).then_some(area / positives as f64)
 }
 
 #[test]

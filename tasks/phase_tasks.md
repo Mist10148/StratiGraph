@@ -457,7 +457,7 @@ DX.01–DX.04 cover FR-06, FR-09 and FR-31–33. The code under test ended at `3
 
 ### Interface redesign
 
-The redesign covers the desktop side of FR-06, FR-09 and FR-31 to FR-39. It changes no engine code, commands or stored data. No task above was newly ticked. Checked on 2026-12-25 on Windows x64 (build 26300) with a debug build of the desktop app, under a separate app identifier, on a clone of this repository and four small synthetic projects.
+The redesign covers the desktop side of FR-06, FR-09 and FR-31 to FR-39. It changes no engine behavior, commands or stored data. One expression was reworded and one test module moved in the engine to satisfy a newer Clippy. No task above was newly ticked. Checked on 2026-12-25 on Windows x64 (build 26300) with a debug build of the desktop app, under a separate app identifier, on a clone of this repository and four small synthetic projects.
 
 - `npm test` (22 tests), `npm run build`, `git diff --check`, `cargo fmt --all -- --check`, `cargo check --workspace --locked`, `cargo clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked` (54 passed, 1 ignored because it needs the network) passed.
 - Six flows worked with real mouse events, then with keyboard events only: cancel a rescan and keep using the old results, find a symbol and return from its evidence to the same place, trace a file and compare two commits, open a file from Metrics, write, link and delete a note, and warn about a changed file without highlighting it.
