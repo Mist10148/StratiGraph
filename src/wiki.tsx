@@ -10,8 +10,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, type Context, type Hit, type Report, type Site } from "./core";
-import { Source } from "./source";
-import { Evidence } from "./structure";
+import { Evidence, Source } from "./source";
 import "./wiki.css";
 
 type Index = {

@@ -1,3 +1,4 @@
+import { Status } from "./ui";
 import { useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -7,9 +8,8 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { api, type Hit, type Site } from "./core";
-import { Evidence } from "./structure";
-import { Status, useRequest } from "./evolution";
+import { api, type Hit, type Site, useRequest } from "./core";
+import { Evidence } from "./source";
 import "./investigations.css";
 
 type Note = {

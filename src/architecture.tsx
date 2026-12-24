@@ -3,7 +3,8 @@ import type { LayoutInput } from "./repository-layout";
 import { recordTiming } from "./telemetry";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Minus, Plus, Focus, ArrowRight, FileCode2 } from "lucide-react";
-import { useView, Choice, Evidence } from "./structure";
+import { useView, Choice } from "./structure";
+import { Evidence } from "./source";
 import type { Context, Hit, Site } from "./core";
 type Node = {
   id: number;

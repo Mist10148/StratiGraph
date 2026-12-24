@@ -1,8 +1,8 @@
 import { Title } from "./ui";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { api, type Context, type Hit, type Site } from "./core";
-import { Source } from "./source";
-import { ArrowLeft, ArrowRight, FileCode2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { api, type Context, type Site } from "./core";
+import { Evidence } from "./source";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { recordTiming, type GraphMode } from "./telemetry";
 import "./structure.css";
 type Finding = {
@@ -99,80 +99,6 @@ export function Summary(props: Context) {
           "Loading structure…"
         ))}
     </p>
-  );
-}
-export function Evidence({
-  site,
-  path,
-  ctx,
-  label,
-}: {
-  site: Pick<Site, "source" | "name" | "kind" | "rule" | "status"> & {
-    span?: Site["span"];
-  };
-  path: string;
-  ctx: Context;
-  label?: string;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const dismiss = useRef<HTMLButtonElement>(null);
-  const [hit, select] = useState<Hit>();
-  useLayoutEffect(() => {
-    if (hit && dialog.current && !dialog.current.open) {
-      dialog.current.showModal();
-      dismiss.current?.focus();
-    }
-  }, [hit]);
-  return (
-    <>
-      <button
-        ref={trigger}
-        onClick={() => {
-          select({
-            file: site.source,
-            path,
-            symbol: site.span && {
-              name: site.name,
-              qualified: site.name,
-              kind: site.kind,
-              span: site.span,
-            },
-          });
-        }}
-      >
-        <FileCode2 />
-        {label ?? path}
-        {site.span && ` · L${site.span.line}`}
-      </button>
-      <dialog
-        aria-label="Source evidence"
-        ref={dialog}
-        onClose={() => {
-          select(undefined);
-          trigger.current?.focus({ preventScroll: true });
-        }}
-      >
-        {hit && (
-          <div className="viewer">
-            <div className="path">
-              <strong>
-                {path} · {site.rule} · {site.status}
-                {site.span && ` · ${site.span.line}:${site.span.column}`}
-              </strong>
-              <button
-                ref={dismiss}
-                aria-label="Close evidence"
-                onClick={() => dialog.current?.close()}
-              >
-                <X />
-              </button>
-            </div>
-            <Source {...ctx} hit={hit} />
-          </div>
-        )}
-      </dialog>
-    </>
   );
 }
 export function Choice({

@@ -1,4 +1,10 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 export type Config = {
@@ -64,6 +70,8 @@ export type Span = { line: number; column: number; start: number; end: number };
 export type Site = {
   id: number;
   source: number;
+  /** The declaration that contains the reference, when known. */
+  owner?: string;
   target: number | null;
   kind: string;
   name: string;
@@ -208,6 +216,43 @@ export function explain(error: string): Advice {
       help: "Your saved results are unchanged. Try again, and see the details if it happens twice.",
     }
   );
+}
+
+export function useRequest<T>(
+  repo: string,
+  op: string,
+  data: object | null,
+  version?: number,
+) {
+  const key = data && JSON.stringify(data);
+  const [retry, retryRequest] = useState(0);
+  const request = JSON.stringify([repo, op, key, version, retry]);
+  const [answer, setAnswer] = useState<{
+    request: string;
+    value?: T;
+    error?: string;
+  }>();
+  useEffect(() => {
+    if (key === null) return;
+    let active = true;
+    api<T>(repo, op, JSON.parse(key))
+      .then((value) => {
+        if (active) setAnswer({ request, value });
+      })
+      .catch((error) => {
+        if (active) setAnswer({ request, error: String(error) });
+      });
+    return () => {
+      active = false;
+    };
+  }, [repo, op, key, request]);
+  const current = answer?.request === request ? answer : undefined;
+  return {
+    value: current?.value,
+    error: current?.error,
+    loading: key !== null && !current,
+    reload: () => retryRequest((n) => n + 1),
+  };
 }
 
 /** Screen state that survives leaving the screen, for this app session. */

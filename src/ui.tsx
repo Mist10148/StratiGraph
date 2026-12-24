@@ -146,3 +146,23 @@ export function Empty({
     </section>
   );
 }
+
+export function Status({
+  request,
+  label,
+}: {
+  request: { error?: string; loading: boolean; reload: () => void };
+  label: string;
+}) {
+  if (request.error)
+    return (
+      <Problem error={request.error}>
+        <button onClick={request.reload}>Try again</button>
+      </Problem>
+    );
+  return request.loading ? (
+    <p role="status" className="muted">
+      {label}
+    </p>
+  ) : null;
+}
