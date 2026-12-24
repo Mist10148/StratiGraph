@@ -9,6 +9,25 @@ import {
 } from "lucide-react";
 import { count, explain, fileName } from "./core";
 
+/** The one main heading of a screen. It takes the focus when a screen opens. */
+export function Title({
+  hidden,
+  children,
+}: {
+  hidden?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <h1
+      id="workspace-view"
+      tabIndex={-1}
+      className={hidden ? "visually-hidden" : undefined}
+    >
+      {children}
+    </h1>
+  );
+}
+
 /** The file name first, so it stays readable when the folder is cut off. */
 export function Path({ path }: { path: string }) {
   const name = fileName(path);
@@ -82,9 +101,12 @@ export function Incomplete({
 
 export function Problem({
   error,
+  title: what,
   children,
 }: {
   error: string;
+  /** What was being done, when the cause alone would not say it. */
+  title?: string;
   children?: ReactNode;
 }) {
   const { title, help } = explain(error);
@@ -92,8 +114,11 @@ export function Problem({
     <div className="problem" role="alert">
       <TriangleAlert aria-hidden="true" />
       <div>
-        <strong>{title}</strong>
-        <p>{help}</p>
+        <strong>{what ?? title}</strong>
+        <p>
+          {what && `${title}. `}
+          {help}
+        </p>
         {children && <div className="row">{children}</div>}
         <details>
           <summary>Details</summary>

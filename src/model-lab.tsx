@@ -1,3 +1,4 @@
+import { Title } from "./ui";
 import { useEffect, useRef, useState } from "react";
 import { Boxes, FolderOpen } from "lucide-react";
 import { api } from "./core";
@@ -107,9 +108,9 @@ export function ModelLab({
   }, []);
   const current = models?.find((model) => model.active);
   return (
-    <section className="history-workbench" aria-labelledby="model-lab-title">
+    <section className="history-workbench" aria-labelledby="workspace-view">
       <div className="workbench-heading">
-        <h1 id="model-lab-title">ML Lab</h1>
+        <Title>ML Lab</Title>
         <p>
           Impact uses prior change frequency on historical Rust snapshots until
           you select a model. Train locally with a trusted CLI dataset, a
