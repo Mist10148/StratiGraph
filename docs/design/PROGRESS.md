@@ -4,7 +4,7 @@
 
 ## Current stage
 
-Study and previews. No app code has changed.
+Previews ready for a decision. No app code has changed.
 
 ## Branches
 
@@ -14,7 +14,20 @@ Study and previews. No app code has changed.
 
 ## Next step
 
-Finish the review and the four previews, then stop so the owner can pick a direction.
+The review and the four previews are finished. The owner now picks or mixes a direction. After that, write a branch plan covering every item in [Screens](SCREENS.md) and wait for approval before changing app code.
+
+## Preview checks
+
+The previews use results from a test scan of this repository. They stay outside git. Checked on 2026-12-25 in headless Edge, in both themes:
+
+| Check | Result |
+|---|---|
+| Layout at 1190 × 780, 760 × 520, 820 × 1180 and 390 × 844 | No clipped controls. Buttons are at least 24 px, or 43 px at phone width |
+| Contrast of theme colors | Text at least 4.70:1. Field borders at least 3.20:1 |
+| Language colors on each panel color | No failures. Green is 2.88:1 and 2.95:1 on the light panels of C and D, so it needs its visible labels |
+| Clicking every control | 571 clicks, no blank screen and no script error |
+
+Phone and tablet views are emulated. The keyboard, a screen reader and Windows scaling have not been tested on the previews. The fonts are ones already installed on Windows, so the bundled open-license fonts still have to be chosen and approved.
 
 ## Run the test app
 
