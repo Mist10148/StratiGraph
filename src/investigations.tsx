@@ -7,8 +7,8 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { api, type Hit } from "./main";
-import { Evidence, type Site } from "./structure";
+import { api, type Hit, type Site } from "./core";
+import { Evidence } from "./structure";
 import { Status, useRequest } from "./evolution";
 import "./investigations.css";
 

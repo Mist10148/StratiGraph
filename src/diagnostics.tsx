@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { BarChart, DonutChart, LineChart } from "./charts";
-import type { Report } from "./main";
-import type { Context } from "./structure";
+import type { Context, Report } from "./core";
 import { useTimings, type GraphMode, type Timing } from "./telemetry";
 
 export function ScanCharts({ report }: { report: Report }) {

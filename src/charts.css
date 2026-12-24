@@ -18,7 +18,7 @@
 }
 .donut-chart circle {
   fill: none;
-  stroke: var(--chart-color);
+  stroke: var(--mark);
   stroke-width: 12;
 }
 .donut-chart circle[data-muted="true"] {
@@ -34,9 +34,7 @@
 .donut-chart text,
 .line-chart text {
   fill: var(--text);
-  font:
-    11px "Segoe UI",
-    sans-serif;
+  font: 11px var(--font);
 }
 .donut-chart text {
   text-anchor: middle;
@@ -44,21 +42,6 @@
 .donut-chart .donut-total {
   font-weight: 700;
   font-size: 15px;
-}
-.chart-color-0 {
-  --chart-color: #cb498e;
-}
-.chart-color-1 {
-  --chart-color: #36988c;
-}
-.chart-color-2 {
-  --chart-color: #8274d2;
-}
-.chart-color-3 {
-  --chart-color: #c88035;
-}
-.chart-color-4 {
-  --chart-color: #487eab;
 }
 .chart-legend,
 .bar-chart {
@@ -86,7 +69,7 @@
 .legend-entry i {
   width: 10px;
   height: 10px;
-  background: var(--chart-color);
+  background: var(--mark);
   border-radius: 50%;
 }
 .bar-entry {

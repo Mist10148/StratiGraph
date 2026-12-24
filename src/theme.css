@@ -1,0 +1,144 @@
+/* Every color in the app, with a value for each theme. */
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("./fonts/SourceSans3.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "Cascadia Mono";
+  src: url("./fonts/CascadiaMono.ttf") format("truetype");
+  font-weight: 200 700;
+  font-display: block;
+}
+:root {
+  --font: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+  /* Text sizes: small, body, section title, screen title. */
+  --t-s: 0.9rem;
+  --t-m: 1rem;
+  --t-l: 1.15rem;
+  --t-xl: 1.6rem;
+  /* Spacing steps. */
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --control: 2.15rem;
+  --row: 1.85rem;
+  --radius: 4px;
+  font: 93.75%/1.45 var(--font);
+  font-variant-numeric: lining-nums;
+}
+:root.roomy {
+  --control: 2.4rem;
+  --row: 2.25rem;
+  font-size: 106.25%;
+}
+:root {
+  color-scheme: dark;
+  --bg: #15181b;
+  --surface: #1b1f23;
+  --raised: #1f2428;
+  --text: #e3e7ea;
+  --sub: #9ea8b1;
+  --line: #30363c;
+  --border: #747f89;
+  --edge: #717c86;
+  --hover: #292f35;
+  --soft: #253a5f;
+  --accent: #8ab0ff;
+  --action: #8ab0ff;
+  --action-hover: #a8c5ff;
+  --on-action: #0f1c38;
+  --green: #74cb98;
+  --warn: #e9b25c;
+  --danger: #ff9a90;
+  --danger-soft: #351f1e;
+  --on-danger: #3a0b07;
+  --backdrop: #000000a6;
+  --shade: 0 6px 24px #0008;
+  --syntax-keyword: #d2a4e8;
+  --syntax-string: #93cfa5;
+  --syntax-number: #eab183;
+  --syntax-name: #94c0f5;
+  --lang-rust: #e0703a;
+  --lang-typescript: #4a8ae6;
+  --lang-python: #12a68a;
+  --lang-javascript: #9b82ea;
+  --heat-0: #24303f;
+  --heat-1: #2f4b78;
+  --heat-2: #5584d2;
+  --heat-3: #b4ceff;
+  --heat-ink-0: #e3e7ea;
+  --heat-ink-1: #ffffff;
+  --heat-ink-2: #0b1428;
+  --heat-ink-3: #0b1428;
+}
+:root.light {
+  color-scheme: light;
+  --bg: #f1f3f5;
+  --surface: #f8f9fa;
+  --raised: #ffffff;
+  --text: #1d2329;
+  --sub: #5a646e;
+  --line: #dde1e5;
+  --border: #7f8993;
+  --edge: #8d97a1;
+  --hover: #e5e9ed;
+  --soft: #dfe9fb;
+  --accent: #2456c4;
+  --action: #2456c4;
+  --action-hover: #1b459f;
+  --on-action: #ffffff;
+  --green: #1c7044;
+  --warn: #8a5200;
+  --danger: #b3261e;
+  --danger-soft: #fdf0ef;
+  --on-danger: #ffffff;
+  --backdrop: #1d232966;
+  --shade: 0 6px 24px #1d232930;
+  --syntax-keyword: #7a3296;
+  --syntax-string: #1c6b3f;
+  --syntax-number: #9a4a00;
+  --syntax-name: #1f5aa6;
+  --lang-rust: #e0671f;
+  --lang-typescript: #2f6fd6;
+  --lang-python: #00a585;
+  --lang-javascript: #8a5ad8;
+  --heat-0: #e3ecfb;
+  --heat-1: #a9c4f3;
+  --heat-2: #4d7fdb;
+  --heat-3: #17408f;
+  --heat-ink-0: #1d2329;
+  --heat-ink-1: #101a2e;
+  --heat-ink-2: #071022;
+  --heat-ink-3: #ffffff;
+}
+/* One color per language, wherever it appears. */
+.lang-rust {
+  --mark: var(--lang-rust);
+}
+.lang-typescript {
+  --mark: var(--lang-typescript);
+}
+.lang-python {
+  --mark: var(--lang-python);
+}
+.lang-javascript {
+  --mark: var(--lang-javascript);
+}
+.lang-other {
+  --mark: var(--edge);
+}
+/* The hatch means "no value" and is never used for a number. */
+.hatch {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--border) 0 2px,
+    transparent 2px 6px
+  );
+  box-shadow: inset 0 0 0 1px var(--border);
+}

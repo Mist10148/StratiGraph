@@ -9,8 +9,9 @@ import {
   Search,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { api, Source, type Hit, type Report } from "./main";
-import { Evidence, type Context, type Site } from "./structure";
+import { api, type Context, type Hit, type Report, type Site } from "./core";
+import { Source } from "./source";
+import { Evidence } from "./structure";
 import "./wiki.css";
 
 type Index = {

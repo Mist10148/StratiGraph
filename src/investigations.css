@@ -40,8 +40,7 @@
 .note-card {
   background: var(--raised);
   border: 1px solid var(--border);
-  border-radius: var(--clay-radius);
-  box-shadow: var(--clay-panel);
+  border-radius: var(--radius);
   overflow: hidden;
   margin-block: 12px;
 }
@@ -74,10 +73,9 @@
 .note-graph > strong {
   display: block;
   border: 1px solid var(--border);
-  border-radius: var(--clay-radius);
+  border-radius: var(--radius);
   color: var(--accent);
   background: var(--raised);
-  box-shadow: var(--clay-shadow);
   padding: 7px;
 }
 .note-graph > div {
@@ -106,7 +104,7 @@ dialog.note-dialog {
 }
 .note-dialog fieldset {
   border: 1px solid var(--border);
-  border-radius: var(--clay-radius);
+  border-radius: var(--radius);
   max-height: 145px;
   overflow: auto;
 }

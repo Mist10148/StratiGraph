@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { FileCode2, ChartNoAxesColumn, GitCommit } from "lucide-react";
 import { Status, useRequest } from "./evolution";
-import { Evidence, type Context } from "./structure";
+import { Evidence } from "./structure";
 import { BarChart, DonutChart, LineChart } from "./charts";
-import type { Hit, Report } from "./main";
+import type { Context, Hit, Report } from "./core";
 import "./metrics.css";
 
 type Row = {

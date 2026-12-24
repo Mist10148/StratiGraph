@@ -54,7 +54,7 @@ components:
 
 ## Overview
 
-Pink claymorphism: blush and plum surfaces, soft raised shapes, rose shadows and one pink accent used for almost everything. The official rules are in the [interface guide](docs/UI_UX.md#pink-claymorphism).
+Pink claymorphism: blush and plum surfaces, soft raised shapes, rose shadows and one pink accent used for almost everything. The current rules are in the [interface guide](docs/UI_UX.md#quiet-editor-style).
 
 ## Colors
 

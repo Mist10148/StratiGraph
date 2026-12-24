@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, FileCode2, GitCommit, GitCompare, X } from "lucide-react";
-import { api, Source, type Hit, type Report } from "./main";
-import { Evidence, type Site } from "./structure";
+import { api, type Hit, type Report, type Site } from "./core";
+import { Source } from "./source";
+import { Evidence } from "./structure";
+import { Problem } from "./ui";
 import "./evolution.css";
 
 type Identity = {
@@ -173,10 +175,9 @@ export function Status({
 }) {
   if (request.error)
     return (
-      <div className="warning" role="alert">
-        {request.error}
-        <button onClick={request.reload}>Retry</button>
-      </div>
+      <Problem error={request.error}>
+        <button onClick={request.reload}>Try again</button>
+      </Problem>
     );
   return request.loading ? (
     <p role="status" className="muted">

@@ -62,8 +62,8 @@ Evolution shows a first-parent timeline with exclusions, commit changes and chur
 
 - Support Tab navigation, visible focus, arrow keys in trees, Enter to open and Escape to dismiss. Return focus to the invoking control after closing a dialog. When a source action opens another view, focus its heading. The skip link moves past the workspace navigation. Announce search results and job transitions without reading every progress event.
 - Use a compact navigation rail, resizable panes and a persistent status strip. Paginate large results. Display diagnostics and source as plain text.
-- Keep contrast and interaction states readable in both supported themes, including focus, selection and disabled states. The planned workbench applies the shared [pink claymorphism design](#pink-claymorphism).
-- Use Inter or a system sans serif for controls and a monospace face for code. Wrap navigation and allow the workspace to scroll in short viewports so text scaling leaves space for search and source. Pair every status color with text or an icon.
+- Keep contrast and interaction states readable in both supported themes, including focus, selection and disabled states. See the [quiet editor style](#quiet-editor-style).
+- Wrap navigation and allow the workspace to scroll in short viewports so text scaling leaves space for search and source. Pair every status color with text or an icon.
 
 ## Planned repository workbench
 
@@ -95,14 +95,16 @@ On narrow windows, stack or collapse the navigation and evidence panes while kee
 - **Scan statistics and local performance.** Overview shows the composition of indexed files and counts of scan outcomes by category. Scan categories can have different coverage, so the outcome bars use individual counts. A local performance panel shows recent graph-load round trips and worker layout timings for the selected snapshot in the current session. Its table includes file and link counts, timings, and failures.
 - **Investigations and sharing.** Keep saved questions, answers, citations, and open questions under the relevant repository. Show the original snapshot on reopen. Preview a proposed export and its source inclusions before writing. Keep narration optional and expose a readable transcript or captions.
 
-### Pink claymorphism
+### Quiet editor style
 
-Use pink claymorphism throughout the planned desktop workbench. Apply it to the app shell, navigation, Wiki, Explorer, Architecture, Analysis, Impact, Evolution, Metrics, Investigations, ML Lab, Settings, and dialogs. Apply the same design to loading, progress, empty, stale, error, and disabled states. Use the [Investigations mockup in the visual references brief](https://chatgpt.com/space/page_aa12feaa28f48191b914ce9c6cab0da5) as the visual anchor.
+The desktop app uses one style on every screen, dialog and state. The owner chose it on 2026-12-25 to replace pink claymorphism. The reasons are in the [design decisions](design/DECISIONS.md).
 
-- Define shared styles for control shape, spacing, surface depth, typography, and focus. Use rounded panels and controls with subtle inset highlights and soft rose shadows. Keep the desktop layout compact enough for code and data.
-- Start the light palette with a warm blush background `#FFF5F7`, pale rose panels `#FDE9F2`, raised cards `#FFF2F7`, a saturated pink accent `#E9519A`, and deep plum text `#312239`. Treat these as starting colors. Adjust foregrounds, accents, and focus outlines to meet contrast on their actual surfaces. Adapt the same colors by role in the dark theme.
-- Keep source text, graph edges, and chart marks crisp. Give quantitative charts their own readable scales. Distinguish selection, errors, stale evidence, and disabled controls with shape, labels, or icons as well as color.
-- In Investigations, use softly raised cards for findings and open questions. Place incoming backlinks, source citations, and a small note graph in the inspector. Keep note links distinct from static code dependencies. Preserve legible paths, snapshot identity, and keyboard focus across the note list, main pane, and inspector.
+- **Source and evidence stand out.** The code and the main content sit on the brightest sheet. Menus and side panels are one step quieter. Surfaces are flat. Only things that float, such as dialogs and menus, have a shadow.
+- **One accent.** Cobalt marks the main action, links, focus and selection. Each screen has at most one filled button. Actions that delete are red and say what they delete.
+- **One place for color.** `src/theme.css` holds every color with a light and a dark value, including charts. Text reaches 4.5:1. Field borders, focus and marks reach 3:1.
+- **One color per language** everywhere, whatever the order or filter. A hatch means "Unavailable" and is never used for a number.
+- **Words for evidence.** Observed, derived, inferred, predicted and unresolved results are always named. Color and icons only help.
+- **Type.** Source Sans 3 for the interface and Cascadia Mono for code, both bundled. Sizes use `rem`, so they follow the Windows text size. Settings has a compact and a roomier density.
 
 ## Views by milestone
 
