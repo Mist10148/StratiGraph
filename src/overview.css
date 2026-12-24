@@ -1,0 +1,97 @@
+.page {
+  overflow: auto;
+  padding: var(--s5) clamp(var(--s3), 3vw, var(--s6)) var(--s6);
+  background: var(--raised);
+}
+.page > :not(.wide-content) {
+  max-width: 78rem;
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  margin-bottom: var(--s4);
+}
+.page-head > div {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+.page-head p {
+  margin: var(--s1) 0 0;
+  color: var(--sub);
+}
+.failed-count {
+  color: var(--danger);
+}
+.failed-count svg {
+  vertical-align: -0.2em;
+}
+.changed-settings {
+  padding-bottom: var(--s4);
+}
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 0 var(--s6);
+  margin-bottom: var(--s4);
+}
+.page section {
+  margin-bottom: var(--s5);
+  min-width: 0;
+}
+.page section > h2 {
+  margin-bottom: var(--s1);
+}
+.page section > p {
+  margin-top: 0;
+}
+.page table {
+  width: 100%;
+}
+.ranked td:last-child {
+  width: 45%;
+}
+.resolved-bar {
+  display: flex;
+  gap: 2px;
+  height: 1.1rem;
+}
+.resolved-bar i {
+  flex-basis: 0;
+  min-width: 4px;
+}
+.resolved-bar i:first-child,
+.resolved-key li:first-child i {
+  background: var(--green);
+}
+.resolved-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s5);
+  list-style: none;
+  margin: var(--s2) 0;
+  padding: 0;
+}
+.resolved-key i {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  vertical-align: -0.05em;
+}
+.plain {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1000px) {
+  .page {
+    padding-top: var(--s4);
+  }
+}
+@media (max-width: 800px) {
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

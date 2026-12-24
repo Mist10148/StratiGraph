@@ -1,86 +1,59 @@
-import type { CSSProperties } from "react";
-import { languageClass } from "./core";
+import { useState, type CSSProperties } from "react";
+import { count, languageClass, measured, percent } from "./core";
 import "./charts.css";
 
 type Category = { label: string; value: number | null };
-type Categories = {
-  items: Category[];
+
+/** What a whole is made of. Lengths are easier to compare than angles. */
+export function StackedBar({
+  items,
+  unit,
+  selected,
+  select,
+}: {
+  items: { label: string; value: number }[];
   unit: string;
   selected?: string;
   select?: (label: string) => void;
-};
-
-const number = (value: number | null) =>
-  value === null
-    ? "Unavailable"
-    : value.toLocaleString(undefined, { maximumFractionDigits: 2 });
-
-export function DonutChart({ items, unit, selected, select }: Categories) {
-  const total = items.reduce((sum, { value }) => sum + (value ?? 0), 0);
-  let start = 0;
-  if (!total) return <p>No measured {unit} in this scope.</p>;
+}) {
+  const rows = items
+    .filter(({ value }) => value > 0)
+    .sort((a, b) => b.value - a.value);
+  const total = rows.reduce((sum, { value }) => sum + value, 0);
+  if (!total) return <p className="muted">No {unit} here.</p>;
   return (
-    <div className="donut-chart">
-      <svg viewBox="0 0 110 110" aria-hidden="true">
-        {items.map(({ label, value }) => {
-          if (!value) return null;
-          const length = (100 * value) / total;
-          const offset = -start;
-          start += length;
-          return (
-            <circle
-              key={label}
-              cx="55"
-              cy="55"
-              r="43"
-              pathLength="100"
-              transform="rotate(-90 55 55)"
-              strokeDasharray={`${length} ${100 - length}`}
-              strokeDashoffset={offset}
-              className={`${languageClass(label)}${select ? " chart-interactive" : ""}`}
-              data-muted={!!selected && selected !== label}
-              onClick={select ? () => select(label) : undefined}
-            >
-              <title>
-                {label} · {number(value)} {unit}
-              </title>
-            </circle>
-          );
-        })}
-        <text x="55" y="54" className="donut-total">
-          {number(total)}
-        </text>
-        <text x="55" y="67">
-          {unit}
-        </text>
-      </svg>
-      <ul
-        className="chart-legend"
-        aria-label={`Distribution of ${unit}, ${number(total)} total`}
-      >
-        {items.map(({ label, value }) => {
+    <div className="stacked">
+      <div className="stacked-bar" aria-hidden="true">
+        {rows.map(({ label, value }) => (
+          <i
+            key={label}
+            className={languageClass(label)}
+            data-muted={!!selected && selected !== label}
+            style={{ flexGrow: value }}
+          />
+        ))}
+      </div>
+      <ul aria-label={`${count(total)} ${unit}`}>
+        {rows.map(({ label, value }) => {
           const content = (
             <>
-              <i aria-hidden="true" className={languageClass(label)} />
-              <span>{label}</span>
-              <strong>{number(value)}</strong>
-              <span>
-                {value === null ? "—" : `${number((100 * value) / total)}%`}
-              </span>
+              <i className={languageClass(label)} aria-hidden="true" />
+              {label} <b>{count(value)}</b>{" "}
+              <span className="muted">{percent(value, total)}</span>
             </>
           );
           return (
             <li key={label}>
               {select ? (
                 <button
-                  className="legend-entry"
+                  className="quiet"
                   aria-pressed={selected === label}
                   onClick={() => select(label)}
                 >
                   {content}
                 </button>
               ) : (
-                <span className="legend-entry">{content}</span>
+                content
               )}
             </li>
           );
@@ -90,47 +63,32 @@ export function DonutChart({ items, unit, selected, select }: Categories) {
   );
 }
 
-export function BarChart({ items, unit, selected, select }: Categories) {
-  if (!items.length) return <p>No measurements in this scope.</p>;
-  const maximum = Math.max(1, ...items.map(({ value }) => value ?? 0));
+/** A number with its bar, for one cell of a ranked table. */
+export function BarCell({
+  value,
+  most,
+}: {
+  value: number | null;
+  most: number;
+}) {
   return (
-    <ul className="bar-chart" aria-label={unit}>
-      {items.map(({ label, value }) => {
-        const content = (
-          <>
-            <span className="bar-label">{label}</span>
-            <span
-              className="bar-value"
-              style={
-                {
-                  "--bar-size": `${((value ?? 0) / maximum) * 100}%`,
-                } as CSSProperties
-              }
-            >
-              {number(value)}
-            </span>
-          </>
-        );
-        return (
-          <li key={label}>
-            {select ? (
-              <button
-                className="bar-entry"
-                aria-pressed={selected === label}
-                onClick={() => select(label)}
-              >
-                {content}
-              </button>
-            ) : (
-              <span className="bar-entry">{content}</span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <span className="bar-cell">
+      <i
+        aria-hidden="true"
+        className={value === null ? "hatch" : undefined}
+        style={
+          {
+            "--bar":
+              value === null ? "100%" : `${(100 * value) / (most || 1)}%`,
+          } as CSSProperties
+        }
+      />
+      <span>{measured(value)}</span>
+    </span>
   );
 }
 
+/** Values over time. A missing value leaves a gap, never a zero. */
 export function LineChart({
   items,
   unit,
@@ -141,7 +99,9 @@ export function LineChart({
   select?: (index: number) => void;
 }) {
   const values = items.flatMap(({ value }) => (value === null ? [] : [value]));
-  if (!values.length) return <p>No comparable measurements to plot.</p>;
+  const [at, setAt] = useState<number>();
+  if (!values.length)
+    return <p className="muted">There are no comparable values to draw.</p>;
   const quarter = Math.max(0.01, ...values) / 4;
   const magnitude = 10 ** Math.floor(Math.log10(quarter));
   const step = Math.max(0.01, Math.ceil(quarter / magnitude) * magnitude);
@@ -151,14 +111,20 @@ export function LineChart({
     y: value === null ? null : 134 - (114 * value) / ceiling,
   }));
   return (
-    <svg className="line-chart" viewBox="0 0 600 158" aria-hidden="true">
+    <svg
+      className="line-chart"
+      viewBox="0 0 600 158"
+      role="group"
+      aria-label={`${unit}, ${items.length} points`}
+      onPointerLeave={() => setAt(undefined)}
+    >
       {[0, 1, 2, 3, 4].map((level) => {
         const y = 134 - (114 * level) / 4;
         return (
           <g key={level} className="chart-axis">
             <line x1="62" x2="578" y1={y} y2={y} />
             <text x="55" y={y + 4} textAnchor="end">
-              {number(level * step)}
+              {measured(level * step)}
             </text>
           </g>
         );
@@ -182,12 +148,25 @@ export function LineChart({
               cy={y}
               r="4.5"
               className={select ? "chart-interactive" : ""}
+            />
+            <circle
+              cx={x}
+              cy={y}
+              r="14"
+              className="chart-hit"
+              tabIndex={0}
+              role={select ? "button" : "img"}
+              aria-label={`${items[index].label}, ${measured(items[index].value)} ${unit}`}
+              onPointerEnter={() => setAt(index)}
+              onFocus={() => setAt(index)}
+              onBlur={() => setAt(undefined)}
               onClick={select ? () => select(index) : undefined}
-            >
-              <title>
-                {items[index].label} · {number(items[index].value)} {unit}
-              </title>
-            </circle>
+              onKeyDown={(e) => {
+                if (!select || (e.key !== "Enter" && e.key !== " ")) return;
+                e.preventDefault();
+                select(index);
+              }}
+            />
           </g>
         );
       })}
@@ -198,6 +177,16 @@ export function LineChart({
               {items[index].label}
             </text>
           ),
+      )}
+      {at !== undefined && coordinates[at] && coordinates[at].y !== null && (
+        <text
+          className="chart-value"
+          x={Math.max(90, Math.min(510, coordinates[at].x))}
+          y={Math.max(14, coordinates[at].y - 12)}
+          textAnchor="middle"
+        >
+          {measured(items[at].value)}
+        </text>
       )}
     </svg>
   );

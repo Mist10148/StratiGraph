@@ -273,7 +273,18 @@ function App() {
     const ctx = { repo: p.repo, snapshot: snap.id };
     switch (screen) {
       case "Overview":
-        return <Overview p={p} scan={null} explore={() => go("Explorer")} />;
+        return (
+          <Overview
+            key={snap.id}
+            p={p}
+            disabled={disabled}
+            explore={() => go("Explorer")}
+            read={read}
+            rescan={() => void act("start")}
+            findings={() => go("Findings")}
+            history={() => go("History")}
+          />
+        );
       case "Explorer":
         return (
           <Explorer
@@ -328,6 +339,7 @@ function App() {
             anchor={anchor}
             select={select}
             open={read}
+            history={() => go("History")}
             revision={(sha) => {
               setRevision(sha);
               if (!screenDisabled("History", p)) go("History");
