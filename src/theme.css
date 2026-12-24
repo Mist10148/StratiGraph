@@ -142,3 +142,31 @@
   );
   box-shadow: inset 0 0 0 1px var(--border);
 }
+/* Windows high contrast: icons and drawings use the person's own colors. */
+@media (forced-colors: active) {
+  :root,
+  :root.light {
+    --bg: Canvas;
+    --surface: Canvas;
+    --raised: Canvas;
+    --text: CanvasText;
+    --sub: CanvasText;
+    --line: CanvasText;
+    --border: CanvasText;
+    --edge: CanvasText;
+    --hover: Canvas;
+    --soft: Canvas;
+    --accent: Highlight;
+    --action: Highlight;
+    --action-hover: Highlight;
+    --on-action: HighlightText;
+    --green: CanvasText;
+    --warn: CanvasText;
+    --danger: CanvasText;
+    --on-danger: Canvas;
+    --syntax-keyword: CanvasText;
+    --syntax-string: CanvasText;
+    --syntax-number: CanvasText;
+    --syntax-name: CanvasText;
+  }
+}

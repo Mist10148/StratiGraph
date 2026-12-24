@@ -423,7 +423,8 @@ label:has(> [type="checkbox"]) {
   :focus-visible {
     outline-color: Highlight;
   }
-  .hatch {
+  .hatch,
+  button.primary:not(:disabled) {
     forced-color-adjust: none;
   }
 }

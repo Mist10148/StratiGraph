@@ -94,3 +94,13 @@
   padding: var(--s2) var(--s3);
   font-size: var(--t-s);
 }
+/* The selection has no background here, so a bar marks its lines. */
+@media (forced-colors: active) {
+  .code mark {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+  .code .picked i {
+    border-inline-end: 4px solid Highlight;
+  }
+}

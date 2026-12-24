@@ -99,3 +99,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (forced-colors: active) {
+  .resolved-bar i,
+  .resolved-key i {
+    forced-color-adjust: none;
+  }
+}
