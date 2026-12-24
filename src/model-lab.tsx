@@ -1,8 +1,10 @@
-import { Title } from "./ui";
 import { useEffect, useRef, useState } from "react";
-import { Boxes, FolderOpen } from "lucide-react";
-import { api } from "./core";
-import "./evolution.css";
+import { FolderOpen } from "lucide-react";
+import { BarCell } from "./charts";
+import { api, count, plural } from "./core";
+import { Caution, Known, Path, Problem, Title } from "./ui";
+import "./overview.css";
+import "./notes.css";
 
 type ModelCard = {
   id: string;
@@ -67,7 +69,8 @@ export function ModelLab({
           });
           if (step && running.current === action.job) setStage(step);
         } catch {
-          if (running.current === action.job) setStage("Progress unavailable");
+          if (running.current === action.job)
+            setStage("Progress is not available");
         }
       }, 100);
     }
@@ -78,15 +81,16 @@ export function ModelLab({
       if (version.current !== request || !result) return;
       setModels(result);
       if (action.kind === "train")
-        setMessage(
-          "Training and replay complete. Model selection is unchanged.",
-        );
+        setMessage("Training is done. The model in use has not changed.");
       if (action.kind === "export")
-        setMessage("Model exported. Import the JSON file to reload it.");
-      if (action.kind === "select") setMessage("Model selected.");
+        setMessage("Model saved as a file. Import that file to load it again.");
+      if (action.kind === "select")
+        setMessage("This model now ranks related files.");
       if (action.kind === "disable")
-        setMessage("The active model was disabled.");
-      if (action.kind === "remove") setMessage("The local model was removed.");
+        setMessage(
+          "No model is in use. Files are ranked by how often they changed.",
+        );
+      if (action.kind === "remove") setMessage("Model removed.");
     } catch (failure) {
       if (version.current === request) setError(String(failure));
     } finally {
@@ -109,124 +113,147 @@ export function ModelLab({
   }, []);
   const current = models?.find((model) => model.active);
   return (
-    <section className="history-workbench" aria-labelledby="workspace-view">
-      <div className="workbench-heading">
-        <Title>ML Lab</Title>
-        <p>
-          Impact uses prior change frequency on historical Rust snapshots until
-          you select a model. Train locally with a trusted CLI dataset, a
-          temporal split and seed 73.
-        </p>
-      </div>
-      <div className="history-controls">
+    <div className="page lab">
+      <header className="page-head">
+        <div>
+          <Title>ML Lab</Title>
+          <p>
+            Experiments, all on this computer. A model can rank which files tend
+            to change together in the history of Rust code. Without one, files
+            are ranked by how often they changed before.
+          </p>
+        </div>
+      </header>
+      <div className="row">
         <button
           className="primary"
           disabled={busy}
           onClick={() => void run({ kind: "import" })}
         >
-          <FolderOpen /> Import experiment report
+          <FolderOpen aria-hidden="true" /> Import a model…
         </button>
         <button
           ref={trainButton}
           disabled={busy}
           onClick={() => void run({ kind: "train", job: crypto.randomUUID() })}
         >
-          Train from dataset
+          Train from a dataset…
         </button>
         {job && stage && (
           <button onClick={() => void stop(job)}>Cancel training</button>
         )}
         {current && (
           <button disabled={busy} onClick={() => void run({ kind: "disable" })}>
-            Disable selected model
+            Stop using the model
           </button>
         )}
       </div>
-      <div role="status" className="muted">
+      <p role="status" className="muted">
         {busy
           ? job
-            ? stage || "Choose a dataset..."
-            : "Reading local model data..."
+            ? stage || "Choose a dataset…"
+            : "Reading your models…"
           : message}
-      </div>
+      </p>
       {error && (
-        <div className="warning" role="alert">
-          {error}
+        <Problem error={error}>
           <button disabled={busy} onClick={() => void run({ kind: "list" })}>
-            Reload models
+            Reload the models
           </button>
-        </div>
+        </Problem>
       )}
-      {models?.length === 0 && (
-        <section className="evidence-group">
-          <h2>
-            <Boxes /> No compatible model imported
-          </h2>
-          <p>
-            Import a trusted JSON experiment report produced by StratiGraph’s
-            CLI.
-          </p>
-        </section>
-      )}
-      {models?.map((model) => (
-        <section className="evidence-group" key={model.id}>
-          <h2>
-            <Boxes /> Co-change logistic model
-          </h2>
-          <p>
-            <code title={model.id}>{model.id.slice(0, 12)}</code> ·{" "}
-            {model.feature_schema} · {model.active ? "Selected" : "Available"}
-          </p>
-          <p>
-            Held-out MRR {model.held_out_mrr.toFixed(3)} · Prior-frequency
-            baseline {model.frequency_mrr.toFixed(3)}
-          </p>
-          {model.held_out_mrr < model.frequency_mrr && (
-            <p className="limit">This experiment ranked below its baseline.</p>
-          )}
-          <p>{model.limitations}</p>
-          <details>
-            <summary>Training provenance</summary>
-            <p>
-              {model.task} · Seed {model.seed}
-            </p>
-            <p>
-              {model.split_policy ?? "Legacy split hashes"} · Dataset{" "}
-              <code>{model.dataset_hash}</code>
-            </p>
-            {["Train", "Validation", "Test"].map((name, i) => (
-              <p key={name}>
-                {name} <code>{model.split_hashes[i]}</code>
-              </p>
-            ))}
-            <p>{model.feature_order.join(", ")}</p>
-          </details>
-          <div className="history-controls">
-            <button
-              disabled={busy}
-              onClick={() => void run({ kind: "export", id: model.id })}
-            >
-              Export model
-            </button>
-            {!model.active && (
-              <button
-                disabled={busy}
-                onClick={() => void run({ kind: "select", id: model.id })}
-              >
-                Select model
-              </button>
-            )}
-            <button
-              disabled={busy}
-              onClick={() => {
-                setRemoving(model);
-              }}
-            >
-              Remove model
-            </button>
-          </div>
-        </section>
-      ))}
+      <section>
+        <h2>Models</h2>
+        <p className="muted">
+          Only use files that you trust. Both come from the StratiGraph command
+          line: a model is a JSON report, and training needs a dataset. Training
+          splits it by time and uses seed 73.
+        </p>
+        {models?.length === 0 && <p>No model yet.</p>}
+        {models?.map((model) => {
+          const behind = model.held_out_mrr < model.frequency_mrr;
+          return (
+            <article className="model" key={model.id}>
+              <h3>
+                Model <code title={model.id}>{model.id.slice(0, 12)}</code>{" "}
+                {model.active && <span className="in-use">In use</span>}
+              </h3>
+              <table className="scores">
+                <thead>
+                  <tr>
+                    <th scope="col">Ranking</th>
+                    <th scope="col" className="num">
+                      Score on unseen commits (MRR, 1 is best)
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">This model</th>
+                    <td className="num">
+                      <BarCell value={model.held_out_mrr} most={1} />
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">How often files changed before</th>
+                    <td className="num">
+                      <BarCell value={model.frequency_mrr} most={1} />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              {behind && (
+                <Caution title="Worse than the simple ranking.">
+                  Using this model is likely to give a less useful order.
+                </Caution>
+              )}
+              <p>{model.limitations}</p>
+              <details>
+                <summary>How it was trained</summary>
+                <dl className="facts">
+                  {(
+                    [
+                      ["Task", model.task],
+                      ["Seed", String(model.seed)],
+                      ["Split", model.split_policy ?? "Older split hashes"],
+                      ["Inputs", model.feature_order.join(", ")],
+                      ["Input format", model.feature_schema],
+                      ["Dataset", model.dataset_hash],
+                      ["Training part", model.split_hashes[0]],
+                      ["Validation part", model.split_hashes[1]],
+                      ["Test part", model.split_hashes[2]],
+                    ] as const
+                  ).map(([name, value]) => (
+                    <div key={name}>
+                      <dt>{name}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+              <div className="row">
+                {!model.active && (
+                  <button
+                    disabled={busy}
+                    onClick={() => void run({ kind: "select", id: model.id })}
+                  >
+                    Use this model
+                  </button>
+                )}
+                <button
+                  disabled={busy}
+                  onClick={() => void run({ kind: "export", id: model.id })}
+                >
+                  Export…
+                </button>
+                <button disabled={busy} onClick={() => setRemoving(model)}>
+                  Remove…
+                </button>
+              </div>
+            </article>
+          );
+        })}
+      </section>
       <StructuralStudy
         key={`${repo}-${snapshot}`}
         repo={repo}
@@ -234,21 +261,23 @@ export function ModelLab({
       />
       <dialog
         ref={dialog}
-        aria-label="Remove local model"
+        className="small-dialog"
+        aria-labelledby="remove-model"
         onClose={() => setRemoving(undefined)}
       >
         {removing && (
-          <section className="history-workbench">
-            <h2>Remove this imported model?</h2>
+          <>
+            <h2 id="remove-model">Remove this model?</h2>
             <p>
-              The registry entry for <code>{removing.id.slice(0, 12)}</code>{" "}
-              will be removed. Your original report remains available.
+              StratiGraph forgets model <code>{removing.id.slice(0, 12)}</code>.
+              The file that you imported stays where it is.
             </p>
-            <div className="history-controls">
+            <div className="row dialog-actions">
               <button autoFocus onClick={() => dialog.current?.close()}>
                 Keep model
               </button>
               <button
+                className="danger"
                 onClick={() => {
                   const id = removing.id;
                   dialog.current?.close();
@@ -258,10 +287,10 @@ export function ModelLab({
                 Remove model
               </button>
             </div>
-          </section>
+          </>
         )}
       </dialog>
-    </section>
+    </div>
   );
 }
 
@@ -317,102 +346,116 @@ function StructuralStudy({
       setWorking(false);
     }
   }
+  const number = (value: number) => value.toFixed(2);
+  const groups = result?.clustering;
   return (
-    <section className="evidence-group">
-      <h2>Structural cohort study</h2>
+    <section>
+      <h2>Files that stand out</h2>
       <p className="muted">
-        Compare unusual file measurements and feature-space neighborhoods.
+        Compares the size, complexity and links of Rust files, and lists the
+        ones that are least like the others. Unusual does not mean wrong.
       </p>
       <button
         disabled={working || snapshot === undefined}
         onClick={() => void measure()}
       >
-        Run study
+        Compare files
       </button>
-      {snapshot === undefined && (
-        <p>Scan a working tree to assemble a Rust file cohort.</p>
-      )}
-      {working && <p role="status">Measuring file neighborhoods…</p>}
-      {error && (
-        <p className="warning" role="alert">
-          {error}
+      {snapshot === undefined && <p>Scan the project first.</p>}
+      {working && (
+        <p role="status" className="muted">
+          Comparing…
         </p>
       )}
+      {error && <Problem error={error} />}
       {result && (
         <>
           <p>
-            {result.eligible} complete Rust files · {result.excluded} excluded ·
-            Snapshot #{snapshot}
+            <Known as="inferred" /> {plural(result.eligible, "Rust file")}{" "}
+            compared, {count(result.excluded)} left out. Snapshot #{snapshot}.
           </p>
           {result.coverage_limited && (
-            <p className="limit">
-              Coverage is limited by indexing or unresolved dependencies.
-            </p>
+            <Caution title="May be incomplete.">
+              Some files or links are missing from the scan.
+            </Caution>
           )}
-          <div className="history-controls">
-            <label>
-              Anomaly ordering
+          <div className="row">
+            <label className="row">
+              Order by
               <select
                 value={metric}
                 onChange={(e) => setMetric(e.target.value as typeof metric)}
               >
                 <option value="neighbor_distance">
-                  Nearest-neighbor distance
+                  Distance to the closest files
                 </option>
-                <option value="robust_deviation">Robust deviation</option>
+                <option value="robust_deviation">
+                  Distance from the typical file
+                </option>
               </select>
             </label>
           </div>
-          <div className="history-table">
+          <div className="table-scroll">
             <table>
               <thead>
                 <tr>
-                  <th>File</th>
-                  <th>Lines</th>
-                  <th>Complexity</th>
-                  <th>Fan-in</th>
-                  <th>Fan-out</th>
-                  <th>Deviation</th>
-                  <th>Distance</th>
+                  <th scope="col">File</th>
+                  {[
+                    "Lines",
+                    "Complexity",
+                    "Used by",
+                    "Uses",
+                    "From typical",
+                    "From closest",
+                  ].map((name) => (
+                    <th scope="col" className="num" key={name}>
+                      {name}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.path}>
-                    <td>{row.path}</td>
-                    <td>{row.physical_lines}</td>
-                    <td>{row.complexity}</td>
-                    <td>{row.fan_in}</td>
-                    <td>{row.fan_out}</td>
-                    <td>{row.robust_deviation.toFixed(2)}</td>
-                    <td>{row.neighbor_distance.toFixed(2)}</td>
+                    <th scope="row">
+                      <Path path={row.path} />
+                    </th>
+                    <td className="num">{count(row.physical_lines)}</td>
+                    <td className="num">{count(row.complexity)}</td>
+                    <td className="num">{count(row.fan_in)}</td>
+                    <td className="num">{count(row.fan_out)}</td>
+                    <td className="num">{number(row.robust_deviation)}</td>
+                    <td className="num">{number(row.neighbor_distance)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {result.clustering ? (
+          <h3>Groups of similar files</h3>
+          {groups ? (
             <>
-              <h3>Seeded clusters</h3>
-              <p>
-                Silhouette {result.clustering.silhouette?.toFixed(3) ?? "N/A"} ·
-                Seed agreement{" "}
-                {result.clustering.seed_pair_agreement.toFixed(3)} ·
-                Nearest-neighbor agreement{" "}
-                {result.clustering.nearest_neighbor_agreement.toFixed(3)}
+              <p className="muted">
+                How clear the groups are: silhouette{" "}
+                {groups.silhouette?.toFixed(3) ?? "Unavailable"}, agreement
+                between seeds {groups.seed_pair_agreement.toFixed(3)}, agreement
+                between neighbors {groups.nearest_neighbor_agreement.toFixed(3)}
+                .
               </p>
-              {result.clustering.sizes.map((count, index) => (
-                <details key={index}>
+              {groups.sizes.map((size, index) => (
+                <details key={index} className="fold">
                   <summary>
-                    Group {index + 1} · {count} files
+                    Group {index + 1}{" "}
+                    <span className="muted">{plural(size, "file")}</span>
                   </summary>
-                  <ul>
-                    {result.clustering?.members
+                  <ul className="plain">
+                    {groups.members
                       .filter((m) => m.cluster === index + 1)
                       .map((m) => (
                         <li key={m.path}>
-                          <strong>{m.path}</strong>
-                          <p>Nearest files · {m.nearest.join(", ")}</p>
+                          <b>{m.path}</b>
+                          <div className="muted">
+                            closest to {m.nearest.join(", ")}
+                          </div>
                         </li>
                       ))}
                   </ul>
@@ -420,7 +463,7 @@ function StructuralStudy({
               ))}
             </>
           ) : (
-            <p>There are too few distinct observations for three clusters.</p>
+            <p>There are too few different files to make three groups.</p>
           )}
         </>
       )}

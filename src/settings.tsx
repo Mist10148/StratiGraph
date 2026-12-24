@@ -1,7 +1,18 @@
-import { useState } from "react";
-import { Trash2 } from "lucide-react";
-import { fileName, type Project } from "./core";
+import { useRef, useState } from "react";
+import { count, fileName, type Project } from "./core";
 import { Title } from "./ui";
+import "./overview.css";
+import "./notes.css";
+
+const limits = [
+  ["files", "Most files to read"],
+  ["bytes", "Largest file, in bytes"],
+  ["total", "Most source in total, in bytes"],
+] as const;
+const size = (bytes: number) =>
+  bytes >= 1048576
+    ? `${(bytes / 1048576).toFixed(1).replace(".0", "")} MB`
+    : `${Math.round(bytes / 1024)} KB`;
 
 export function Settings({
   p,
@@ -21,125 +32,116 @@ export function Settings({
   act: (op: string, data?: object) => Promise<boolean>;
 }) {
   const [cfg, edit] = useState(p.config);
-  const [confirm, ask] = useState(false);
+  const removal = useRef<HTMLDialogElement>(null);
   const [saved, notice] = useState(false);
+  const name = p.remote?.label ?? fileName(p.root);
+  const choice = (
+    label: string,
+    value: boolean,
+    set: (value: boolean) => void,
+    options: readonly [string, string],
+  ) => (
+    <div className="setting">
+      <span id={"set-" + label}>{label}</span>
+      <div className="segments" role="group" aria-labelledby={"set-" + label}>
+        {[true, false].map((on) => (
+          <button
+            key={String(on)}
+            type="button"
+            aria-pressed={value === on}
+            onClick={() => set(on)}
+          >
+            {options[on ? 0 : 1]}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
   return (
-    <section className="scroll">
-      <small>Project settings</small>
+    <div className="page settings">
       <Title>Settings</Title>
-      <p>
-        Rust scoped calls and imports. Syntax only for Python, JavaScript and
-        TypeScript. No macro expansion, type resolution or build scripts. One
-        background worker scans files in sequence.
-      </p>
-      <fieldset>
-        <legend>Appearance</legend>
-        <label className="row">
-          Theme
-          <select
-            value={light ? "light" : "dark"}
-            onChange={(e) => setLight(e.target.value === "light")}
-          >
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </label>
-        <label className="row">
-          Density
-          <select
-            value={roomy ? "roomy" : "compact"}
-            onChange={(e) => setRoomy(e.target.value === "roomy")}
-          >
-            <option value="compact">Compact</option>
-            <option value="roomy">Roomier</option>
-          </select>
-        </label>
-      </fieldset>
-      <form
-        onChange={() => notice(false)}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const config = {
-            ...cfg,
-            exclude: cfg.exclude.map((s) => s.trim()).filter(Boolean),
-          };
-          edit(config);
-          notice(await act("save", { config }));
-        }}
-      >
-        {(["files", "bytes", "total"] as const).map((k, i) => (
-          <label key={k}>
-            {
-              ["Candidate file limit", "Bytes per file", "Total source bytes"][
-                i
-              ]
-            }
-            <input
-              required
-              type="number"
-              min="1"
-              max={p.defaults[k]}
-              value={cfg[k] || ""}
-              onChange={(e) => edit({ ...cfg, [k]: Number(e.target.value) })}
+      <section>
+        <h2>Appearance</h2>
+        {choice("Colors", light, setLight, ["Light", "Dark"])}
+        {choice("Spacing", !roomy, (compact) => setRoomy(!compact), [
+          "Compact",
+          "Roomier",
+        ])}
+      </section>
+      <section>
+        <h2>What to scan in {name}</h2>
+        <p className="muted">
+          Rust is read with calls and imports. Python, JavaScript and TypeScript
+          are read for syntax only. Nothing in the project is run or changed.
+        </p>
+        <form
+          onChange={() => notice(false)}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const config = {
+              ...cfg,
+              exclude: cfg.exclude.map((s) => s.trim()).filter(Boolean),
+            };
+            edit(config);
+            notice(await act("save", { config }));
+          }}
+        >
+          {limits.map(([key, label]) => (
+            <label className="field" key={key}>
+              {label}
+              <input
+                required
+                type="number"
+                min="1"
+                max={p.defaults[key]}
+                value={cfg[key] || ""}
+                aria-describedby={"hint-" + key}
+                onChange={(e) =>
+                  edit({ ...cfg, [key]: Number(e.target.value) })
+                }
+              />
+              <span id={"hint-" + key} className="muted">
+                {key === "files"
+                  ? `Up to ${count(p.defaults.files)}`
+                  : `${cfg[key] ? size(cfg[key]) : "Empty"}, up to ${count(p.defaults[key])} bytes (${size(p.defaults[key])})`}
+              </span>
+            </label>
+          ))}
+          <label className="field">
+            Files and folders to leave out, one name per line
+            <textarea
+              rows={4}
+              placeholder={"vendor\nexamples"}
+              value={cfg.exclude.join("\n")}
+              onChange={(e) =>
+                edit({
+                  ...cfg,
+                  exclude: e.target.value ? e.target.value.split("\n") : [],
+                })
+              }
             />
           </label>
-        ))}
-        <label>
-          Excluded names · one per line
-          <textarea
-            placeholder={"vendor\nexamples"}
-            value={cfg.exclude.join("\n")}
-            onChange={(e) =>
-              edit({
-                ...cfg,
-                exclude: e.target.value ? e.target.value.split("\n") : [],
-              })
-            }
-          />
-        </label>
-        <button disabled={disabled} className="primary">
-          Save settings
-        </button>{" "}
-        {saved && JSON.stringify(cfg) === JSON.stringify(p.config)
-          ? "Saved. Rescan to apply."
-          : "Rescan after saving."}
-      </form>
-      <article>
-        <h2>Local index</h2>
-        <p>
-          Remove saved search results and diagnostics for{" "}
-          {p.remote?.label ?? fileName(p.root)}.{" "}
-          {p.remote
-            ? "Also disconnect GitHub and remove cached source from this device."
-            : "Keep settings and all source files."}
-        </p>
-        {confirm ? (
           <div className="row">
-            <button onClick={() => ask(false)}>Keep index</button>
-            <button
-              disabled={disabled}
-              onClick={() => {
-                void (p.remote
-                  ? act("disconnect_github", { remove_cache: true })
-                  : act("remove"));
-                ask(false);
-              }}
-            >
-              Confirm removal
+            <button disabled={disabled} className="primary">
+              Save settings
             </button>
+            <span className="muted" role="status">
+              {saved && JSON.stringify(cfg) === JSON.stringify(p.config)
+                ? "Saved. Rescan to use them."
+                : "They are used the next time you scan."}
+            </span>
           </div>
-        ) : (
-          <button disabled={disabled || !p.snapshot} onClick={() => ask(true)}>
-            <Trash2 />
-            Remove index
-          </button>
-        )}
-      </article>
+        </form>
+      </section>
       {p.remote && (
-        <article>
-          <h2>GitHub connection</h2>
+        <section>
+          <h2>GitHub</h2>
           <p>
-            {p.remote.label} · {p.remote.branch || "Default branch"}
+            Connected to {p.remote.label},{" "}
+            {p.remote.branch
+              ? `branch ${p.remote.branch}`
+              : "on its default branch"}
+            .
           </p>
           <button
             disabled={disabled}
@@ -147,10 +149,53 @@ export function Settings({
               void act("disconnect_github", { remove_cache: false })
             }
           >
-            Disconnect and keep cached index
+            Disconnect and keep the results
           </button>
-        </article>
+        </section>
       )}
-    </section>
+      <section>
+        <h2>Saved results</h2>
+        <p>
+          The scan of {name} is kept on this computer, outside the project
+          folder.
+        </p>
+        <button
+          disabled={disabled || !p.snapshot}
+          onClick={() => removal.current?.showModal()}
+        >
+          Remove saved results…
+        </button>
+      </section>
+      <dialog
+        ref={removal}
+        className="small-dialog"
+        aria-labelledby="remove-results"
+      >
+        <h2 id="remove-results">Remove the results for {name}?</h2>
+        <p>
+          The saved scan is deleted.{" "}
+          {p.remote
+            ? "GitHub is disconnected and the downloaded source is removed from this computer."
+            : "Your source files and settings stay as they are, and you can scan again."}
+        </p>
+        <div className="row dialog-actions">
+          <button autoFocus onClick={() => removal.current?.close()}>
+            Keep results
+          </button>
+          <button
+            className="danger"
+            disabled={disabled}
+            onClick={() => {
+              removal.current?.close();
+              void (p.remote
+                ? act("disconnect_github", { remove_cache: true })
+                : act("remove"));
+            }}
+          >
+            Remove results
+          </button>
+        </div>
+      </dialog>
+    </div>
   );
 }
