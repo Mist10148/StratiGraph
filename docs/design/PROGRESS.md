@@ -21,7 +21,7 @@ Each one was tested and merged into `design_prototype` with `--no-ff`, in this o
 | `design/history` | Commits, comparison, most changed files |
 | `design/notes-and-lab` | Notes, ML Lab, Settings |
 | `design/polish` | Touch sizes, motion, illustration, high contrast, documents |
-| `design/last-fixes`, `design/menu-focus` | Problems found by the final checks |
+| `design/last-fixes`, `design/menu-focus`, `design/reader-header` | Problems found by the final checks |
 
 ## Final checks
 
