@@ -98,6 +98,7 @@ export function Explorer({
     rows?: SearchResult[];
     error?: string;
   }>();
+  const [attempt, retry] = useState(0);
   useEffect(() => {
     let live = true;
     const asked = JSON.parse(request);
@@ -117,10 +118,11 @@ export function Explorer({
       live = false;
       clearTimeout(timer);
     };
-  }, [repo, snapshot, request]);
+  }, [repo, snapshot, request, attempt]);
   const current = answer?.request === request;
   // Earlier results stay in place while the next ones load.
   const rows = answer?.rows?.slice(0, 25) ?? [];
+  const asked = answer && JSON.parse(answer.request).query.trim();
   const more = (answer?.rows?.length ?? 0) > 25;
   const list = useKeptScroll<HTMLDivElement>("results:" + repo, !!answer);
   const filters = Object.values(filter).filter(Boolean).length;
@@ -217,7 +219,9 @@ export function Explorer({
         </p>
         <div className="found" ref={list} aria-busy={!current}>
           {current && answer.error ? (
-            <Problem error={answer.error} />
+            <Problem error={answer.error}>
+              <button onClick={() => retry((n) => n + 1)}>Try again</button>
+            </Problem>
           ) : current && !rows.length ? (
             <div className="none">
               <strong>No matches</strong>
@@ -239,8 +243,9 @@ export function Explorer({
                 <div
                   key={`${row.category}${result.file}:${result.entity ?? result.reference?.id ?? "file"}`}
                 >
-                  {rows[i - 1]?.category !== row.category && (
-                    <h3>{headings[row.category]}</h3>
+                  {/* Without a search, results are listed file by file. */}
+                  {!!asked && rows[i - 1]?.category !== row.category && (
+                    <h2>{headings[row.category]}</h2>
                   )}
                   <button
                     className="quiet result"
@@ -435,7 +440,7 @@ function Outline({
   const rows = guide.value?.declarations ?? [];
   return (
     <section className="outline" aria-label={`In ${fileName(hit.path)}`}>
-      <h3>In this file</h3>
+      <h2>In this file</h2>
       {guide.error && <Problem error={guide.error} />}
       {guide.value && !rows.length && (
         <p className="muted">No declarations were found.</p>

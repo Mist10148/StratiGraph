@@ -28,6 +28,7 @@ All answered on 2026-12-25.
 | O16 | Four kinds of numbers matter: dependents, scan coverage, size and complexity, change over time | |
 | O17 | The stage plan was approved: study, previews, then stop for a choice | A separate branch plan needs its own approval |
 | O18 | Build direction A, Quiet editor, and add the focus view from D as a second map mode | Chosen from the four previews |
+| O19 | The build plan and both font downloads were approved | |
 
 ## Designer decisions
 
@@ -40,7 +41,13 @@ All answered on 2026-12-25.
 | D5 | Add no packages. Build the palette, panels and motion in the existing React and CSS | The prompt assumes no new packages |
 | D6 | Check phone and tablet at emulated sizes with 44 px targets | There is no phone or tablet build |
 | D7 | Use a left-to-right map with named files, and keep the force layout only if something still needs it | Names and direction are readable at a glance |
-| D8 | Propose Source Sans 3 and Cascadia Mono as the bundled fonts | Both are open license. Cascadia Mono is the code font shown in preview A. Waiting for approval |
+| D8 | Propose Source Sans 3 and Cascadia Mono as the bundled fonts | Both are open license. Cascadia Mono is the code font shown in preview A. Approved in O19 |
+| D9 | Explorer, Wiki and Notes share one three-panel layout | What is learned on one screen works on the others |
+| D10 | Leave a file's links to itself off the map and out of its counts | They are not dependencies between files and hid the real ones |
+| D11 | Set the complexity steps to 0 to 9, 10 to 24, 25 to 49, and 50 or more | The old steps suited functions. Nearly every whole file fell in the top one |
+| D12 | One highlight after a selection is the only motion that starts by itself | It shows where the selection landed |
+| D13 | Merge the note recap into the note and its source list | The recap repeated the same text. Its source check stays |
+| D14 | Remove `d3-force` | Nothing uses the force layout any more |
 
 ## Research
 

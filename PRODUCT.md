@@ -27,14 +27,14 @@ People open a local folder or follow a GitHub branch, scan it, then move between
 ## Capabilities and Constraints
 
 - Rust files get resolved calls and imports. Python, JavaScript and TypeScript are read for syntax only.
-- Impact is reported per file, not per symbol.
+- Dependents are traced per file, not per symbol. Resolved references are per symbol.
 - The interface talks to the engine through one command. Outside fonts, images and scripts are blocked.
 - The app runs on Windows only. Phone and tablet layouts are designed for a possible future version.
 - An optional Gemini answer needs approval of the exact text that will be sent.
 
 ## Brand Commitments
 
-The name StratiGraph stays. The logo and app icon are open, and a new one will be proposed.
+The name StratiGraph stays. The logo is three stacked layers with the middle one shifted, and it is also the app icon.
 
 ## Evidence on Hand
 

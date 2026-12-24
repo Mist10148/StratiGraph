@@ -135,7 +135,7 @@ const advice: [RegExp, Advice][] = [
     },
   ],
   [
-    /Source unavailable or changed|Source span changed|Path changed/i,
+    /Stale source|Source unavailable or changed|Source span changed|Path changed/i,
     {
       title: "This file changed after the scan",
       help: "Nothing is highlighted, because the saved position may be wrong. Rescan to read the file as it is now.",
@@ -149,7 +149,7 @@ const advice: [RegExp, Advice][] = [
     },
   ],
   [
-    /snapshot.*(expired|changed)|expired.*snapshot|No snapshot|Finding or scope expired/i,
+    /snapshot.*(expired|changed)|expired.*snapshot|No snapshot|(Finding|File|scope) expired/i,
     {
       title: "This scan is no longer available",
       help: "A newer scan replaced it. Reload, or rescan the project.",

@@ -129,6 +129,21 @@ export function Problem({
   );
 }
 
+/** One symbol traced down through the layers that depend on it. */
+export function Strata() {
+  return (
+    <svg className="strata" viewBox="0 0 136 88" aria-hidden="true">
+      <path className="slab" d="M20.5 6.5h110v18h-110z" />
+      <path className="slab on" d="M4.5 34.5h110v18h-110z" />
+      <path className="slab" d="M20.5 62.5h110v18h-110z" />
+      <path className="trace" d="M46 15.5v28H88v28" />
+      <circle cx="46" cy="15.5" r="4" />
+      <circle cx="46" cy="43.5" r="3" />
+      <circle cx="88" cy="71.5" r="4" />
+    </svg>
+  );
+}
+
 export function Empty({
   title,
   children,
@@ -140,6 +155,7 @@ export function Empty({
 }) {
   return (
     <section className="empty">
+      <Strata />
       <h2>{title}</h2>
       {children && <p>{children}</p>}
       {action}

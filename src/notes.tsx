@@ -11,7 +11,7 @@ import {
 } from "./core";
 import { PaneTabs, Splitter } from "./panes";
 import { Evidence } from "./source";
-import { Caution, Empty, Problem, Status, Title } from "./ui";
+import { Caution, Empty, Problem, Status } from "./ui";
 import "./explorer.css";
 import "./notes.css";
 
@@ -219,7 +219,7 @@ export function Notes({
       <section className="reader note-page" aria-label="Note">
         {note ? (
           <>
-            <Title>{note.title}</Title>
+            <h2 className="page-title">{note.title}</h2>
             <div className="row note-actions">
               <span className="muted">Snapshot #{note.snapshot}</span>
               <span className="spacer" />
@@ -259,7 +259,6 @@ export function Notes({
           response.value &&
           !showMatches && (
             <>
-              <Title hidden>Notes</Title>
               <Empty title="No notes yet">
                 {snapshot
                   ? "Write down a question and what you find. Select code first, and the note can keep its exact source."

@@ -2,7 +2,7 @@
 
 [StratiGraph](../../README.md) / [Decisions](DECISIONS.md) / [Screens](SCREENS.md) / [Charts](CHARTS.md) / [Progress](PROGRESS.md)
 
-**Status: waiting for the owner's approval.** No app code changes before that.
+**Status: approved by the owner and built on 2026-12-25.** [Progress](PROGRESS.md) has the results.
 
 Direction: A, Quiet editor, with the "used by, this file, uses" view from D as a second map mode.
 

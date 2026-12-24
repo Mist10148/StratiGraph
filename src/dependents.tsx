@@ -507,7 +507,7 @@ function PredictionResults({
           <div className="metric-changes">
             {Object.entries(candidate.features).map(([name, feature]) => (
               <span key={name}>
-                {name.replaceAll("_", " ")} {feature ?? "N/A"}
+                {name.replaceAll("_", " ")} {feature ?? "Unavailable"}
               </span>
             ))}
           </div>

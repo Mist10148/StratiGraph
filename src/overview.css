@@ -41,6 +41,10 @@
   margin-bottom: var(--s5);
   min-width: 0;
 }
+.page > .row + section,
+.page > p + section {
+  margin-top: var(--s4);
+}
 .page section > h2 {
   margin-bottom: var(--s1);
 }
@@ -93,5 +97,11 @@
 @media (max-width: 800px) {
   .two {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (forced-colors: active) {
+  .resolved-bar i,
+  .resolved-key i {
+    forced-color-adjust: none;
   }
 }

@@ -111,3 +111,9 @@
   stroke: var(--accent);
   stroke-width: 2px;
 }
+@media (forced-colors: active) {
+  .stacked i,
+  .bar-cell i {
+    forced-color-adjust: none;
+  }
+}

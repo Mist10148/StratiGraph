@@ -5,8 +5,10 @@ describe("error messages", () => {
   test.each([
     ["The system cannot find the file specified. (os error 2)", /not be found/],
     ["Source unavailable or changed. Rescan this project.", /changed after/],
+    ["Stale source. Rescan to update the index.", /changed after/],
     ["Target file is absent from the selected snapshot", /not in the chosen/],
     ["Snapshot expired. Refresh results.", /no longer available/],
+    ["File expired", /no longer available/],
     ["Choose a new export filename. Existing files are kept.", /not saved/],
     [
       "Set STRATIGRAPH_GEMINI_API_KEY before launching StratiGraph to enable Gemini",

@@ -59,29 +59,35 @@
   background: var(--raised);
   padding-inline: 2px;
 }
-:is(.treemap, .heat-key) .heat-0 {
-  background: var(--heat-0);
-  color: var(--heat-ink-0);
+.heat-0 {
+  --fill: var(--heat-0);
+  --ink: var(--heat-ink-0);
 }
-:is(.treemap, .heat-key) .heat-1 {
-  background: var(--heat-1);
-  color: var(--heat-ink-1);
+.heat-1 {
+  --fill: var(--heat-1);
+  --ink: var(--heat-ink-1);
 }
-:is(.treemap, .heat-key) .heat-2 {
-  background: var(--heat-2);
-  color: var(--heat-ink-2);
+.heat-2 {
+  --fill: var(--heat-2);
+  --ink: var(--heat-ink-2);
 }
-:is(.treemap, .heat-key) .heat-3 {
-  background: var(--heat-3);
-  color: var(--heat-ink-3);
+.heat-3 {
+  --fill: var(--heat-3);
+  --ink: var(--heat-ink-3);
 }
-:is(.treemap, .heat-key) .heat-4 {
-  background: repeating-linear-gradient(
+.heat-4 {
+  --fill: repeating-linear-gradient(
     135deg,
     var(--border) 0 2px,
     var(--raised) 2px 6px
   );
-  color: var(--text);
+  --ink: var(--text);
+}
+.heat-key [class^="heat-"],
+.treemap button,
+.treemap button:hover:not(:disabled) {
+  background: var(--fill);
+  color: var(--ink);
 }
 .treemap button:is(:hover, :focus-visible) {
   z-index: 2;
@@ -99,6 +105,10 @@
   margin-top: var(--s2);
 }
 @media (forced-colors: active) {
+  .treemap,
+  .heat-key i {
+    forced-color-adjust: none;
+  }
   .treemap button[aria-pressed="true"] {
     outline: 3px solid Highlight;
     outline-offset: -3px;

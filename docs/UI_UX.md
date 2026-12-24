@@ -32,68 +32,52 @@ Show only Overview, Explorer and Settings in M1. Collapse the inspector first on
 | Source changed | Stale warning in place of an unreliable highlight | Rescan |
 | Remove index | Repository name and local data affected | Confirm removal or return safely |
 
-## M2 structural views
+## The screens
 
-Architecture opens a repository graph of individual indexed files, including disconnected components and isolated files. A selection from Explorer or Wiki opens its inspector when the file is in view. Search by path to bring a file into a limited view. The legend shows visible and filtered totals. The graph shows up to 80 files and 150 resolved reference sites, with multiple sites between the same files sharing a curve.
+The side menu groups the screens: Overview, Read (Explorer, Wiki), Structure (Architecture, Findings), Measure (Metrics, History), Keep (Notes), then ML Lab and Settings. It shrinks to icons below 1000 px and becomes a bar at the bottom below 600 px. Every screen keeps its filters and place while the app is open.
 
-Choose **All matching results** to page through files or resolved sites in the repository scope. File rows open Explorer. Link rows open the cited source span. Pages contain up to 25 rows and use the current filters and snapshot. Use **In the graph** for keyboard selection on the visible map. **Clear filters** recovers from an empty graph and returns focus to the path filter.
+### Overview
 
-Select **Neighborhood** to center on a file and filter by direction. **Expand** adds a traversal level up to five, and **Repository graph** returns to the broad view. Path, estimated package, and link type apply to both modes. Drag or focus the map and use arrow keys to pan. Ctrl + scroll zooms at the pointer. Press `+` or `-` to zoom and `0` or **Fit** to bring the visible graph into view. The file and relationship list supports keyboard selection.
+Start with the files that the most code depends on, then how many links were resolved, files by language, the change between the last two indexed commits, and what was skipped and why. Coverage by language, messages from the scan and map timings sit in closed sections. Map timings show recent load and layout times in this session, including failures.
 
-Parallel links share a curve. Select it repeatedly to cycle through sites, or use Up and Down on the relationship list. Tab to evidence and press Enter. Escape closes the source dialog. Analysis pages ten findings at a time with ten witness steps per group. Derived and unresolved are evidence statuses. A suppression follows the same finding across refreshes while the rule and evidence still match. Review hidden findings with Include suppressed.
+### Explorer
 
-## M3 refresh
+Results, exact source and dependents share one screen. Selecting a result opens its source and finds its dependents without another step. Panels resize by dragging, with the arrow keys, or by clicking the edge. On narrow windows they become tabs. Alt + Left and Alt + Right move through earlier selections. Syntax colors follow the theme, and an outline marks the exact range. The viewer is read-only and falls back to plain text for unsupported or large files.
 
-Refresh rechecks the entire tree. Rescan also reparses every file. Overview shows reused parses, changes, possible renames, fallback reasons and language totals. Review partial syntax coverage before using the graph. Unavailable measurements display N/A. Filter Analysis by inferred status to find similar Rust files. Both span links open the hash-checked source dialog.
+Direct users and files further away are separate. Trace options set the snapshot, up to 12 steps and up to 200 results. Always show the snapshot, unresolved references and any cut-off beside the answer. Files that changed together, and a model's ranking, have their own labeled sections. They are not dependencies.
+
+### Wiki
+
+The guide lists folders and what the scan can know. A file page has Reference, Types, Call paths and Walkthrough. Uses and calls that were followed come first, and the rest sit in a closed section. A walkthrough shows its steps as one joined list with the source of the chosen step. Ask the wiki searches locally. The Gemini review shows the destination, model, size and exact text. Focus lands on its heading, Discard comes first, and sending is a separate button that Enter does not press.
+
+### Architecture
+
+The map lists files left to right, in the direction they use each other. The number on a file counts the files on the map that use it. Real loops are dashed. Up to 80 files and 150 links are drawn, repeated links between two files share one line, and files without links are counted and listed instead of drawn. Tab moves into the map, arrow keys move between files, and Enter selects. Drag or use arrow keys to pan, Ctrl + scroll or `+` and `-` to zoom, and `0` to fit.
+
+**Around one file** has three columns: used by, this file, uses. **List** pages through all files or links, 25 at a time, with the same filters. The inspector stays beside every view and leads to source.
+
+### Findings
+
+Import loops and similar Rust code come first. Uses that could not be followed are listed as limits of the scan, by language group. Pages hold ten findings with ten places each. Hiding a finding needs a reason, applies only to that finding and ends when its rule or evidence changes.
+
+### Metrics
+
+Files are ranked in one table with bars. The tile map uses area for lines and one sequential color for complexity, in four steps for whole files. A hatch marks "Unavailable". Arrow keys move between tiles, and each point on the trend can take focus and shows its value. Missing or incompatible values leave a gap. Choosing a language filters everything on the screen.
+
+### History
+
+Three views: commits, compare, and the files that change most. Index a commit from the list, then compare two. Show cautions before the changes. When two scans cannot be compared, say so and show no differences. Categories without changes are named in one line. Before and after links open each commit's own bytes.
+
+### Notes, ML Lab and Settings
+
+Notes keep a question, findings and open questions with exact source from one snapshot. A check shows whether each source still reads the same. Links between notes are the person's own and say nothing about the code. ML Lab compares each model with the simple ranking and warns when it does worse. Settings holds the theme, spacing, scan limits, GitHub connection and saved results.
 
 ## Interaction and appearance
 
-### Explorer and repository wiki
-
-Source syntax colors are shared by Explorer and evidence dialogs. Keywords, comments, literals and declarations use the active theme. A distinct outline preserves the selected evidence range. Above the viewer, keep the path and file actions together. The viewer remains read-only and falls back to plain text for unsupported or large files.
-
-The Wiki opens after indexing. Its directory list and file actions lead to references, type cards and static call paths, with direct access to Architecture. The guide identifies its snapshot and shows index coverage and update state. Source links open the same read-only evidence dialog. Tracked GitHub pages also link to an exact revision in the browser. The Q&A panel retains local evidence when a Gemini request fails or is discarded.
-
-### Impact and Evolution
-
-In Impact, select the working snapshot or an indexed revision, enter a provider path and set the depth and result limits. Explorer can fill the provider path from a file selection. Expand direct or transitive consumers to open each source site. Historical co-change has separate commit evidence and a visible denominator. Display snapshot, unresolved coverage and truncation alongside the query result.
-
-Evolution shows a first-parent timeline with exclusions, commit changes and churn. Choose a history anchor by commit ID or HEAD. Expand a commit and transfer its ID into the revision index field. Select two indexed snapshots to see coverage and architecture drift. Open base and head links with the corresponding revision's bytes. Index jobs use the shared footer, including cancellation. On narrow windows the comparison and history panels stack. Tab and Enter operate inputs and disclosures, and Escape closes a source dialog.
-
 - Support Tab navigation, visible focus, arrow keys in trees, Enter to open and Escape to dismiss. Return focus to the invoking control after closing a dialog. When a source action opens another view, focus its heading. The skip link moves past the workspace navigation. Announce search results and job transitions without reading every progress event.
-- Use a compact navigation rail, resizable panes and a persistent status strip. Paginate large results. Display diagnostics and source as plain text.
+- Keep the side menu, resizable panels and the status bar on every screen. Paginate large results. Display diagnostics and source as plain text.
 - Keep contrast and interaction states readable in both supported themes, including focus, selection and disabled states. See the [quiet editor style](#quiet-editor-style).
 - Wrap navigation and allow the workspace to scroll in short viewports so text scaling leaves space for search and source. Pair every status color with text or an icon.
-
-## Planned repository workbench
-
-See the [workbench plan](WORKBENCH_PLAN.md) for references and delivery order. The workspace combines the existing views around a shared repository, snapshot, and selected file or symbol.
-
-```text
-Repository · snapshot · freshness                 Search this snapshot
-───────────────────┬────────────────────────────┬────────────────────────
-Browse             │ Walkthrough                │ Evidence
-Repository guide   │ scan → index → publish     │ Selected call site
-Directory tree     │ Steps and focused map      │ Source and related links
-───────────────────┴────────────────────────────┴────────────────────────
-Index status · coverage · cancellation when available
-```
-
-| Region | Proposed behavior |
-|---|---|
-| Top bar | Show repository, snapshot or pinned revision, freshness, and search. Filter results by path, symbol kind, or language and label resolved references and text matches. |
-| Navigation pane | Show the repo guide, directory/module tree, and available walkthroughs. Keep a breadcrumb for drilling down and returning to a prior scope. |
-| Main pane | Show the guide, source walkthrough, architecture graph, revision comparison, or metrics. Carry the selected file or symbol into views that support it. |
-| Evidence panel | Show the selected source range, relationship direction, measurement details, or revision evidence. Preserve the surrounding context when opening or closing it. |
-| Status strip | Show index progress, cancellation, coverage, and stale or missing source. Keep the last complete view available during refresh. |
-
-On narrow windows, stack or collapse the navigation and evidence panes while keeping search, snapshot, and the selected result available. Return focus to the invoking control when an inspector closes. Support keyboard navigation and provide a list or table for every essential graph and chart action.
-
-- **Wiki and walkthrough.** Open a module guide, pick a Rust entry point, and select a step to focus its graph node and source span. Show a readable stop reason at a branch, cycle, unresolved target, unsupported construct, or query limit. Use a separate direction control for incoming and outgoing relationships.
-- **Change story.** Show base and head revisions together. Separate changed entities, changed edges, metric deltas, and review paths. Base and head evidence open their respective source. Surface incompatible measures and coverage before showing deltas.
-- **Metrics and hotspots.** The language donut filters ranked bars, the table, the treemap, and retained revision trends. Treemap area represents physical lines and color represents approximate complexity. The ranking measure also drives the trend. Incompatible and unavailable values leave gaps. Use the ranked table to select files by keyboard and the revision list to open the source evidence behind trend points.
-- **Scan statistics and local performance.** Overview shows the composition of indexed files and counts of scan outcomes by category. Scan categories can have different coverage, so the outcome bars use individual counts. A local performance panel shows recent graph-load round trips and worker layout timings for the selected snapshot in the current session. Its table includes file and link counts, timings, and failures.
-- **Investigations and sharing.** Keep saved questions, answers, citations, and open questions under the relevant repository. Show the original snapshot on reopen. Preview a proposed export and its source inclusions before writing. Keep narration optional and expose a readable transcript or captions.
 
 ### Quiet editor style
 
@@ -104,6 +88,8 @@ The desktop app uses one style on every screen, dialog and state. The owner chos
 - **One place for color.** `src/theme.css` holds every color with a light and a dark value, including charts. Text reaches 4.5:1. Field borders, focus and marks reach 3:1.
 - **One color per language** everywhere, whatever the order or filter. A hatch means "Unavailable" and is never used for a number.
 - **Words for evidence.** Observed, derived, inferred, predicted and unresolved results are always named. Color and icons only help.
+- **Motion.** After a selection, the source range lights up once and settles. Dialogs and menus rise a few pixels. Nothing else moves by itself, and reduced motion turns both off.
+- **Touch.** With a touch pointer, buttons, fields and rows are at least 44 px high.
 - **Type.** Source Sans 3 for the interface and Cascadia Mono for code, both bundled. Sizes use `rem`, so they follow the Windows text size. Settings has a compact and a roomier density.
 
 ## Views by milestone
@@ -114,9 +100,9 @@ The desktop app uses one style on every screen, dialog and state. The owner chos
 | Explorer | Browse tree, filter/search, jump to file and symbol, inspect byte-accurate source | M1 |
 | Settings | Exclude paths, choose scan limits, remove local caches, inspect capabilities | M1 |
 | Architecture | Pan/zoom, select, expand neighbors, group by package/module, filter typed and inferred edges, inspect evidence | M2 |
-| Analysis | Sort/filter findings, evidence links, metric definitions, suppress with reason, compare later | M2–M3 |
-| Impact | Select target, direct/transitive dependents and paths, optional bounded ranks | M4–M5 |
-| Evolution | Commit selector, churn/hotspots, co-change, graph diff and coverage deltas | M4 |
+| Findings | Sort/filter findings, evidence links, metric definitions, hide with reason, compare later | M2–M3 |
+| Explorer: what depends on this | Select target, direct/transitive dependents and paths, optional bounded ranks | M4–M5 |
+| History | Commit selector, churn/hotspots, co-change, graph diff and coverage deltas | M4 |
 | ML Lab | Feature schema, train/import/cancel, metrics, artifact cards, prediction rationale and unavailable states | M5–M6 |
 | Evidence Assistant | Evidence search and deterministic summaries. Optional local LLM or explicit approved hosted fallback, cited claims and abstention | M6 |
 

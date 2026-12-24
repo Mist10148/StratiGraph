@@ -191,13 +191,17 @@ export function ModelLab({
                   <tr>
                     <th scope="row">This model</th>
                     <td className="num">
-                      <BarCell value={model.held_out_mrr} most={1} />
+                      <BarCell value={model.held_out_mrr} most={1} digits={3} />
                     </td>
                   </tr>
                   <tr>
                     <th scope="row">How often files changed before</th>
                     <td className="num">
-                      <BarCell value={model.frequency_mrr} most={1} />
+                      <BarCell
+                        value={model.frequency_mrr}
+                        most={1}
+                        digits={3}
+                      />
                     </td>
                   </tr>
                 </tbody>

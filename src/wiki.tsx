@@ -25,7 +25,7 @@ import {
 import { BarCell } from "./charts";
 import { PaneTabs, Splitter } from "./panes";
 import { Evidence, Source, SourceButton } from "./source";
-import { Caution, Known, Path, Problem, Status, Title } from "./ui";
+import { Caution, Known, Path, Problem, Status } from "./ui";
 import "./explorer.css";
 import "./wiki.css";
 
@@ -867,7 +867,7 @@ function Guidebook({
   const most = Math.max(1, ...index.packages.map(({ files }) => files));
   return (
     <>
-      <Title>Repository guide</Title>
+      <h2 className="page-title">Repository guide</h2>
       <p>
         {plural(report.indexed, "file")} and{" "}
         {plural(report.symbols, "declaration")}. Choose a folder, then a file,
@@ -963,7 +963,7 @@ function FilePage({
   const folder = file.path.slice(0, -fileName(file.path).length);
   return (
     <>
-      <Title>{fileName(file.path)}</Title>
+      <h2 className="page-title">{fileName(file.path)}</h2>
       <p className="muted wiki-folder">{folder || "Top level"}</p>
       <div className="row">
         <button className="primary" onClick={() => openFile(file)}>

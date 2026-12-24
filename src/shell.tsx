@@ -35,7 +35,7 @@ import {
 } from "lucide-react";
 import { api, count, fileName, type Hit, type Job, type Project } from "./core";
 import { useView, type StructureReport } from "./structure";
-import { Path, Problem, Title } from "./ui";
+import { Path, Problem, Strata, Title } from "./ui";
 
 export type Screen =
   | "Overview"
@@ -472,6 +472,7 @@ export function NeedsScan({
     </section>
   ) : (
     <section className="empty">
+      <Strata />
       <Title>Scan this project first</Title>
       <p>
         {what} needs one scan. StratiGraph only reads your files. It never
@@ -496,7 +497,7 @@ export function Welcome({
 }: ScanProps & { openGithub: () => void }) {
   return (
     <section className="empty welcome">
-      <Logo />
+      <Strata />
       <Title>Open a project to read</Title>
       <p>
         Find a symbol, read its exact source and see what depends on it.
