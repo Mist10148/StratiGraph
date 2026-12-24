@@ -262,9 +262,26 @@ summary {
 .reader {
   container-type: inline-size;
 }
-@container (max-width: 40rem) {
+/* Icons only, and close together, so the header stays on one row. */
+@container (max-width: 52rem) {
+  .reader .pane-head {
+    column-gap: 0;
+    padding-inline: var(--s2);
+  }
+  .reader .pane-head > .tag {
+    margin-inline: var(--s2);
+  }
+  .reader .pane-head button {
+    padding-inline: var(--s2);
+  }
   .reader .pane-head button svg + span {
     display: none;
+  }
+}
+/* Too narrow for one row: the three buttons move down together. */
+@container (max-width: 28rem) {
+  .reader .pane-head .spacer {
+    flex-basis: 100%;
   }
 }
 .outline button .muted {
