@@ -96,6 +96,7 @@
   white-space: nowrap;
 }
 .end {
+  white-space: nowrap;
   margin-inline-start: auto;
 }
 .none {

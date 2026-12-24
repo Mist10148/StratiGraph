@@ -10,6 +10,7 @@ import { createRoot } from "react-dom/client";
 import { Architecture } from "./architecture";
 import { api, type Hit, type Job, type Project } from "./core";
 import { Evolution } from "./evolution";
+import { Findings } from "./findings";
 import { Explorer } from "./explorer";
 import { Investigations } from "./investigations";
 import { Metrics } from "./metrics";
@@ -30,7 +31,7 @@ import {
   Welcome,
   type Screen,
 } from "./shell";
-import { Findings } from "./structure";
+
 import { OpenInExplorer } from "./source";
 import { Problem, Title } from "./ui";
 import { Wiki } from "./wiki";
@@ -298,6 +299,7 @@ function App() {
             {...ctx}
             key={snap.id}
             anchor={anchor}
+            select={select}
             openFile={read}
           />
         );
