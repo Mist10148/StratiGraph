@@ -83,9 +83,11 @@ export function Overview({
             )}
           </p>
         </div>
-        <button className="primary" onClick={explore}>
-          <FileSearch aria-hidden="true" /> Explore source
-        </button>
+        {report.indexed > 0 && (
+          <button className="primary" onClick={explore}>
+            <FileSearch aria-hidden="true" /> Explore source
+          </button>
+        )}
       </header>
       {JSON.stringify(scan.config) !== JSON.stringify(p.config) && (
         <div className="row changed-settings" role="status">
@@ -96,6 +98,12 @@ export function Overview({
             Rescan
           </button>
         </div>
+      )}
+      {!report.indexed && (
+        <Caution title="No source files were found.">
+          StratiGraph reads Rust, Python, JavaScript and TypeScript. Check the
+          folder, and the names left out in Settings.
+        </Caution>
       )}
       {report.truncated && (
         <Caution title="The scan reached a limit.">
