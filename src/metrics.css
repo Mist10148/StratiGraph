@@ -1,61 +1,81 @@
-.metrics-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
+.metric-filters {
+  margin-bottom: var(--s4);
 }
-.metrics-selection {
-  margin-block: 10px;
+.metric-filters .segments button {
+  min-height: calc(var(--control) - 2px);
+  padding-inline: var(--s3);
+}
+.metric-table th:first-child {
+  width: 40%;
+}
+.metric-table .link[aria-pressed="true"] {
+  background: none;
+}
+.selected-row {
+  background: var(--soft);
+}
+.metric-selection {
+  padding-block: var(--s2) var(--s4);
+}
+.heat-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+  list-style: none;
+  margin: 0 0 var(--s2);
+  padding: 0;
+  font-size: var(--t-s);
+}
+.heat-key i {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-inline-end: 0.3rem;
+  vertical-align: -0.1em;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 .treemap {
   position: relative;
-  height: 290px;
+  height: 21rem;
   overflow: hidden;
-  border-radius: var(--radius);
-  background: var(--bg);
-}
-.metric-legend,
-.metric-legend span {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.metric-legend {
-  margin-block: 6px;
-}
-.metric-legend i {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
 }
 .treemap button {
   position: absolute;
   display: block;
+  min-height: 0;
+  padding: 2px 4px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: start;
-  padding: 3px;
-  box-shadow: none;
-  border: 1px solid var(--surface);
-  border-radius: 4px;
+  border: 1px solid var(--raised);
+  border-radius: 0;
+  line-height: 1.2;
+  font-size: var(--t-s);
 }
-:is(.treemap, .metric-legend) .heat-0 {
+.treemap button span {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.treemap .heat-4 span {
+  background: var(--raised);
+  padding-inline: 2px;
+}
+:is(.treemap, .heat-key) .heat-0 {
   background: var(--heat-0);
   color: var(--heat-ink-0);
 }
-:is(.treemap, .metric-legend) .heat-1 {
+:is(.treemap, .heat-key) .heat-1 {
   background: var(--heat-1);
   color: var(--heat-ink-1);
 }
-:is(.treemap, .metric-legend) .heat-2 {
+:is(.treemap, .heat-key) .heat-2 {
   background: var(--heat-2);
   color: var(--heat-ink-2);
 }
-:is(.treemap, .metric-legend) .heat-3 {
+:is(.treemap, .heat-key) .heat-3 {
   background: var(--heat-3);
   color: var(--heat-ink-3);
 }
-:is(.treemap, .metric-legend) .heat-4 {
+:is(.treemap, .heat-key) .heat-4 {
   background: repeating-linear-gradient(
     135deg,
     var(--border) 0 2px,
@@ -63,14 +83,20 @@
   );
   color: var(--text);
 }
-.treemap button:hover:not(:disabled) {
-  text-decoration: underline;
+.treemap button:is(:hover, :focus-visible) {
+  z-index: 2;
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
 }
 .treemap button[aria-pressed="true"] {
-  box-shadow:
-    inset 0 0 0 2px var(--raised),
-    inset 0 0 0 4px var(--text);
   z-index: 1;
+  box-shadow:
+    inset 0 0 0 2px var(--text),
+    inset 0 0 0 4px var(--raised);
+}
+.tile-details {
+  min-height: 1.5rem;
+  margin-top: var(--s2);
 }
 @media (forced-colors: active) {
   .treemap button[aria-pressed="true"] {
@@ -78,25 +104,11 @@
     outline-offset: -3px;
   }
 }
-.metrics-grid table button {
-  white-space: normal;
-  text-align: start;
-}
-.metric-trend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  list-style: none;
-  padding: 0;
-}
-.metric-trend li {
-  display: grid;
-  justify-items: start;
-  gap: 4px;
-  min-width: 105px;
-}
-@media (max-width: 900px) {
-  .metrics-grid {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 500px) {
+  .metric-table .bar-cell {
+    display: block;
+  }
+  .metric-table .bar-cell i {
+    display: none;
   }
 }

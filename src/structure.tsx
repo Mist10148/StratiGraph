@@ -69,19 +69,3 @@ export function useView<T>(
     reload: () => refresh((v) => v + 1),
   };
 }
-export function Summary(props: Context) {
-  const { result: r, error } = useView<StructureReport>(props, {});
-  return (
-    <p>
-      {error ||
-        (r ? (
-          <>
-            {r.cycles} import {r.cycles === 1 ? "cycle" : "cycles"} ·{" "}
-            {r.unresolved} unresolved of {r.total} sites · Review in Analysis
-          </>
-        ) : (
-          "Loading structure…"
-        ))}
-    </p>
-  );
-}
