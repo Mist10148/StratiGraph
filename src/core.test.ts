@@ -8,6 +8,10 @@ describe("error messages", () => {
     ["Target file is absent from the selected snapshot", /not in the chosen/],
     ["Snapshot expired. Refresh results.", /no longer available/],
     ["Choose a new export filename. Existing files are kept.", /not saved/],
+    [
+      "Set STRATIGRAPH_GEMINI_API_KEY before launching StratiGraph to enable Gemini",
+      /not set up/,
+    ],
     ["Gemini rejected the API key or model access", /API key/],
     ["GitHub returned HTTP 404", /did not allow/],
   ])("%s", (error, title) => expect(explain(error).title).toMatch(title));

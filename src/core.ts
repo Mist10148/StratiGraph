@@ -198,6 +198,13 @@ const advice: [RegExp, Advice][] = [
     },
   ],
   [
+    /STRATIGRAPH_GEMINI_API_KEY/,
+    {
+      title: "Gemini is not set up",
+      help: "Everything else works without it. To use it, set STRATIGRAPH_GEMINI_API_KEY before you start StratiGraph.",
+    },
+  ],
+  [
     /Gemini request limit/i,
     {
       title: "The Gemini request limit was reached",
