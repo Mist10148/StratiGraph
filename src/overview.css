@@ -105,3 +105,6 @@
     forced-color-adjust: none;
   }
 }
+.page > .caution {
+  margin-block-end: var(--s4);
+}

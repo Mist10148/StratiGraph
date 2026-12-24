@@ -489,6 +489,21 @@ export function NeedsScan({
   );
 }
 
+/** A finished scan that found nothing to read, so every list would be empty. */
+export function NoFiles({ overview }: { overview: () => void }) {
+  return (
+    <section className="empty">
+      <Strata />
+      <Title>No source files were found</Title>
+      <p>
+        StratiGraph reads Rust, Python, JavaScript and TypeScript. Overview says
+        what was skipped and why.
+      </p>
+      <button onClick={overview}>Open Overview</button>
+    </section>
+  );
+}
+
 export function Welcome({
   p,
   disabled,

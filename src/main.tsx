@@ -22,6 +22,7 @@ import {
   GithubDialog,
   Header,
   NeedsScan,
+  NoFiles,
   Palette,
   Rail,
   scanLabel,
@@ -239,6 +240,11 @@ function App() {
     go,
   };
   const failed = error || jobError;
+  const nothing =
+    snap?.report.indexed === 0 &&
+    ["Explorer", "Wiki", "Architecture", "Findings", "Metrics"].includes(
+      screen,
+    );
   const page = () => {
     if (screen === "ML Lab")
       return <ModelLab repo={p?.repo} snapshot={snap?.id} />;
@@ -279,6 +285,7 @@ function App() {
         />
       );
     if (!snap) return <NeedsScan {...scan} what={screen} />;
+    if (nothing) return <NoFiles overview={() => go("Overview")} />;
     const ctx = { repo: p.repo, snapshot: snap.id };
     switch (screen) {
       case "Overview":
@@ -432,6 +439,7 @@ function App() {
           )}
           {p?.repo &&
             (snap || screen === "Notes") &&
+            !nothing &&
             ["Explorer", "Architecture", "Wiki", "Notes"].includes(screen) && (
               <Title hidden>{screen}</Title>
             )}
