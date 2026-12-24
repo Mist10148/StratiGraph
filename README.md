@@ -100,6 +100,7 @@ Frequency led the fresh transfer comparison. The [model card and reproduction co
 | What to implement and test for each requirement | [Phase tasks](tasks/phase_tasks.md) |
 | How a scan reaches the interface and database | [Architecture](docs/ARCHITECTURE.md) |
 | How to navigate results and handle failures | [Desktop interface](docs/UI_UX.md) |
+| How to start a UI redesign session with Claude Code | [Redesign prompt](docs/design/REDESIGN_PROMPT.md) |
 | Which language constructs and relationships count | [Capabilities](docs/CAPABILITIES.md) |
 | What stays local and when approval is required | [Privacy](docs/PRIVACY.md) |
 | How to test accuracy, performance and predictions | [Evaluation](docs/EVALUATION.md) |
