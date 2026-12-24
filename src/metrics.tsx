@@ -1,3 +1,4 @@
+import { Title } from "./ui";
 import { useState } from "react";
 import { FileCode2, ChartNoAxesColumn, GitCommit } from "lucide-react";
 import { Status, useRequest } from "./evolution";
@@ -106,10 +107,10 @@ export function Metrics({
   return (
     <section
       className="history-workbench metrics-workbench"
-      aria-labelledby="metrics-title"
+      aria-labelledby="workspace-view"
     >
       <div className="workbench-heading">
-        <h1 id="metrics-title">Metrics</h1>
+        <Title>Metrics</Title>
         <p>Rank indexed files by physical lines or approximate complexity.</p>
       </div>
       <div className="history-controls">
@@ -195,12 +196,10 @@ export function Metrics({
               <p>{unit} · up to eight files</p>
               <BarChart
                 unit={unit}
-                items={report.rows
-                  .slice(0, 8)
-                  .map((row) => ({
-                    label: row.path,
-                    value: row.metrics[sort],
-                  }))}
+                items={report.rows.slice(0, 8).map((row) => ({
+                  label: row.path,
+                  value: row.metrics[sort],
+                }))}
                 selected={anchor?.path}
                 select={(path) => {
                   const row = report.rows.find((row) => row.path === path);

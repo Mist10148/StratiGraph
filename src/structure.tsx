@@ -1,3 +1,4 @@
+import { Title } from "./ui";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, type Context, type Hit, type Site } from "./core";
 import { Source } from "./source";
@@ -17,7 +18,7 @@ type Finding = {
   length: number;
   evidence: { site: Site; path: string; target?: string }[];
 };
-type Report = {
+export type StructureReport = {
   total: number;
   cycles: number;
   similarity_available: boolean;
@@ -85,7 +86,7 @@ export function useView<T>(
   };
 }
 export function Summary(props: Context) {
-  const { result: r, error } = useView<Report>(props, {});
+  const { result: r, error } = useView<StructureReport>(props, {});
   return (
     <p>
       {error ||
@@ -212,7 +213,7 @@ export function Findings(ctx: Context) {
     finding: "",
     offset: 0,
   });
-  const { result: r, error, reload } = useView<Report>(ctx, filter);
+  const { result: r, error, reload } = useView<StructureReport>(ctx, filter);
   const [message, warn] = useState("");
   const change = (v: Partial<typeof filter>) =>
     set({ ...filter, page: 0, finding: "", offset: 0, ...v });
@@ -234,7 +235,7 @@ export function Findings(ctx: Context) {
   return (
     <section className="scroll analysis">
       <small>Structural evidence</small>
-      <h1>Analysis</h1>
+      <Title>Findings</Title>
       <div className="tools">
         <input
           type="search"

@@ -3,7 +3,7 @@ import { ArrowRight, FileCode2, GitCommit, GitCompare, X } from "lucide-react";
 import { api, type Hit, type Report, type Site } from "./core";
 import { Source } from "./source";
 import { Evidence } from "./structure";
-import { Problem } from "./ui";
+import { Problem, Title } from "./ui";
 import "./evolution.css";
 
 type Identity = {
@@ -345,9 +345,9 @@ export function Impact({
   const direct = consumers.filter((row) => row.distance === 1);
   const transitive = consumers.filter((row) => row.distance > 1);
   return (
-    <section className="history-workbench" aria-labelledby="impact-title">
+    <section className="history-workbench" aria-labelledby="workspace-view">
       <div className="workbench-heading">
-        <h1 id="impact-title">Impact</h1>
+        <Title>What depends on this</Title>
         <p>Trace which indexed files depend on a selected file.</p>
       </div>
       <form
@@ -654,9 +654,9 @@ export function Evolution({
   const comparison = useRequest<Comparison>(repo, "compare", selected ?? null);
   const data = history.value;
   return (
-    <section className="history-workbench" aria-labelledby="evolution-title">
+    <section className="history-workbench" aria-labelledby="workspace-view">
       <div className="workbench-heading">
-        <h1 id="evolution-title">Evolution</h1>
+        <Title>History</Title>
         <p>Inspect local commit history and compare indexed revisions.</p>
       </div>
       <div className="evolution-grid">
