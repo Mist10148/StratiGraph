@@ -1,6 +1,6 @@
 # Repository workbench plan
 
-[Requirements](../PRD.md) · [Roadmap](ROADMAP.md#repository-workbench) · [Desktop interface](UI_UX.md#planned-repository-workbench) · [Technical design](ARCHITECTURE.md#planned-workbench-projections) · [Tasks](../tasks/phase_tasks.md#repository-workbench)
+[Requirements](../PRD.md) · [Roadmap](ROADMAP.md#repository-workbench) · [Desktop interface](UI_UX.md#the-screens) · [Technical design](ARCHITECTURE.md#planned-workbench-projections) · [Tasks](../tasks/phase_tasks.md#repository-workbench)
 
 This plan helps developers learn an unfamiliar repository, understand what changed, and decide what deserves a closer look. A local Windows desktop workspace will connect the repository guide, symbol search, architecture, history, and measurements through source evidence.
 

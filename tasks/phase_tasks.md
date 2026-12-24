@@ -306,7 +306,7 @@ See the [expanded model card](../docs/M5_HOLDOUT.md) for the new lineage holdout
 
 ## Repository workbench
 
-**Goal** — Help a developer trace a feature, review a revision, and inspect a metric in the same repository workspace. See the [workbench plan](../docs/WORKBENCH_PLAN.md) for research and [desktop guide](../docs/UI_UX.md#planned-repository-workbench) for interaction details.
+**Goal** — Help a developer trace a feature, review a revision, and inspect a metric in the same repository workspace. See the [workbench plan](../docs/WORKBENCH_PLAN.md) for research and [desktop guide](../docs/UI_UX.md#the-screens) for interaction details.
 
 Use the [side-by-side product screenshots](https://chatgpt.com/space/page_aa12feaa28f48191b914ce9c6cab0da5) to review the planned views. The three telemetry categories are reference examples. This phase schedules repository statistics and Git visualizations.
 
