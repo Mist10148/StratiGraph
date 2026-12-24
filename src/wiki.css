@@ -204,8 +204,7 @@
   margin-block: 10px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--clay-radius);
-  box-shadow: var(--clay-highlight);
+  border-radius: var(--radius);
 }
 .walkthrough-evidence .code {
   height: 195px;

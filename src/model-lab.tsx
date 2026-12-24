@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Boxes, FolderOpen } from "lucide-react";
-import { api } from "./main";
+import { api } from "./core";
 
 type ModelCard = {
   id: string;

@@ -7,10 +7,8 @@ import {
   useView,
   Choice,
   Evidence,
-  type Context,
-  type Site,
 } from "./structure";
-import type { Hit } from "./main";
+import type { Context, Hit, Site } from "./core";
 type Node = {
   id: number;
   path: string;

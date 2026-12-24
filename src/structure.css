@@ -37,7 +37,6 @@
   overflow-wrap: anywhere;
 }
 dialog {
-  box-shadow: var(--clay-panel);
   padding: 0;
   width: 80vw;
   background: var(--bg);
@@ -88,13 +87,11 @@ dialog .viewer {
   stroke: var(--accent);
 }
 .network text {
-  font:
-    600 13px Consolas,
-    monospace;
+  font: 600 13px var(--mono);
   fill: var(--text);
 }
 .network .counts {
-  font: 12px Segoe UI;
+  font: 12px var(--font);
   fill: var(--sub);
 }
 .arc {
@@ -132,9 +129,7 @@ dialog .viewer {
 .network .node-name {
   visibility: hidden;
   pointer-events: none;
-  font:
-    600 10px "Segoe UI",
-    sans-serif;
+  font: 600 10px var(--font);
   paint-order: stroke;
   stroke: var(--bg);
   stroke-width: 2.4px;

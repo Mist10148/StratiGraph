@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { languageClass } from "./core";
 import "./charts.css";
 
 type Category = { label: string; value: number | null };
@@ -21,7 +22,7 @@ export function DonutChart({ items, unit, selected, select }: Categories) {
   return (
     <div className="donut-chart">
       <svg viewBox="0 0 110 110" aria-hidden="true">
-        {items.map(({ label, value }, index) => {
+        {items.map(({ label, value }) => {
           if (!value) return null;
           const length = (100 * value) / total;
           const offset = -start;
@@ -36,7 +37,7 @@ export function DonutChart({ items, unit, selected, select }: Categories) {
               transform="rotate(-90 55 55)"
               strokeDasharray={`${length} ${100 - length}`}
               strokeDashoffset={offset}
-              className={`chart-color-${index % 5}${select ? " chart-interactive" : ""}`}
+              className={`${languageClass(label)}${select ? " chart-interactive" : ""}`}
               data-muted={!!selected && selected !== label}
               onClick={select ? () => select(label) : undefined}
             >
@@ -57,10 +58,10 @@ export function DonutChart({ items, unit, selected, select }: Categories) {
         className="chart-legend"
         aria-label={`Distribution of ${unit}, ${number(total)} total`}
       >
-        {items.map(({ label, value }, index) => {
+        {items.map(({ label, value }) => {
           const content = (
             <>
-              <i aria-hidden="true" className={`chart-color-${index % 5}`} />
+              <i aria-hidden="true" className={languageClass(label)} />
               <span>{label}</span>
               <strong>{number(value)}</strong>
               <span>

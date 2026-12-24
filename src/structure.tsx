@@ -1,21 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { api, Source, type Hit } from "./main";
+import { api, type Context, type Hit, type Site } from "./core";
+import { Source } from "./source";
 import { ArrowLeft, ArrowRight, FileCode2, X } from "lucide-react";
 import { recordTiming, type GraphMode } from "./telemetry";
 import "./structure.css";
-export type Context = { repo: string; snapshot: number };
-export type Site = {
-  id: number;
-  source: number;
-  target: number | null;
-  kind: string;
-  name: string;
-  status: string;
-  rule: string;
-  reason: string;
-  span: NonNullable<Hit["symbol"]>["span"];
-  candidates: { file: number; symbol: string; span: Site["span"] }[];
-};
 type Finding = {
   locations: { source: number; span: Site["span"]; path: string }[];
   id: string;

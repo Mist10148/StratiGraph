@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Context } from "./structure";
+import type { Context } from "./core";
 
 export type GraphMode = "Repository" | "Neighborhood";
 export type Timing = {

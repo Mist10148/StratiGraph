@@ -1,4 +1,4 @@
-import { Findings, Summary, type Site } from "./structure";
+import { Findings, Summary } from "./structure";
 import { Architecture } from "./architecture";
 import { GraphPerformance, ScanCharts } from "./diagnostics";
 import { Evolution, Impact } from "./evolution";
@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { invoke } from "@tauri-apps/api/core";
 import {
   Layers,
   LayoutDashboard,
@@ -48,81 +47,20 @@ import {
   Square,
   LoaderCircle,
 } from "lucide-react";
-import { splitSource } from "./span";
-import { highlightLines } from "./syntax";
+import {
+  api,
+  fileName,
+  type Hit,
+  type Job,
+  type Project,
+  type Site,
+} from "./core";
+import { Source } from "./source";
+import { Problem } from "./ui";
+import "./theme.css";
+import "./base.css";
 import "./style.css";
 
-type Config = {
-  bytes: number;
-  files: number;
-  total: number;
-  exclude: string[];
-};
-export type Report = {
-  indexed: number;
-  languages?: Record<
-    string,
-    {
-      files: number;
-      symbols: number;
-      syntax_errors: number;
-      unsupported_sites: number;
-      failed: number;
-    }
-  >;
-  symbols: number;
-  failed: number;
-  discovered: number;
-  skipped: Record<string, number>;
-  diagnostics: string[];
-  elapsed_ms: number;
-  truncated: boolean;
-  refresh?: {
-    reused: number;
-    added: number;
-    modified: number;
-    removed: number;
-    rename_candidates: number;
-    fallback?: string;
-  };
-};
-type Job = {
-  job: number;
-  repo: string;
-  state: string;
-  error?: string;
-  report: Report;
-  historical?: number;
-  revision?: string;
-};
-type Snapshot = {
-  id: number;
-  created: number;
-  config: Config;
-  grammar: string;
-  report: Report;
-};
-type Project = {
-  repo: string;
-  root: string;
-  config: Config;
-  snapshot?: Snapshot;
-  event?: Job;
-  defaults: Config;
-  remote?: { url: string; label: string; branch: string };
-};
-export type Hit = {
-  file: number;
-  entity?: number;
-  reference?: Site;
-  path: string;
-  symbol?: {
-    name: string;
-    kind: string;
-    qualified: string;
-    span: { line: number; column: number; start: number; end: number };
-  };
-};
 const pages = [
   "Overview",
   "Explorer",
@@ -150,17 +88,9 @@ const icons = [
   NotebookPen,
 ];
 const workspaceOrder = [0, 1, 7, 2, 3, 4, 5, 9, 10, 6, 8];
-export function api<T>(
-  repo: string | undefined,
-  op: string,
-  data: object = {},
-) {
-  return invoke<T>("request", { repo: repo ?? null, action: { op, ...data } });
-}
 function busy(job?: Job) {
   return !!job && ["scanning", "cancelling", "publishing"].includes(job.state);
 }
-const fileName = (p: string) => p.split(/[\\/]/).pop();
 function App() {
   const [p, set] = useState<Project>();
   const [selection, setSelection] = useState<{
@@ -389,9 +319,7 @@ function App() {
           })}
         </nav>
         {(error || jobError) && (
-          <div className="warning" role="alert">
-            <AlertTriangle />
-            {error || jobError}
+          <Problem error={error || jobError!}>
             <button
               onClick={() => {
                 warn("");
@@ -408,7 +336,7 @@ function App() {
             >
               Dismiss
             </button>
-          </div>
+          </Problem>
         )}
         {selectionStatus && (
           <p className="warning" role="status">
@@ -1239,111 +1167,4 @@ function Explorer({
   );
 }
 
-export function Source({
-  repo,
-  snapshot,
-  hit,
-}: {
-  repo: string;
-  snapshot: number;
-  hit: Hit;
-}) {
-  const key = JSON.stringify([repo, snapshot, hit.file]);
-  const [response, load] = useState<{
-    key: string;
-    text?: string;
-    error?: string;
-  }>();
-  const text = response?.key === key ? response.text : undefined;
-  const error = response?.key === key ? response.error : undefined;
-  const [scroll, offset] = useState(0);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    let live = true;
-    api<string>(repo, "source", { snapshot, file: hit.file })
-      .then((t) => {
-        if (live) load({ key, text: t });
-      })
-      .catch((e) => {
-        if (live) load({ key, error: String(e) });
-      });
-    return () => {
-      live = false;
-    };
-  }, [repo, snapshot, hit.file, key]);
-  const span = hit.reference?.span ?? hit.symbol?.span;
-  const parts = React.useMemo(
-    () => splitSource(text ?? "", text ? span : undefined),
-    [text, span],
-  );
-  const syntax = React.useMemo(
-    () => highlightLines(text ?? "", hit.path),
-    [text, hit.path],
-  );
-  const lines = React.useMemo(() => {
-    if (text === undefined) return [];
-    const starts = [0];
-    for (let i = 0; i < text.length; i++)
-      if (text[i] === "\n") starts.push(i + 1);
-    return starts;
-  }, [text]);
-  React.useLayoutEffect(() => {
-    if (ref.current)
-      ref.current.scrollTop = Math.max(0, ((span?.line ?? 1) - 5) * 23);
-  }, [text, span]);
-  if (error)
-    return (
-      <p className="warning" role="alert">
-        {error}
-      </p>
-    );
-  if (text === undefined) return <p>Loading source…</p>;
-  const first = Math.max(0, Math.floor(scroll / 23) - 10),
-    start = parts[0].length,
-    end = start + parts[1].length;
-  function paint(line: number, from: number, to: number) {
-    const chunks: React.ReactNode[] = [];
-    let cursor = from;
-    for (const token of syntax.get(line) ?? []) {
-      if (token.from >= to) break;
-      if (token.to <= cursor) continue;
-      const left = Math.max(cursor, token.from);
-      const right = Math.min(to, token.to);
-      if (cursor < left) chunks.push(text!.slice(cursor, left));
-      chunks.push(
-        <span key={left} className={token.className}>
-          {text!.slice(left, right)}
-        </span>,
-      );
-      cursor = right;
-    }
-    if (cursor < to) chunks.push(text!.slice(cursor, to));
-    return chunks;
-  }
-  return (
-    <div
-      className="code"
-      ref={ref}
-      tabIndex={0}
-      onScroll={(e) => offset(e.currentTarget.scrollTop)}
-    >
-      <div style={{ height: lines.length * 23, paddingTop: first * 23 }}>
-        {lines.slice(first, first + 180).map((from, i) => {
-          const index = i + first,
-            to = (lines[index + 1] ?? text.length + 1) - 1;
-          const a = Math.max(from, Math.min(to, start)),
-            b = Math.max(a, Math.min(to, end));
-          return (
-            <div className="line" key={index}>
-              <i>{index + 1}</i>
-              {paint(index, from, a)}
-              {a < b && <mark>{paint(index, a, b)}</mark>}
-              {paint(index, b, to)}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 createRoot(document.getElementById("root")!).render(<App />);
