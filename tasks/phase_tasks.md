@@ -314,7 +314,7 @@ Use the [side-by-side product screenshots](https://chatgpt.com/space/page_aa12fe
 
 - [x] Use the existing Wiki, Explorer and Architecture views to preserve repository, snapshot, selected symbol or file, and source context. Verify repo switching, refresh during inspection, and returning from the evidence panel.
 - [x] Add bounded path, symbol kind, and language filters. Distinguish exact indexed definitions and resolved references from text matches. Verify keyboard-only selection, narrow-window layout, focus return, and both themes.
-- [x] Apply shared [pink claymorphism styles](../docs/UI_UX.md#pink-claymorphism) to the desktop shell, existing views, Settings, dialogs, and workflow states. Reuse them in new workbench views as they land. Verify control and text contrast, visible keyboard focus, disabled and selected states, and text scaling in both themes.
+- [x] Apply shared pink claymorphism styles, since replaced by the [quiet editor style](../docs/UI_UX.md#quiet-editor-style), to the desktop shell, existing views, Settings, dialogs, and workflow states. Reuse them in new workbench views as they land. Verify control and text contrast, visible keyboard focus, disabled and selected states, and text scaling in both themes.
 - [ ] Review the Google Code Wiki and DeepWiki reference screens for guide navigation and the GitDiagram and Windsurf Codemaps screens for map-to-source navigation. Test that someone can switch from a guide to the relevant map and return to the same source selection.
 
 ### WB.02 Rust entry-point walkthroughs

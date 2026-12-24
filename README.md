@@ -57,7 +57,7 @@ The top navigation keeps the repository and active snapshot visible. Open a file
 - **Metrics.** Rank a folder or file scope by physical lines or approximate complexity. The treemap uses physical lines for area and complexity for color. The table offers keyboard access to the same files. The trend shows retained revisions in indexing order and identifies incompatible or missing measurements.
 - **Investigations.** Save local questions, findings, and open questions with pinned source citations. Link notes and follow backlinks or find notes that cite the active file. A citation stays with its original snapshot even after refresh. Open the local recap to review your findings, open questions, and which citations still resolve to the indexed source.
 
-Switch between light and dark pink claymorphism themes in the workbench header. The [verification record](docs/WORKBENCH_RESULTS.md) lists tested workflows and remaining release gates.
+Switch between the light and dark themes in the header. The [verification record](docs/WORKBENCH_RESULTS.md) lists tested workflows and remaining release gates.
 
 ## Windows CLI
 

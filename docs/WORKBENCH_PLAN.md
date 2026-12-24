@@ -20,7 +20,7 @@ The [visual references brief](https://chatgpt.com/space/page_aa12feaa28f48191b91
 | Sourcegraph | Scope-aware search, definition and reference navigation, and charts derived from indexed code. [Code Search](https://sourcegraph.com/docs/code-search) · [Code Navigation](https://sourcegraph.com/docs/code-navigation) · [Code Insights](https://sourcegraph.com/docs/code-insights) | Add visible path, symbol kind, and language filters within the selected repository and snapshot. Distinguish text matches from resolved references. Let a chart selection open the files or revision that contributed to it. |
 | Obsidian | Local notes with links, backlinks, and a graph focused on the current note. [Obsidian](https://obsidian.md/) · [Backlinks](https://obsidian.md/help/plugins/backlinks) · [Graph view](https://obsidian.md/help/plugins/graph) | Let users link saved investigations and discover which other notes refer to the same investigation or evidence. Keep user-authored links distinct from the analyzer’s dependency graph. |
 
-Use the product references for workflows and information hierarchy. Apply StratiGraph’s own pink claymorphism design across desktop views, including settings, dialogs, and feedback states. The [desktop interface guide](UI_UX.md#pink-claymorphism) defines the shared palette and interaction states. The [visual references brief](https://chatgpt.com/space/page_aa12feaa28f48191b914ce9c6cab0da5) contains the Investigations mockup.
+Use the product references for workflows and information hierarchy. Apply StratiGraph’s own quiet editor style across desktop views, including settings, dialogs, and feedback states. The [desktop interface guide](UI_UX.md#quiet-editor-style) defines the shared palette and interaction states.
 
 ## Delivery order
 
