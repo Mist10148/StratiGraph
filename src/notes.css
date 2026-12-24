@@ -16,10 +16,12 @@
 .note-page > * {
   max-width: 46rem;
 }
-.note-page h1 {
+.note-page .page-title {
+  padding: 0;
+  font-size: var(--t-xl);
   overflow-wrap: anywhere;
 }
-.note-page h2 {
+.note-page h2:not(.page-title) {
   padding: var(--s4) 0 var(--s1);
 }
 .note-text {

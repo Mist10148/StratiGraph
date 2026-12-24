@@ -243,7 +243,7 @@ export function Explorer({
                   key={`${row.category}${result.file}:${result.entity ?? result.reference?.id ?? "file"}`}
                 >
                   {rows[i - 1]?.category !== row.category && (
-                    <h3>{headings[row.category]}</h3>
+                    <h2>{headings[row.category]}</h2>
                   )}
                   <button
                     className="quiet result"
@@ -438,7 +438,7 @@ function Outline({
   const rows = guide.value?.declarations ?? [];
   return (
     <section className="outline" aria-label={`In ${fileName(hit.path)}`}>
-      <h3>In this file</h3>
+      <h2>In this file</h2>
       {guide.error && <Problem error={guide.error} />}
       {guide.value && !rows.length && (
         <p className="muted">No declarations were found.</p>

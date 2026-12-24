@@ -308,6 +308,9 @@ dialog::backdrop {
   margin: auto;
   padding: var(--s5);
 }
+.page-title {
+  font-size: var(--t-xl);
+}
 .strata {
   width: 8.5rem;
   height: auto;

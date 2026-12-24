@@ -28,10 +28,12 @@
 .wiki-page > :is(p, ul) {
   max-width: 70ch;
 }
-.wiki-page h1 {
+.wiki-page .page-title {
+  padding: 0;
+  font-size: var(--t-xl);
   overflow-wrap: anywhere;
 }
-.wiki-page h2 {
+.wiki-page h2:not(.page-title) {
   padding: var(--s4) 0 var(--s1);
 }
 .wiki-page table {
