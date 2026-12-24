@@ -1,218 +1,211 @@
+/* The panels come from the Explorer, so both screens work the same way. */
 .wiki {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(170px, 225px) minmax(0, 1fr) minmax(
-      215px,
-      285px
-    );
-}
-.wiki-index,
-.wiki-document,
-.wiki-ask {
-  min-width: 0;
-  overflow: auto;
-  padding: 18px;
-  overflow-wrap: anywhere;
-}
-.wiki-index,
-.wiki-ask {
-  background: var(--surface);
-}
-.wiki-document {
-  margin: 0;
-  border-block: 0;
-  border-radius: 0;
-  background: var(--bg);
-  box-shadow: none;
-  border-inline: 1px solid var(--border);
-  padding: clamp(18px, 3vw, 38px);
-}
-.wiki-index,
-.wiki-files,
-.wiki-ask form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  --results: var(--wiki-files, 232px);
+  --uses: var(--wiki-ask, 280px);
 }
 .wiki-files {
-  gap: 3px;
+  overflow: auto;
+  min-height: 7rem;
+  margin-inline: calc(-1 * var(--s2));
+  padding-inline: var(--s2);
 }
 .wiki-files button {
-  justify-content: flex-start;
-  text-align: left;
+  width: 100%;
+  min-height: var(--row);
+  padding: 0 var(--s2);
 }
-.wiki-files button span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.wiki .pager {
+  padding-bottom: var(--s2);
 }
-.wiki-pages,
-.wiki-provenance,
-.wiki-source,
-.wiki-edge {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+.wiki-page {
+  display: block;
+  overflow: auto;
+  padding: var(--s4) clamp(var(--s3), 3cqi, var(--s5));
 }
-.wiki-provenance,
-.wiki-edge span,
-.wiki-document p {
-  color: var(--sub);
+.wiki-page > * {
+  max-width: 60rem;
 }
-.wiki-document h1 {
-  margin: 12px 0;
-  font-size: clamp(22px, 3vw, 36px);
+.wiki-page > :is(p, ul) {
+  max-width: 70ch;
 }
-.wiki-document h2,
-.wiki-ask h2 {
-  font-size: 16px;
+.wiki-page h1 {
+  overflow-wrap: anywhere;
 }
-.wiki-document p,
-.wiki-ask p {
-  line-height: 1.6;
+.wiki-page h2 {
+  padding: var(--s4) 0 var(--s1);
+}
+.wiki-page table {
+  width: 100%;
+}
+.wiki-folder {
+  margin: 0 0 var(--s3);
 }
 .wiki-tabs {
-  margin-top: 18px;
+  max-width: 32rem;
+  margin-block: var(--s4) var(--s2);
 }
-.wiki-edge,
-.wiki-types section {
-  margin-block: 8px;
-  padding: 9px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+.wiki-folders td {
+  width: 45%;
 }
-.wiki-types {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
-  gap: 12px;
+.wiki-from {
+  margin-top: var(--s5);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
 }
-.wiki-types section,
-.wiki-references {
+.wiki-row-actions {
+  text-align: end;
+  white-space: nowrap;
+}
+.wiki-source {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.wiki-type h2 .muted {
+  font-weight: 400;
+}
+.wiki-uses,
+.wiki-pick,
+.claims,
+.wiki-path ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.wiki-uses li {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-}
-.wiki-types section {
-  flex-direction: column;
-}
-.wiki-gemini {
-  border-top: 1px solid var(--border);
-  padding-top: 14px;
-}
-.wiki-call-path {
-  border-inline-start: 2px solid var(--accent);
-  padding-inline-start: 10px;
-  margin-block: 14px;
-}
-.wiki-call-path ol {
-  padding: 0;
-  margin: 0 0 7px;
-}
-.wiki-call-path small {
-  color: var(--sub);
-}
-.gemini-review pre {
-  max-height: 240px;
-  overflow: auto;
-  white-space: pre-wrap;
+  align-items: baseline;
+  gap: 0 var(--s3);
+  padding-block: 0.15rem;
+  border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
-  background: var(--bg);
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  font-size: 12px;
 }
-.wiki-ask textarea {
-  width: 100%;
-  min-height: 85px;
-  font: inherit;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  padding: 8px;
-  border-radius: 8px;
-  resize: vertical;
+.wiki-path {
+  padding-block: var(--s2);
+  border-bottom: 1px solid var(--line);
 }
-.wiki-ask ul {
-  padding: 0;
-  list-style: none;
-}
-.wiki-ask li {
-  margin: 8px 0;
-}
-@media (max-width: 1080px) {
-  .wiki {
-    grid-template-columns: 175px minmax(0, 1fr);
-    overflow: auto;
-  }
-  .wiki-index,
-  .wiki-document,
-  .wiki-ask {
-    overflow: visible;
-  }
-  .wiki-ask {
-    grid-column: 2;
-    border-top: 1px solid var(--border);
-  }
-}
-
-@media (max-width: 580px) {
-  .wiki {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .wiki-index {
-    max-height: 220px;
-    overflow: auto;
-  }
-  .wiki-ask {
-    grid-column: 1;
-  }
-}
-
-.walkthrough-grid {
-  display: grid;
-  grid-template-columns: minmax(140px, 0.65fr) minmax(0, 1.35fr);
-  gap: 12px;
-}
-.walkthrough-outline {
-  padding-inline-start: 24px;
-}
-.walkthrough-outline li {
-  margin-block: 5px;
-}
-.walkthrough-map,
-.walkthrough-map > div {
+.wiki-path li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 0 var(--s2);
 }
-.walkthrough-map svg {
-  color: var(--edge);
+.wiki-path li:nth-child(2) {
+  padding-inline-start: 1.2rem;
 }
-.walkthrough-outline button,
-.walkthrough-map button {
-  white-space: normal;
+.wiki-path li:nth-child(3) {
+  padding-inline-start: 2.4rem;
+}
+.wiki-path li:nth-child(4) {
+  padding-inline-start: 3.6rem;
+}
+.wiki-path p {
+  margin: 0;
+}
+.wiki textarea {
+  width: 100%;
+  resize: vertical;
+}
+.dependents form {
+  display: grid;
+  justify-items: start;
+  gap: var(--s2);
+  margin-bottom: var(--s2);
+}
+.dependents form > .field {
+  width: 100%;
+}
+.wiki-answers {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+}
+.wiki-answers li {
+  padding-block: var(--s2);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.walk-entry {
+  max-width: 24rem;
+}
+/* One line joins the steps, so the list is also the map. */
+.walk-steps {
+  list-style: none;
+  margin: var(--s3) 0;
+  padding: 0;
+}
+.walk-steps li {
+  position: relative;
+  padding-inline-start: 1.4rem;
+}
+.walk-steps li::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0.4rem;
+  width: 2px;
+  background: var(--border);
+}
+.walk-steps li:first-child::before {
+  top: 50%;
+}
+.walk-steps li:last-child::before {
+  bottom: 50%;
+}
+.walk-steps li::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.35rem);
+  left: calc(0.4rem - 0.3rem);
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: var(--raised);
+}
+.walk-steps li:has([aria-current])::after {
+  background: var(--action);
+  border-color: var(--action);
+}
+.walk-steps button {
+  flex-wrap: wrap;
+  gap: 0 var(--s3);
   text-align: start;
 }
-.walkthrough-evidence {
-  padding: 10px;
-  margin-block: 10px;
-  background: var(--surface);
+.walk-steps [aria-current] {
+  background: var(--soft);
+}
+.walk-stop {
+  padding-block: var(--s1);
+}
+.walkthrough .code {
+  height: 15rem;
+  margin-block: var(--s2) var(--s3);
+  border: 1px solid var(--line);
+}
+.gemini {
+  margin-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+.gemini-review pre,
+.export-dialog pre {
+  max-height: 16rem;
+  overflow: auto;
+  margin: 0;
+  padding: var(--s2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--raised);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  font-size: var(--t-s);
 }
-.walkthrough-evidence .code {
-  height: 195px;
-  margin-block: 8px;
-  border-radius: 8px;
+/* Sending sits apart, so it is not pressed instead of Discard. */
+.gemini-choice {
+  justify-content: space-between;
+  margin-top: var(--s3);
 }
-@media (max-width: 1200px) {
-  .walkthrough-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.export-dialog {
+  width: min(44rem, calc(100vw - 2rem));
+}
+.export-dialog pre {
+  max-height: min(24rem, 50vh);
 }

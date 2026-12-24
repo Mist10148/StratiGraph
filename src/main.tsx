@@ -327,7 +327,7 @@ function App() {
             openFile={read}
             remote={p.remote?.url}
             graph={(hit) => {
-              select(hit);
+              if (hit) select(hit);
               go("Architecture");
             }}
           />
