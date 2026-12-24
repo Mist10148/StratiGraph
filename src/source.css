@@ -1,0 +1,106 @@
+/* The source viewer. The 23px line height must equal LINE in source.tsx. */
+@property --picked {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+/* Shows once where the selection landed, then settles. */
+@keyframes arrive {
+  from {
+    --picked: color-mix(in srgb, var(--accent) 45%, var(--soft));
+  }
+}
+.code {
+  --picked: var(--soft);
+  animation: arrive 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: auto;
+  background: var(--raised);
+  font: 0.93rem/23px var(--mono);
+  tab-size: 4;
+}
+.code span {
+  font-size: inherit;
+  color: inherit;
+}
+.line {
+  height: 23px;
+  white-space: pre;
+  width: max-content;
+  min-width: 100%;
+}
+.line i {
+  font-style: normal;
+  display: inline-block;
+  width: 60px;
+  text-align: right;
+  color: var(--sub);
+  padding-right: 18px;
+  user-select: none;
+}
+.code :is(.hljs-keyword, .hljs-meta, .hljs-selector-tag) {
+  color: var(--syntax-keyword);
+}
+.code :is(.hljs-string, .hljs-regexp) {
+  color: var(--syntax-string);
+}
+.code :is(.hljs-number, .hljs-literal) {
+  color: var(--syntax-number);
+}
+.code :is(.hljs-title, .hljs-type, .hljs-built_in) {
+  color: var(--syntax-name);
+}
+.code .hljs-comment {
+  color: var(--sub);
+  font-style: italic;
+}
+.picked {
+  background: var(--picked);
+}
+.code mark {
+  color: inherit;
+  background: none;
+}
+.code mark.exact {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+.pane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+  min-height: 2.8rem;
+  padding: var(--s1) var(--s3);
+}
+.source-dialog {
+  width: min(62rem, calc(100vw - 2rem));
+  height: min(44rem, calc(100dvh - 2rem));
+  padding: 0;
+  overflow: hidden;
+}
+.source-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.source-dialog .code {
+  flex: 1;
+  min-height: 0;
+  border-block: 1px solid var(--line);
+}
+.source-note {
+  margin: 0;
+  max-width: none;
+  padding: var(--s2) var(--s3);
+  font-size: var(--t-s);
+}
+/* The selection has no background here, so a bar marks its lines. */
+@media (forced-colors: active) {
+  .code mark {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+  .code .picked i {
+    border-inline-end: 4px solid Highlight;
+  }
+}

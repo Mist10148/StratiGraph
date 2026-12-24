@@ -1,139 +1,119 @@
-.dashboard-charts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-  gap: 14px;
-  margin-block: 14px;
+.stacked-bar {
+  display: flex;
+  gap: 2px;
+  height: 1.1rem;
 }
-.donut-chart {
+.stacked-bar i {
+  min-width: 4px;
+  flex-basis: 0;
+  background: var(--mark);
+}
+.stacked-bar i:first-child {
+  border-start-start-radius: 3px;
+  border-end-start-radius: 3px;
+}
+.stacked-bar i:last-child {
+  border-start-end-radius: 3px;
+  border-end-end-radius: 3px;
+}
+.stacked-bar i[data-muted="true"] {
+  opacity: 0.3;
+}
+.stacked ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-}
-.donut-chart svg {
-  width: clamp(125px, 25%, 180px);
-  height: auto;
-  aspect-ratio: 1;
-  flex: 0 0 auto;
-}
-.donut-chart circle {
-  fill: none;
-  stroke: var(--chart-color);
-  stroke-width: 12;
-}
-.donut-chart circle[data-muted="true"] {
-  opacity: 0.38;
-}
-.chart-interactive {
-  cursor: pointer;
-}
-.donut-chart .chart-interactive:hover {
-  opacity: 1;
-  stroke-width: 15;
-}
-.donut-chart text,
-.line-chart text {
-  fill: var(--text);
-  font:
-    11px "Segoe UI",
-    sans-serif;
-}
-.donut-chart text {
-  text-anchor: middle;
-}
-.donut-chart .donut-total {
-  font-weight: 700;
-  font-size: 15px;
-}
-.chart-color-0 {
-  --chart-color: #cb498e;
-}
-.chart-color-1 {
-  --chart-color: #36988c;
-}
-.chart-color-2 {
-  --chart-color: #8274d2;
-}
-.chart-color-3 {
-  --chart-color: #c88035;
-}
-.chart-color-4 {
-  --chart-color: #487eab;
-}
-.chart-legend,
-.bar-chart {
+  gap: var(--s1) var(--s5);
   list-style: none;
+  margin: var(--s2) 0 0;
   padding: 0;
+}
+.stacked li:has(button) {
+  margin-inline-start: calc(-1 * var(--s2));
+}
+.stacked li > button {
+  padding: 0 var(--s2);
+}
+.stacked li i {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline-end: 0.35rem;
+  border-radius: 2px;
+  background: var(--mark);
+}
+.stacked li button i {
   margin: 0;
-  display: grid;
-  gap: 5px;
 }
-.chart-legend {
-  flex: 1 1 180px;
-}
-.legend-entry,
-.bar-entry {
+.bar-cell {
   display: grid;
+  grid-template-columns: minmax(3rem, 1fr) 4.6rem;
   align-items: center;
-  gap: 8px;
-  text-align: start;
-  width: 100%;
-  min-width: 0;
+  gap: var(--s2);
 }
-.legend-entry {
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+.bar-cell i {
+  justify-self: end;
+  width: var(--bar);
+  min-width: 1px;
+  height: 0.55rem;
+  border-radius: 2px;
+  background: var(--action);
 }
-.legend-entry i {
-  width: 10px;
-  height: 10px;
-  background: var(--chart-color);
-  border-radius: 50%;
+.bar-cell i.hatch {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--border) 0 1px,
+    transparent 1px 5px
+  );
 }
-.bar-entry {
-  grid-template-columns: minmax(0, 1fr) minmax(80px, 42%);
-  padding: 4px 6px;
-}
-.bar-label {
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-.bar-value {
-  isolation: isolate;
-  position: relative;
+.bar-cell span {
   text-align: end;
-  padding: 4px 7px;
-  border-radius: 5px;
-  background: var(--surface);
-}
-.bar-value::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--bar-size);
-  border-radius: inherit;
-  background: var(--soft);
-  border-block-end: 2px solid var(--accent);
-  z-index: -1;
 }
 .line-chart {
+  display: block;
   width: 100%;
+  max-width: 46rem;
   height: auto;
-  aspect-ratio: 600 / 158;
-  max-height: 240px;
+  overflow: visible;
+}
+.line-chart text {
+  fill: var(--sub);
+  font-size: 11px;
+}
+.line-chart .chart-value {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  paint-order: stroke;
+  stroke: var(--raised);
+  stroke-width: 5px;
 }
 .chart-axis line {
-  stroke: var(--border);
+  stroke: var(--line);
 }
 .trend-line {
-  stroke: var(--accent);
+  stroke: var(--action);
   stroke-width: 2;
 }
 .line-chart circle {
-  fill: var(--accent);
-  stroke: var(--surface);
+  fill: var(--action);
+  stroke: var(--raised);
   stroke-width: 1.5px;
 }
-.line-chart .chart-interactive:hover {
-  stroke: var(--text);
-  stroke-width: 2.5px;
+.line-chart .chart-hit {
+  fill: transparent;
+  stroke: transparent;
+}
+.line-chart .chart-hit[role="button"] {
+  cursor: pointer;
+}
+.line-chart .chart-hit:focus-visible {
+  outline: none;
+  stroke: var(--accent);
+  stroke-width: 2px;
+}
+@media (forced-colors: active) {
+  .stacked i,
+  .bar-cell i {
+    forced-color-adjust: none;
+  }
 }

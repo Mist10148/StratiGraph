@@ -23,9 +23,9 @@ Treat the selected repository, imported artifacts and model output as untrusted 
 | Datasets, embeddings and models | Separate private artifacts with provenance | Inspect, disable or delete separately |
 | Structural data | Reference names, candidates, hashes, metrics and local suppression reasons, parse metadata, normalized token kind IDs and similarity pairs in SQLite | Rescan or remove the index. Avoid sensitive text in reasons. |
 | Graph performance | Up to 80 recent measurements in webview memory, scoped to repository and snapshot. Includes the mode, stage, elapsed time, outcome, and visible file and link counts. | Close the app to discard session samples. Samples stay local and contain no paths or source text. |
-| Historical snapshot data | Up to eight commit-indexed snapshots containing commit IDs, paths, hashes and derived records in the same local SQLite index | Remove index or let older historical snapshots expire. Text is read from local Git objects on demand. |
+| Historical snapshot data | Up to eight commit-indexed snapshots containing commit IDs, paths, hashes and derived records in the same local SQLite index | Remove saved results or let older historical snapshots expire. Text is read from local Git objects on demand. |
 | Tracked GitHub data | Active revision and local index, cached supported source files, and last selected repository and branch in application data. Fine-grained token in Windows Credential Manager | Disconnect to stop tracking and remove the saved token. Remove the index to also clear cached source |
-| Investigations | User-authored questions, findings, links and snapshot-bound citation coordinates in the repository's local database | Delete the individual investigation. Removing the index retains notes and leaves its citations unavailable. |
+| Notes | User-authored questions, findings, links and snapshot-bound citation coordinates in the repository's local database | Delete the individual note. Removing saved results retains notes and leaves its citations unavailable. |
 | Exported reports | User-selected destination | Preview included fields and redact sensitive content |
 
 Explain which artifacts will remain before deleting an index. Never delete source files. User-created exports may outlive the index.
@@ -46,7 +46,7 @@ An answer contains generated claims with citation IDs. The app rejects unknown c
 
 ## Workbench exports
 
-The walkthrough preview shows the exact plain-text file before saving. It contains relative paths, declaration and call names, source coordinates, snapshot and revision identifiers, and coverage limits. Review those identifiers before sharing. Exports omit source excerpts and are written to a new file outside the analyzed root. Investigations and their attached evidence stay local.
+The walkthrough preview shows the exact plain-text file before saving. It contains relative paths, declaration and call names, source coordinates, snapshot and revision identifiers, and coverage limits. Review those identifiers before sharing. Exports omit source excerpts and are written to a new file outside the analyzed root. Notes and their attached sources stay local.
 
 ## Optional explanations in M6
 

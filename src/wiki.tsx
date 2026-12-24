@@ -1,16 +1,32 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   BookOpen,
   ChevronLeft,
   ChevronRight,
-  FileCode2,
-  GitBranch,
+  ExternalLink,
+  FileSearch,
   Network,
   Search,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { api, Source, type Hit, type Report } from "./main";
-import { Evidence, type Context, type Site } from "./structure";
+import {
+  api,
+  count,
+  fileName,
+  plural,
+  useKept,
+  useLatest,
+  useRequest,
+  type Context,
+  type Hit,
+  type Report,
+  type Site,
+} from "./core";
+import { BarCell } from "./charts";
+import { PaneTabs, Splitter } from "./panes";
+import { Evidence, Source, SourceButton } from "./source";
+import { Caution, Known, Path, Problem, Status } from "./ui";
+import "./explorer.css";
 import "./wiki.css";
 
 type Index = {
@@ -54,52 +70,29 @@ type Preview = {
 };
 type Answer = { claims: { text: string; citations: number[] }[] };
 
-function useWiki<T>(ctx: Context, operation: string, args: object | null) {
-  const [loaded, setLoaded] = useState<{
-    key: string;
-    value?: T;
-    error?: string;
-  }>();
-  const signature = args === null ? null : JSON.stringify(args);
-  const { repo, snapshot } = ctx;
-  const key = JSON.stringify([repo, snapshot, operation, signature]);
-  useEffect(() => {
-    if (signature === null) return;
-    let active = true;
-    api<T>(repo, operation, { snapshot, ...JSON.parse(signature) }).then(
-      (value) => {
-        if (active) setLoaded({ key, value });
-      },
-      (reason) => {
-        if (active) setLoaded({ key, error: String(reason) });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [repo, snapshot, operation, signature, key]);
-  return loaded?.key === key ? loaded : { value: undefined, error: undefined };
-}
+const kindOf = (hit: Hit) => (hit.symbol?.kind ?? "file").replace("_", " ");
+/** Calls on a returned value have no name of their own. */
+const nameOf = (site: Site) => site.name || "a returned value";
+const isCode = (hit: Hit) =>
+  hit.path.endsWith(".rs") &&
+  ["function", "method", "test"].includes(hit.symbol?.kind ?? "");
 
 function SourceLink({
   hit,
   ctx,
-  remote,
-  revision,
+  github,
 }: {
   hit: Hit;
   ctx: Context;
-  remote?: string;
-  revision?: string;
+  github: boolean;
 }) {
   const symbol = hit.symbol;
-  const [error, warn] = useState("");
   return (
     <span className="wiki-source">
       <Evidence
         ctx={ctx}
         path={hit.path}
-        label={symbol?.qualified ?? "View file source"}
+        label={symbol?.qualified ?? fileName(hit.path)}
         site={{
           source: hit.file,
           name: symbol?.qualified ?? hit.path,
@@ -109,22 +102,41 @@ function SourceLink({
           status: "Observed",
         }}
       />
-      {remote && revision && (
-        <button
-          onClick={() => {
-            warn("");
-            api(ctx.repo, "open_github_source", {
-              snapshot: ctx.snapshot,
-              file: hit.file,
-              line: symbol?.span.line ?? null,
-            }).catch((reason) => warn(String(reason)));
-          }}
-        >
-          GitHub source
-        </button>
-      )}
-      {error && <span role="alert">{error}</span>}
+      {github && <GithubButton hit={hit} ctx={ctx} />}
     </span>
+  );
+}
+
+function GithubButton({
+  hit,
+  ctx,
+  text,
+}: {
+  hit: Hit;
+  ctx: Context;
+  text?: boolean;
+}) {
+  const [error, warn] = useState("");
+  const name = `Open ${hit.symbol?.name ?? fileName(hit.path)} on GitHub`;
+  return (
+    <>
+      <button
+        className={text ? undefined : "quiet icon"}
+        aria-label={text ? undefined : name}
+        title={name}
+        onClick={() => {
+          warn("");
+          api(ctx.repo, "open_github_source", {
+            snapshot: ctx.snapshot,
+            file: hit.file,
+            line: hit.symbol?.span.line ?? null,
+          }).catch((reason) => warn(String(reason)));
+        }}
+      >
+        <ExternalLink aria-hidden="true" /> {text && "Open on GitHub"}
+      </button>
+      {error && <Problem error={error} />}
+    </>
   );
 }
 
@@ -215,55 +227,107 @@ function Gemini({
     setPhase("idle");
   }
 
+  // Focus lands on the heading, so Enter can never send by accident.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const shown = review?.id;
+  const before = useRef(shown);
+  useEffect(() => {
+    if (shown !== undefined) heading.current?.focus();
+    else if (before.current !== undefined) opener.current?.focus();
+    before.current = shown;
+  }, [shown]);
+  const bytes = review && new TextEncoder().encode(review.preview.body).length;
   return (
-    <div className="wiki-gemini">
-      <button
-        disabled={phase !== "idle" || (!!review && !answer)}
-        onClick={() => void propose()}
-      >
-        Preview Gemini request
-      </button>
-      {phase === "preview" && <p role="status">Preparing source evidence…</p>}
-      {error && <p role="alert">{error}</p>}
+    <section className="gemini">
+      <h3>Explain with Gemini</h3>
+      {!review && (
+        <p className="muted">
+          Optional. You see the exact text first, and nothing is sent until you
+          approve it.
+        </p>
+      )}
+      {(!review || answer) && (
+        <button
+          ref={opener}
+          disabled={phase !== "idle"}
+          onClick={() => void propose()}
+        >
+          Preview Gemini request
+        </button>
+      )}
+      {phase === "preview" && (
+        <p role="status" className="muted">
+          Preparing the text…
+        </p>
+      )}
+      {error && <Problem error={error} />}
       {review && !answer && (
         <div className="gemini-review">
-          <h3>Review before sending</h3>
-          <p>{review.preview.model}</p>
-          <p>{review.preview.destination}</p>
-          <p>
-            {new TextEncoder().encode(review.preview.body).length} of 12,000
-            request bytes · {review.preview.evidence.length} declarations.
-            File-only matches and sensitive paths are omitted. Signatures may be
-            redacted. One request, 30-second timeout.
-          </p>
+          <h4 ref={heading} tabIndex={-1}>
+            Review before sending
+          </h4>
+          <dl className="facts">
+            <div>
+              <dt>Goes to</dt>
+              <dd>
+                <code>{review.preview.destination}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Model</dt>
+              <dd>{review.preview.model}</dd>
+            </div>
+            <div>
+              <dt>Size</dt>
+              <dd>{count(bytes!)} of 12,000 bytes</dd>
+            </div>
+            <div>
+              <dt>Declarations</dt>
+              <dd>{count(review.preview.evidence.length)}</dd>
+            </div>
+          </dl>
+          <p>This is exactly what would be sent:</p>
           <pre tabIndex={0} aria-label="Exact request payload">
             {review.preview.body}
           </pre>
-          <p>
-            This sends the question and the source details shown above to
-            Google.
+          <p className="muted">
+            File-only matches and sensitive paths are left out. Signatures may
+            be redacted. It is one request and stops after 30 seconds.
           </p>
-          <div className="row">
+          <Caution title="This leaves your computer.">
+            The question and the source details above go to Google.
+          </Caution>
+          <div className="row gemini-choice">
             <button onClick={cancel}>
               {phase === "sending" ? "Cancel request" : "Discard"}
             </button>
             <button
-              className="primary"
+              type="button"
               disabled={phase === "sending"}
               onClick={() => void send()}
             >
               Approve and send
             </button>
           </div>
-          {phase === "sending" && <p role="status">Waiting for Gemini…</p>}
+          {phase === "sending" && (
+            <p role="status" className="muted">
+              Waiting for Gemini…
+            </p>
+          )}
         </div>
       )}
       {answer && review && (
         <>
-          <h3>Gemini answer</h3>
-          <p>{review.preview.model} · Generated interpretation</p>
+          <h4>Gemini answer</h4>
+          <p>
+            <Known as="predicted">Generated</Known>{" "}
+            <span className="muted">
+              by {review.preview.model}. Check it against the source.
+            </span>
+          </p>
           {answer.claims.length ? (
-            <ul>
+            <ul className="claims">
               {answer.claims.map((claim, index) => (
                 <li key={index}>
                   <p>{claim.text}</p>
@@ -275,11 +339,11 @@ function Gemini({
               ))}
             </ul>
           ) : (
-            <p>Gemini could not answer from the supplied evidence.</p>
+            <p>Gemini could not answer from what it was given.</p>
           )}
         </>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -298,10 +362,10 @@ function WalkthroughExport({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const args = { file: entry.file, entity: entry.entity, route };
-  const preview = useWiki<string>(
-    ctx,
+  const preview = useRequest<string>(
+    ctx.repo,
     "walkthrough_preview",
-    open ? args : null,
+    open ? { ...args, snapshot: ctx.snapshot } : null,
   );
   async function save() {
     setSaving(true);
@@ -314,7 +378,7 @@ function WalkthroughExport({
       });
       if (saved) {
         dialog.current?.close();
-        setMessage("Walkthrough exported.");
+        setMessage("Saved.");
       }
     } catch (reason) {
       setError(String(reason));
@@ -332,11 +396,11 @@ function WalkthroughExport({
           dialog.current?.showModal();
         }}
       >
-        Preview text export
+        Export as text
       </button>
       {message && <p role="status">{message}</p>}
       <dialog
-        className="gemini-review"
+        className="export-dialog"
         ref={dialog}
         aria-labelledby="walkthrough-export-title"
         onClose={() => setOpen(false)}
@@ -344,16 +408,18 @@ function WalkthroughExport({
           if (saving) e.preventDefault();
         }}
       >
-        <h2 id="walkthrough-export-title">Export this walkthrough path</h2>
+        <h2 id="walkthrough-export-title">Export this walkthrough</h2>
         {preview.error || error ? (
-          <p role="alert">{preview.error || error}</p>
+          <Problem error={preview.error || error} />
         ) : null}
         {preview.value ? (
-          <pre tabIndex={0}>{preview.value}</pre>
+          <pre tabIndex={0} aria-label="Text to save">
+            {preview.value}
+          </pre>
         ) : (
-          !preview.error && <p role="status">Preparing preview...</p>
+          !preview.error && <p role="status">Preparing the text…</p>
         )}
-        <div className="row">
+        <div className="row dialog-actions">
           <button disabled={saving} onClick={() => dialog.current?.close()}>
             Cancel
           </button>
@@ -379,16 +445,29 @@ function Walkthrough({
   ctx: Context;
   explore: (hit: Hit) => void;
 }) {
-  const result = useWiki<WalkthroughResult>(ctx, "walkthrough", {
+  const result = useRequest<WalkthroughResult>(ctx.repo, "walkthrough", {
+    snapshot: ctx.snapshot,
     file: entry.file,
     entity: entry.entity,
   });
-  const [route, setRoute] = useState(0);
+  const [chosen, setRoute] = useState<number>();
   const [step, setStep] = useState(0);
-  if (result.error) return <p role="alert">{result.error}</p>;
-  if (!result.value) return <p role="status">Loading Rust walkthrough...</p>;
+  if (!result.value)
+    return <Status request={result} label="Following the calls…" />;
+  // Start with a call that leads somewhere, when there is one.
+  const route =
+    chosen ??
+    Math.max(
+      0,
+      result.value.paths.findIndex(({ steps }) => steps[0].target_path),
+    );
   const path = result.value.paths[route];
-  if (!path) return <p>No indexed calls from this declaration.</p>;
+  if (!path)
+    return (
+      <p>
+        The scan found no calls inside <code>{entry.symbol?.qualified}</code>.
+      </p>
+    );
   const active = path.steps[step];
   const hit = {
     file: active.site.source,
@@ -399,96 +478,111 @@ function Walkthrough({
     (candidate) => candidate.file === active.site.target,
   );
   return (
-    <section className="walkthrough" aria-label="Rust walkthrough">
-      <h2>{entry.symbol?.qualified}</h2>
-      <p>
-        Static call sites from snapshot #{ctx.snapshot}. Paths stop at branches,
-        unknown targets, cycles, or the four-call limit.
+    <section className="walkthrough" aria-label="Walkthrough">
+      <p className="muted">
+        What <code>{entry.symbol?.qualified}</code> calls, read from the source.
+        The code was not run, so the order at run time is not known.
       </p>
-      <div className="walkthrough-grid">
-        <div>
-          <label>
-            Entry calls
-            <select
-              value={route}
-              onChange={(e) => {
-                setRoute(Number(e.target.value));
-                setStep(0);
-              }}
+      <label className="field walk-entry">
+        Start at the call to
+        <select
+          value={route}
+          onChange={(e) => {
+            setRoute(Number(e.target.value));
+            setStep(0);
+          }}
+        >
+          {result.value.paths.map(({ steps }, i) => (
+            <option key={steps[0].site.id} value={i}>
+              {nameOf(steps[0].site)}, line {steps[0].site.span.line}
+            </option>
+          ))}
+        </select>
+      </label>
+      {result.value.truncated && (
+        <p className="limit">Only the first 12 calls can be chosen.</p>
+      )}
+      <ol className="walk-steps">
+        {path.steps.map(({ site, path }, i) => (
+          <li key={site.id}>
+            <button
+              className="quiet"
+              aria-current={step === i ? "step" : undefined}
+              onClick={() => setStep(i)}
             >
-              {result.value.paths.map(({ steps }, i) => (
-                <option key={steps[0].site.id} value={i}>
-                  {steps[0].site.name} at line {steps[0].site.span.line}
-                </option>
-              ))}
-            </select>
-          </label>
-          {result.value.truncated && <p>Showing the first 12 entry calls.</p>}
-          <ol className="walkthrough-outline">
-            {path.steps.map(({ site }, i) => (
-              <li key={site.id}>
-                <button
-                  aria-current={step === i ? "step" : undefined}
-                  onClick={() => setStep(i)}
-                >
-                  {site.name} <span>Line {site.span.line}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          <p>{path.stop}</p>
-          <WalkthroughExport
-            key={route}
+              <b>{nameOf(site)}</b>
+              <span className="muted">
+                {fileName(path)}, line {site.span.line}
+              </span>
+            </button>
+          </li>
+        ))}
+        <li className="walk-stop muted">{path.stop}</li>
+      </ol>
+      <h3>
+        Step {step + 1}: call to <code>{nameOf(active.site)}</code>
+      </h3>
+      <p>
+        <Path path={active.path} />{" "}
+        <Known as={target ? "derived" : "unresolved"}>
+          {active.site.status}
+        </Known>
+      </p>
+      <Source {...ctx} hit={hit} />
+      {!target && (
+        <p className="muted">
+          {active.site.reason || "The target is not available."}
+        </p>
+      )}
+      <div className="row">
+        {path.steps.length > 1 && (
+          <>
+            <button disabled={!step} onClick={() => setStep(step - 1)}>
+              Previous step
+            </button>
+            <button
+              disabled={step + 1 >= path.steps.length}
+              onClick={() => setStep(step + 1)}
+            >
+              Next step
+            </button>
+          </>
+        )}
+        <button onClick={() => explore(hit)}>
+          <FileSearch aria-hidden="true" /> Open in Explorer
+        </button>
+        {target && active.target_path && (
+          <SourceButton
+            className=""
             ctx={ctx}
-            entry={entry}
-            route={route}
+            label="Show what it calls"
+            note={`Declaration, resolved target, rule ${active.site.rule}`}
+            hit={{
+              file: target.file,
+              path: active.target_path,
+              symbol: {
+                name: target.symbol,
+                qualified: target.symbol,
+                kind: "Declaration",
+                span: target.span,
+              },
+            }}
           />
-        </div>
-        <div className="walkthrough-detail">
-          <div className="walkthrough-map" aria-label="Static call map">
-            {path.steps.map(({ site }, i) => (
-              <div key={site.id}>
-                <ArrowRight aria-hidden="true" />
-                <button aria-pressed={step === i} onClick={() => setStep(i)}>
-                  {site.name}
-                </button>
-              </div>
-            ))}
-          </div>
-          <div className="walkthrough-evidence">
-            <h3>Call site</h3>
-            <p>
-              {active.path} · Line {active.site.span.line} ·{" "}
-              {active.site.status}
-            </p>
-            <Source {...ctx} hit={hit} />
-            <div className="row">
-              <button onClick={() => explore(hit)}>
-                <FileCode2 /> Open call site
-              </button>
-              {target && active.target_path && (
-                <Evidence
-                  ctx={ctx}
-                  path={active.target_path}
-                  label={"Target: " + target.symbol}
-                  site={{
-                    source: target.file,
-                    name: target.symbol,
-                    kind: "Declaration",
-                    rule: active.site.rule,
-                    status: "Resolved target",
-                    span: target.span,
-                  }}
-                />
-              )}
-            </div>
-            {!target && <p>{active.site.reason || "Target unavailable."}</p>}
-          </div>
-        </div>
+        )}
+        <WalkthroughExport key={route} ctx={ctx} entry={entry} route={route} />
       </div>
     </section>
   );
 }
+
+const panes = [
+  ["results", "Files"],
+  ["source", "Page"],
+  ["uses", "Ask"],
+] as const;
+type Pane = (typeof panes)[number][0];
+const tabs = ["Reference", "Types", "Call paths", "Walkthrough"] as const;
+type Tab = (typeof tabs)[number];
 
 export function Wiki({
   graph,
@@ -499,328 +593,177 @@ export function Wiki({
   updating,
   ...ctx
 }: Context & {
-  graph: (hit: Hit) => void;
+  graph: (hit?: Hit) => void;
   file?: Hit;
   chooseFile: (hit?: Hit) => void;
   openFile: (hit: Hit) => void;
   remote?: string;
   updating: boolean;
 }) {
-  const [packagePath, choosePackage] = useState<string>();
-  const [page, move] = useState(0);
-  const [tab, chooseTab] = useState<
-    "Reference" | "Types" | "Sequence" | "Walkthrough"
-  >("Reference");
-  const [draft, write] = useState("");
-  const [question, ask] = useState("");
-  const index = useWiki<Index>(ctx, "wiki", {
-    package: packagePath ?? null,
-    page,
+  const frame = useRef<HTMLDivElement>(null);
+  const [pane, setPane] = useState<Pane>("source");
+  const [place, setPlace] = useKept("wiki-place:" + ctx.repo, {
+    folder: undefined as string | undefined,
+    page: 0,
   });
-  const guide = useWiki<Guide>(
-    ctx,
-    "wiki_file",
-    file ? { file: file.file } : null,
-  );
-  const answers = useWiki<Hit[]>(
-    ctx,
+  const [tab, chooseTab] = useKept<Tab>("wiki-tab:" + ctx.repo, "Reference");
+  const [draft, write] = useKept("wiki-draft:" + ctx.repo, "");
+  const [question, ask] = useKept("wiki-question:" + ctx.repo, "");
+  const { snapshot } = ctx;
+  const index = useRequest<Index>(ctx.repo, "wiki", {
+    snapshot,
+    package: place.folder ?? null,
+    page: place.page,
+  });
+  const list = useLatest(index.value, `${ctx.repo}:${snapshot}`);
+  const answers = useRequest<Hit[]>(
+    ctx.repo,
     "wiki_search",
-    question ? { question } : null,
+    question ? { snapshot, question } : null,
   );
-  const revision = index.value?.revision;
-  const report = index.value?.report;
-  const declarations = guide.value?.declarations ?? [];
-  const types = declarations.filter((hit) =>
-    [
-      "struct",
-      "enum",
-      "trait",
-      "class",
-      "interface",
-      "type",
-      "type_alias",
-      "union",
-    ].includes(hit.symbol?.kind ?? ""),
-  );
+  const github = !!remote && !!list?.revision;
   const showSource = (hit: Hit) => (
     <SourceLink
       key={`${hit.file}-${hit.entity}`}
       hit={hit}
       ctx={ctx}
-      remote={remote}
-      revision={revision}
+      github={github}
     />
   );
+  const openPage = (hit: Hit | undefined, next: Tab = "Reference") => {
+    chooseFile(hit);
+    chooseTab(next);
+    setPane("source");
+  };
   return (
-    <div className="wiki">
-      <nav className="wiki-index" aria-label="Wiki navigation">
-        <button aria-pressed={!file} onClick={() => chooseFile(undefined)}>
-          <BookOpen /> Repository guide
-        </button>
-        <label htmlFor="wiki-directory">Directory</label>
-        <select
-          id="wiki-directory"
-          value={packagePath === undefined ? "*" : `/${packagePath}`}
-          onChange={(e) => {
-            choosePackage(
-              e.target.value === "*" ? undefined : e.target.value.slice(1),
-            );
-            chooseFile(undefined);
-            move(0);
-          }}
+    <div className="explorer wiki" data-pane={pane} ref={frame}>
+      <PaneTabs panes={panes} value={pane} onChange={setPane} />
+      <nav className="results" aria-label="Wiki pages">
+        <button
+          className="quiet"
+          aria-pressed={!file}
+          onClick={() => openPage(undefined)}
         >
-          <option value="*">All indexed files</option>
-          {index.value?.packages.map(({ path, files }) => (
-            <option key={path} value={`/${path}`}>
-              {path || "Root"} ({files})
-            </option>
-          ))}
-        </select>
-        {index.value?.more_packages && (
-          <small>Showing the first 80 directories.</small>
+          <BookOpen aria-hidden="true" /> Repository guide
+        </button>
+        <label className="field">
+          Folder
+          <select
+            value={place.folder === undefined ? "*" : `/${place.folder}`}
+            onChange={(e) =>
+              setPlace({
+                folder:
+                  e.target.value === "*" ? undefined : e.target.value.slice(1),
+                page: 0,
+              })
+            }
+          >
+            <option value="*">All files</option>
+            {list?.packages.map(({ path, files }) => (
+              <option key={path} value={`/${path}`}>
+                {path || "Top level"} ({count(files)})
+              </option>
+            ))}
+          </select>
+        </label>
+        {list?.more_packages && (
+          <p className="limit">Only the first 80 folders are listed.</p>
         )}
-        <div className="wiki-files">
-          {index.value?.files.map((hit) => (
+        <div className="wiki-files" aria-busy={index.loading}>
+          {list?.files.map((hit) => (
             <button
               key={hit.file}
-              title={hit.path}
+              className="quiet"
               aria-pressed={file?.file === hit.file}
-              onClick={() => {
-                chooseFile(hit);
-                chooseTab("Reference");
-              }}
+              onClick={() => openPage(hit)}
             >
-              <FileCode2 />
-              <span>{hit.path}</span>
+              <Path path={hit.path} />
             </button>
           ))}
         </div>
-        <div className="wiki-pages">
-          <button
-            aria-label="Previous files"
-            disabled={!page}
-            onClick={() => move(page - 1)}
-          >
-            <ChevronLeft />
-          </button>
-          <span>Page {page + 1}</span>
-          <button
-            aria-label="Next files"
-            disabled={!index.value?.more_files}
-            onClick={() => move(page + 1)}
-          >
-            <ChevronRight />
-          </button>
-        </div>
-      </nav>
-      <article className="wiki-document">
-        <p className="wiki-provenance">
-          <GitBranch />{" "}
-          {revision
-            ? `Commit ${revision.slice(0, 12)}`
-            : `Snapshot #${ctx.snapshot}`}{" "}
-          {updating && "· Updating"}
-        </p>
-        {index.error && <p role="alert">{index.error}</p>}
-        {!index.value && !index.error && (
-          <p role="status">Loading repository guide…</p>
-        )}
-        {!file && report && (
-          <>
-            <h1>Repository guide</h1>
-            <p>
-              {report.indexed} indexed files · {report.symbols} declarations ·{" "}
-              {index.value?.unresolved} unresolved reference sites
-            </p>
-            <p>
-              Choose a directory or file to see its declarations, dependencies,
-              and statically observed calls.
-            </p>
-            <h2>Coverage</h2>
-            <ul>
-              {Object.entries(report.languages ?? {}).map(
-                ([language, stats]) => (
-                  <li key={language}>
-                    {language} · {stats.files} files · {stats.symbols}{" "}
-                    declarations · {stats.syntax_errors} syntax errors
-                  </li>
-                ),
-              )}
-            </ul>
-            {report.truncated && (
-              <p>
-                Index limits were reached. Some files are missing from this
-                guide.
-              </p>
-            )}
-            <p>{index.value?.producer}</p>
+        {(place.page > 0 || list?.more_files) && (
+          <div className="pager">
             <button
-              disabled={!index.value?.files.length}
-              onClick={() =>
-                index.value?.files[0] && graph(index.value.files[0])
-              }
+              className="quiet icon"
+              aria-label="Previous files"
+              disabled={!place.page}
+              onClick={() => setPlace({ ...place, page: place.page - 1 })}
             >
-              <Network /> Browse architecture
+              <ChevronLeft aria-hidden="true" />
             </button>
-          </>
-        )}
-        {file && (
-          <>
-            <h1>{file.path.split("/").pop()}</h1>
-            <p>{file.path}</p>
-            <button onClick={() => graph(file)}>
-              <Network /> Open architecture map
+            <span className="muted" role="status">
+              Page {place.page + 1}
+            </span>
+            <button
+              className="quiet icon"
+              aria-label="Next files"
+              disabled={!list?.more_files}
+              onClick={() => setPlace({ ...place, page: place.page + 1 })}
+            >
+              <ChevronRight aria-hidden="true" />
             </button>
-            <div className="row">
-              {showSource(file)}
-              <button onClick={() => openFile(file)}>
-                <FileCode2 /> Open in Explorer
-              </button>
-            </div>
-            <div className="tabs wiki-tabs">
-              {(["Reference", "Types", "Sequence", "Walkthrough"] as const).map(
-                (item) => (
-                  <button
-                    key={item}
-                    aria-pressed={item === tab}
-                    onClick={() => chooseTab(item)}
-                  >
-                    {item}
-                  </button>
-                ),
-              )}
-            </div>
-            {guide.error && <p role="alert">{guide.error}</p>}
-            {!guide.value && !guide.error && (
-              <p role="status">Loading file guide…</p>
-            )}
-            {tab === "Walkthrough" &&
-              (file.entity && file.path.endsWith(".rs") ? (
-                <Walkthrough
-                  key={file.entity}
-                  ctx={ctx}
-                  entry={file}
-                  explore={openFile}
-                />
-              ) : (
-                <p>
-                  Select a Rust declaration from the Reference tab or Explorer
-                  to start a walkthrough.
-                </p>
-              ))}
-            {guide.value && tab === "Reference" && (
-              <>
-                <h2>Declarations</h2>
-                <div className="wiki-references">
-                  {declarations.map((hit) => (
-                    <div key={hit.entity}>
-                      {showSource(hit)}
-                      {hit.path.endsWith(".rs") && (
-                        <button
-                          onClick={() => {
-                            chooseFile(hit);
-                            chooseTab("Walkthrough");
-                          }}
-                        >
-                          Walk through {hit.symbol?.name}
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                {!declarations.length && (
-                  <p>No indexed declarations in this file.</p>
-                )}
-                <h2>References</h2>
-                {guide.value.links.map(({ site, path, target_path }) => (
-                  <div className="wiki-edge" key={site.id}>
-                    <Evidence
-                      site={site}
-                      path={path}
-                      ctx={ctx}
-                      label={site.name}
-                    />
-                    <span>
-                      {site.kind} → {target_path ?? site.status}
-                    </span>
-                  </div>
-                ))}
-                {!guide.value.links.length && (
-                  <p>No indexed reference sites in this file.</p>
-                )}
-              </>
-            )}
-            {guide.value && tab === "Types" && (
-              <>
-                <h2>Type declarations</h2>
-                <div className="wiki-types">
-                  {types.map((hit) => (
-                    <section key={hit.entity}>
-                      <small>{hit.symbol?.kind}</small>
-                      {showSource(hit)}
-                      {declarations
-                        .filter((child) =>
-                          child.symbol?.qualified.startsWith(
-                            `${hit.symbol?.qualified}::`,
-                          ),
-                        )
-                        .slice(0, 12)
-                        .map(showSource)}
-                    </section>
-                  ))}
-                </div>
-                {!types.length && (
-                  <p>No indexed class or type declarations in this file.</p>
-                )}
-                <p>
-                  Shows declared types and observed nesting. Inheritance and
-                  dynamic dispatch coverage depend on the language adapter.
-                </p>
-              </>
-            )}
-            {guide.value && tab === "Sequence" && (
-              <>
-                <h2>Static call paths</h2>
-                <p>
-                  Follow resolved call sites across files. Paths stop at a
-                  branch, cycle, unresolved target, or the four-step limit. This
-                  view describes possible calls from source, with runtime order
-                  unknown.
-                </p>
-                {guide.value.call_paths.map(({ steps, stop }) => (
-                  <section className="wiki-call-path" key={steps[0].site.id}>
-                    <ol>
-                      {steps.map(({ site, path, target_path }) => (
-                        <li className="wiki-edge" key={site.id}>
-                          <strong>{site.owner || "File scope"}</strong>
-                          <span aria-hidden="true">→</span>
-                          <Evidence
-                            site={site}
-                            path={path}
-                            ctx={ctx}
-                            label={site.name}
-                          />
-                          <span>{target_path ?? site.status}</span>
-                        </li>
-                      ))}
-                    </ol>
-                    <small>{stop}</small>
-                  </section>
-                ))}
-                {!guide.value.call_paths.length && (
-                  <p>No indexed call sites in this file.</p>
-                )}
-                {guide.value.links.filter(({ site }) => site.kind === "Calls")
-                  .length > 12 && <p>Showing the first 12 call paths.</p>}
-              </>
-            )}
-            {(guide.value?.more_declarations || guide.value?.more_links) && (
-              <p>Showing up to 100 declarations and references per file.</p>
-            )}
-          </>
+          </div>
         )}
-      </article>
-      <section className="wiki-ask" aria-label="Ask the wiki">
+      </nav>
+      <Splitter
+        label="Width of the file list"
+        name="wiki-files"
+        frame={frame}
+        side="left"
+        initial={232}
+        min={180}
+        max={420}
+      />
+      <section className="reader wiki-page" aria-label="Page">
+        <Status
+          request={{ ...index, loading: index.loading && !list }}
+          label="Opening the guide…"
+        />
+        {file ? (
+          <FilePage
+            key={file.file}
+            ctx={ctx}
+            file={file}
+            tab={tab}
+            chooseTab={chooseTab}
+            walk={(hit) => openPage(hit, "Walkthrough")}
+            graph={graph}
+            openFile={openFile}
+            showSource={showSource}
+            github={github}
+          />
+        ) : (
+          list && (
+            <Guidebook
+              index={list}
+              folder={place.folder}
+              choose={(folder) => {
+                setPlace({ folder, page: 0 });
+                setPane("results");
+              }}
+              graph={() => graph(undefined)}
+            />
+          )
+        )}
+        <p className="muted wiki-from">
+          Written from{" "}
+          {list?.revision
+            ? `commit ${list.revision.slice(0, 12)}`
+            : `snapshot #${snapshot}`}
+          , using only what the scan found.
+          {updating && " A new scan is running."}
+        </p>
+      </section>
+      <Splitter
+        label="Width of the questions"
+        name="wiki-ask"
+        frame={frame}
+        side="right"
+        initial={280}
+        min={240}
+        max={560}
+      />
+      <section className="dependents" aria-label="Ask the wiki">
         <h2>Ask the wiki</h2>
         <form
           onSubmit={(e) => {
@@ -828,70 +771,490 @@ export function Wiki({
             ask(draft.trim());
           }}
         >
-          <label htmlFor="wiki-question">Question about this snapshot</label>
-          <textarea
-            id="wiki-question"
-            value={draft}
-            onChange={(e) => {
-              write(e.target.value);
-              if (e.target.value.trim() !== question) ask("");
-            }}
-            maxLength={300}
-            placeholder="Where is the project indexed?"
-          />
+          <label className="field">
+            Question or name to look for
+            <textarea
+              value={draft}
+              onChange={(e) => {
+                write(e.target.value);
+                if (e.target.value.trim() !== question) ask("");
+              }}
+              maxLength={300}
+              rows={3}
+              placeholder="Where is the project indexed?"
+            />
+          </label>
           <button type="submit" disabled={!draft.trim()}>
-            <Search /> Find evidence
+            <Search aria-hidden="true" /> Find in the project
           </button>
         </form>
-        {answers.error && <p role="alert">{answers.error}</p>}
-        {question && !answers.value && !answers.error && (
-          <p role="status">Looking for evidence…</p>
+        {question ? (
+          <Status request={answers} label="Looking…" />
+        ) : (
+          <p className="muted">
+            This searches names and paths on your computer. Nothing is sent
+            anywhere.
+          </p>
         )}
-        {answers.value &&
-          (answers.value.length ? (
-            <>
-              <p role="status">
-                Snapshot #{ctx.snapshot} · Local search returned{" "}
-                {answers.value.filter((hit) => hit.symbol).length} declaration
-                matches and {answers.value.filter((hit) => !hit.symbol).length}{" "}
-                path matches for “{question}”.
-              </p>
-              <p>
-                Showing up to eight matches. These establish locations only.
-                Runtime behavior is unknown.
-              </p>
-              <ul>
-                {answers.value.map((hit, i) => (
-                  <li key={`${hit.file}-${hit.entity}`}>
-                    [{i + 1}]{" "}
+        {answers.value && !answers.value.length && (
+          <p role="status">
+            Nothing matches. Try the name of a file or a function.
+          </p>
+        )}
+        {!!answers.value?.length && (
+          <>
+            <h3 role="status">
+              {plural(answers.value.length, "match", "matches")}
+            </h3>
+            <ol className="wiki-answers">
+              {answers.value.map((hit) => (
+                <li key={`${hit.file}-${hit.entity}`}>
+                  <button className="link" onClick={() => openPage(hit)}>
+                    {hit.symbol ? (
+                      <b>{hit.symbol.qualified}</b>
+                    ) : (
+                      <Path path={hit.path} />
+                    )}
+                  </button>
+                  <div className="muted">
                     {hit.symbol
-                      ? `${hit.symbol.kind} at line ${hit.symbol.span.line}`
-                      : "Indexed file"}{" "}
-                    <button
-                      onClick={() => {
-                        chooseFile(hit);
-                        chooseTab("Reference");
-                      }}
-                    >
-                      {hit.path}
-                    </button>
-                    {showSource(hit)}
+                      ? `${kindOf(hit)} in ${hit.path}`
+                      : "matched by its path"}
+                  </div>
+                  <SourceButton
+                    ctx={ctx}
+                    hit={hit}
+                    note={hit.symbol ? "Declaration, observed" : "Indexed file"}
+                    label={
+                      hit.symbol
+                        ? `Show line ${hit.symbol.span.line}`
+                        : "Show the file"
+                    }
+                  />
+                  {github && <GithubButton hit={hit} ctx={ctx} />}
+                </li>
+              ))}
+            </ol>
+            <p className="muted">
+              At most eight matches. They say where something is, not what it
+              does when it runs.
+            </p>
+            <Gemini
+              key={question}
+              ctx={ctx}
+              question={question}
+              showSource={showSource}
+            />
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Guidebook({
+  index,
+  folder,
+  choose,
+  graph,
+}: {
+  index: Index;
+  folder?: string;
+  choose: (folder: string) => void;
+  graph: () => void;
+}) {
+  const { report } = index;
+  const most = Math.max(1, ...index.packages.map(({ files }) => files));
+  return (
+    <>
+      <h2 className="page-title">Repository guide</h2>
+      <p>
+        {plural(report.indexed, "file")} and{" "}
+        {plural(report.symbols, "declaration")}. Choose a folder, then a file,
+        to see what it declares, what it uses and which calls it makes.
+      </p>
+      <div className="row">
+        <button disabled={!index.files.length} onClick={graph}>
+          <Network aria-hidden="true" /> See the map
+        </button>
+      </div>
+      {report.truncated && (
+        <Caution title="Some files are missing.">
+          The scan reached a limit.
+        </Caution>
+      )}
+      <h2>Folders</h2>
+      <table className="wiki-folders">
+        <thead>
+          <tr>
+            <th scope="col">Folder</th>
+            <th scope="col" className="num">
+              Files
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {index.packages.map(({ path, files }) => (
+            <tr key={path}>
+              <th scope="row">
+                <button
+                  className="link"
+                  aria-pressed={folder === path}
+                  onClick={() => choose(path)}
+                >
+                  {path || "Top level"}
+                </button>
+              </th>
+              <td className="num">
+                <BarCell value={files} most={most} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {index.more_packages && (
+        <p className="limit">Only the first 80 folders are listed.</p>
+      )}
+      <h2>What the guide can know</h2>
+      <ul className="plain">
+        {Object.entries(report.languages ?? {}).map(([language, stats]) => (
+          <li key={language}>
+            {language}: {plural(stats.files, "file")},{" "}
+            {plural(stats.symbols, "declaration")},{" "}
+            {plural(stats.syntax_errors, "syntax error")}
+          </li>
+        ))}
+        <li>
+          {plural(index.unresolved, "use")} could not be followed to a
+          declaration.
+        </li>
+      </ul>
+      <p className="muted">Made with {index.producer}.</p>
+    </>
+  );
+}
+
+function FilePage({
+  ctx,
+  file,
+  tab,
+  chooseTab,
+  walk,
+  graph,
+  openFile,
+  showSource,
+  github,
+}: {
+  ctx: Context;
+  file: Hit;
+  tab: Tab;
+  chooseTab: (tab: Tab) => void;
+  walk: (hit: Hit) => void;
+  graph: (hit: Hit) => void;
+  openFile: (hit: Hit) => void;
+  showSource: (hit: Hit) => ReactNode;
+  github: boolean;
+}) {
+  const request = useRequest<Guide>(ctx.repo, "wiki_file", {
+    snapshot: ctx.snapshot,
+    file: file.file,
+  });
+  const guide = request.value;
+  const folder = file.path.slice(0, -fileName(file.path).length);
+  return (
+    <>
+      <h2 className="page-title">{fileName(file.path)}</h2>
+      <p className="muted wiki-folder">{folder || "Top level"}</p>
+      <div className="row">
+        <button className="primary" onClick={() => openFile(file)}>
+          <FileSearch aria-hidden="true" /> Read source
+        </button>
+        <button onClick={() => graph(file)}>
+          <Network aria-hidden="true" /> Show on the map
+        </button>
+        {github && <GithubButton hit={file} ctx={ctx} text />}
+      </div>
+      <div className="segments wiki-tabs" role="group" aria-label="Part">
+        {tabs.map((item) => (
+          <button
+            key={item}
+            aria-pressed={item === tab}
+            onClick={() => chooseTab(item)}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+      {tab === "Walkthrough" &&
+        (file.entity && file.path.endsWith(".rs") ? (
+          <Walkthrough
+            key={file.entity}
+            ctx={ctx}
+            entry={file}
+            explore={openFile}
+          />
+        ) : file.path.endsWith(".rs") ? (
+          <>
+            <p>Choose a function to follow its calls step by step.</p>
+            <ul className="wiki-pick">
+              {guide?.declarations.filter(isCode).map((hit) => (
+                <li key={hit.entity}>
+                  <button className="link" onClick={() => walk(hit)}>
+                    {hit.symbol!.qualified}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p>Walkthroughs only work for Rust, where calls can be followed.</p>
+        ))}
+      <Status request={request} label="Opening the page…" />
+      {guide && tab === "Reference" && (
+        <Reference
+          ctx={ctx}
+          guide={guide}
+          chosen={file.entity}
+          walk={walk}
+          github={github}
+        />
+      )}
+      {guide && tab === "Types" && (
+        <Types guide={guide} showSource={showSource} />
+      )}
+      {guide && tab === "Call paths" && <Calls ctx={ctx} guide={guide} />}
+      {(guide?.more_declarations || guide?.more_links) &&
+        tab !== "Walkthrough" && (
+          <p className="limit">
+            Only the first 100 declarations and uses of a file are listed.
+          </p>
+        )}
+    </>
+  );
+}
+
+function Reference({
+  ctx,
+  guide,
+  chosen,
+  walk,
+  github,
+}: {
+  ctx: Context;
+  guide: Guide;
+  chosen?: number;
+  walk: (hit: Hit) => void;
+  github: boolean;
+}) {
+  const found = guide.links.filter(({ target_path }) => target_path);
+  const lost = guide.links.filter(({ target_path }) => !target_path);
+  return (
+    <>
+      <h2>
+        Declarations{" "}
+        <span className="muted">{count(guide.declarations.length)}</span>
+      </h2>
+      {guide.declarations.length ? (
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Kind</th>
+                <th scope="col" className="num">
+                  Line
+                </th>
+                <th scope="col">
+                  <span className="visually-hidden">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {guide.declarations.map((hit) => (
+                <tr
+                  key={hit.entity}
+                  className={hit.entity === chosen ? "selected-row" : undefined}
+                >
+                  <th scope="row">
+                    <SourceButton
+                      ctx={ctx}
+                      hit={hit}
+                      note="Declaration, observed"
+                      label={hit.symbol?.qualified}
+                    />
+                  </th>
+                  <td>{kindOf(hit)}</td>
+                  <td className="num">{hit.symbol?.span.line}</td>
+                  <td className="wiki-row-actions">
+                    {isCode(hit) && (
+                      <button
+                        className="link"
+                        aria-label={`Walk through ${hit.symbol?.name}`}
+                        onClick={() => walk(hit)}
+                      >
+                        Walk through
+                      </button>
+                    )}
+                    {github && <GithubButton hit={hit} ctx={ctx} />}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p>The scan found no declarations in this file.</p>
+      )}
+      <h2>
+        What it uses <span className="muted">{count(found.length)}</span>
+      </h2>
+      {found.length ? (
+        <Uses ctx={ctx} links={found} />
+      ) : (
+        <p className="muted">No use was followed to a declaration.</p>
+      )}
+      {!!lost.length && (
+        <details className="fold">
+          <summary>
+            Uses that could not be followed{" "}
+            <span className="muted">{count(lost.length)}</span>
+          </summary>
+          <Uses ctx={ctx} links={lost} />
+        </details>
+      )}
+    </>
+  );
+}
+
+function Uses({ ctx, links }: { ctx: Context; links: Link[] }) {
+  return (
+    <ul className="wiki-uses">
+      {links.map(({ site, path, target_path }) => (
+        <li key={site.id}>
+          <Evidence site={site} path={path} ctx={ctx} label={nameOf(site)} />
+          <span className="muted">
+            {site.kind.toLowerCase()}
+            {target_path
+              ? `, in ${target_path}`
+              : `, ${site.reason || site.status}`}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const typeKinds = [
+  "struct",
+  "enum",
+  "trait",
+  "class",
+  "interface",
+  "type",
+  "type_alias",
+  "union",
+];
+function Types({
+  guide,
+  showSource,
+}: {
+  guide: Guide;
+  showSource: (hit: Hit) => ReactNode;
+}) {
+  const types = guide.declarations.filter((hit) =>
+    typeKinds.includes(hit.symbol?.kind ?? ""),
+  );
+  return (
+    <>
+      {types.map((hit) => {
+        const inside = guide.declarations.filter((child) =>
+          child.symbol?.qualified.startsWith(`${hit.symbol?.qualified}::`),
+        );
+        return (
+          <section key={hit.entity} className="wiki-type">
+            <h2>
+              {showSource(hit)} <span className="muted">{kindOf(hit)}</span>
+            </h2>
+            {inside.length ? (
+              <ul className="wiki-uses">
+                {inside.slice(0, 12).map((child) => (
+                  <li key={child.entity}>
+                    {showSource(child)}
+                    <span className="muted">{kindOf(child)}</span>
                   </li>
                 ))}
               </ul>
-              <Gemini
-                key={question}
-                ctx={ctx}
-                question={question}
-                showSource={showSource}
-              />
-            </>
-          ) : (
-            <p>
-              No matching evidence in this snapshot. Try a file name or symbol.
-            </p>
-          ))}
-      </section>
-    </div>
+            ) : (
+              <p className="muted">Nothing is declared inside it.</p>
+            )}
+            {inside.length > 12 && (
+              <p className="limit">
+                Showing the first 12 of {count(inside.length)}.
+              </p>
+            )}
+          </section>
+        );
+      })}
+      {!types.length && <p>The scan found no types in this file.</p>}
+      <p className="muted">
+        Only declared types and what is written inside them. Inheritance and
+        calls chosen at run time depend on the language.
+      </p>
+    </>
+  );
+}
+
+function Calls({ ctx, guide }: { ctx: Context; guide: Guide }) {
+  const found = guide.call_paths.filter(({ steps }) => steps[0].target_path);
+  const lost = guide.call_paths.filter(({ steps }) => !steps[0].target_path);
+  return (
+    <>
+      <p className="muted">
+        Calls this file could make, followed into other files. A path stops at a
+        branch, a loop, an unknown target or after four calls. The order at run
+        time is not known.
+      </p>
+      {found.map(({ steps, stop }) => (
+        <section key={steps[0].site.id} className="wiki-path">
+          <h3>
+            <code>{steps[0].site.owner || "The file itself"}</code>
+          </h3>
+          <ol>
+            {steps.map(({ site, path, target_path }) => (
+              <li key={site.id}>
+                <ArrowRight aria-hidden="true" />
+                <Evidence
+                  site={site}
+                  path={path}
+                  ctx={ctx}
+                  label={nameOf(site)}
+                />
+                <span className="muted">
+                  {target_path ? `in ${target_path}` : "unresolved"}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="muted">{stop}</p>
+        </section>
+      ))}
+      {!guide.call_paths.length ? (
+        <p>The scan found no calls in this file.</p>
+      ) : (
+        !found.length && <p>None of the listed calls could be followed.</p>
+      )}
+      {!!lost.length && (
+        <details className="fold" open={!found.length}>
+          <summary>
+            Calls that could not be followed{" "}
+            <span className="muted">{count(lost.length)}</span>
+          </summary>
+          <Uses ctx={ctx} links={lost.map(({ steps }) => steps[0])} />
+        </details>
+      )}
+      {guide.links.filter(({ site }) => site.kind === "Calls").length > 12 && (
+        <p className="limit">Only the first 12 calls are followed.</p>
+      )}
+    </>
   );
 }

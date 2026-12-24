@@ -1,0 +1,404 @@
+/* The frame around every screen. */
+html,
+body,
+#root {
+  height: 100%;
+}
+.app {
+  height: 100%;
+  display: grid;
+  grid-template:
+    "rail top" auto
+    "rail main" minmax(0, 1fr)
+    "rail status" auto / 12rem minmax(0, 1fr);
+}
+.app > main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--surface);
+  border-block: 1px solid var(--line);
+}
+.app > main:focus-visible,
+h1:focus-visible {
+  outline: none;
+}
+/* The screen takes the height the messages above it leave free. */
+.app > main > :not(.problem, .notice, h1) {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.app > main > .problem {
+  margin: var(--s2) var(--s3);
+  flex: none;
+}
+.notice {
+  margin: 0;
+  max-width: none;
+  padding: var(--s2) var(--s4);
+  color: var(--warn);
+  border-bottom: 1px solid var(--line);
+}
+.logo {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: var(--text);
+}
+.logo-shift {
+  fill: var(--accent);
+}
+.rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s3) var(--s2);
+  overflow: auto;
+  scrollbar-width: thin;
+  border-inline-end: 1px solid var(--line);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 0 var(--s2) var(--s1);
+  font-weight: 650;
+}
+.rail-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.rail-group:last-child {
+  margin-top: auto;
+}
+.rail-group > span {
+  padding: 0 var(--s2) 0.15rem;
+  color: var(--sub);
+  font-size: var(--t-s);
+}
+.rail button {
+  min-height: 2rem;
+  padding: 0 var(--s2);
+  white-space: nowrap;
+}
+.rail button:disabled,
+.tabbar button:disabled {
+  border-color: transparent;
+}
+.top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 0.35rem var(--s3);
+  min-width: 0;
+}
+.project {
+  min-width: 0;
+  white-space: nowrap;
+}
+.project strong {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 18rem;
+}
+.find {
+  flex: 1 1 14rem;
+  max-width: 31rem;
+  min-width: 0;
+  margin-inline: auto;
+  color: var(--sub);
+}
+.find span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+kbd {
+  font: inherit;
+  font-size: var(--t-s);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0 0.35rem;
+  white-space: nowrap;
+}
+.top-actions {
+  display: flex;
+  align-items: center;
+}
+.scan {
+  white-space: nowrap;
+}
+.status {
+  grid-area: status;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s4);
+  min-height: 1.9rem;
+  padding: 0.15rem var(--s3);
+  color: var(--sub);
+  font-size: var(--t-s);
+}
+.status-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text);
+}
+.status-state svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--green);
+}
+.status.failed .status-state,
+.status.failed .status-state svg {
+  color: var(--danger);
+  font-weight: 600;
+}
+.status button {
+  min-height: 1.75rem;
+  padding: 0 var(--s2);
+  color: var(--text);
+}
+.status button svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: min(24rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 1rem);
+  overflow: auto;
+  padding: var(--s1);
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: var(--shade);
+}
+.menu button {
+  display: flex;
+  width: 100%;
+}
+.menu button.two-line {
+  display: grid;
+  gap: 0;
+  padding-block: var(--s2);
+}
+.menu .two-line span,
+.menu-note {
+  color: var(--sub);
+  font-size: var(--t-s);
+}
+.menu-note {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.tabbar {
+  display: none;
+}
+.palette {
+  margin-top: 10vh;
+  width: min(38rem, calc(100vw - 1.5rem));
+  max-height: 76vh;
+  padding: 0;
+  background: var(--raised);
+}
+.palette[open] {
+  display: flex;
+  flex-direction: column;
+}
+.palette .search {
+  margin: var(--s3);
+}
+.palette ul {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--s2) var(--s2);
+}
+.palette h3 {
+  padding: var(--s2) var(--s2) 0.15rem;
+  color: var(--sub);
+  font-size: var(--t-s);
+  font-weight: 500;
+}
+.palette [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--control);
+  padding: 0 var(--s2);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.palette [role="option"] > b {
+  overflow-wrap: anywhere;
+}
+.palette [role="option"] .path-name {
+  margin-inline-start: auto;
+}
+.palette [role="option"] > .path-name:first-child {
+  margin-inline-start: 0;
+}
+.palette [aria-selected="true"] {
+  background: var(--soft);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.palette > p {
+  margin: 0;
+  padding: var(--s2) var(--s4);
+  font-size: var(--t-s);
+  border-top: 1px solid var(--line);
+}
+dialog.narrow {
+  width: min(32rem, calc(100vw - 2rem));
+}
+.stack {
+  display: grid;
+  gap: var(--s3);
+}
+.field {
+  display: grid;
+  gap: var(--s1);
+  min-width: 0;
+}
+.field > :is(input, select, textarea) {
+  width: 100%;
+}
+.row.end {
+  justify-content: flex-end;
+}
+.search {
+  position: relative;
+}
+.search svg {
+  position: absolute;
+  inset: 0 auto 0 0.65rem;
+  margin-block: auto;
+  color: var(--sub);
+  pointer-events: none;
+}
+.search input {
+  width: 100%;
+  padding-inline-start: 2.2rem;
+}
+@media (max-width: 1000px) {
+  .app {
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+  }
+  .rail {
+    padding-inline: 0.35rem;
+    gap: var(--s2);
+  }
+  .rail button,
+  .rail .brand {
+    justify-content: center;
+    padding: 0;
+  }
+  .rail .brand span,
+  .rail-group > span {
+    display: none;
+  }
+  .rail button span,
+  .scan span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .scan {
+    width: var(--control);
+    padding: 0;
+    justify-content: center;
+  }
+  .status-resolved {
+    display: none;
+  }
+}
+@media (max-width: 1000px) and (max-height: 560px) {
+  .rail {
+    gap: 0.3rem;
+    padding-block: var(--s2);
+  }
+  .rail button {
+    min-height: 1.75rem;
+  }
+}
+@media (max-width: 600px) {
+  .app {
+    grid-template:
+      "top" auto
+      "main" minmax(0, 1fr)
+      "status" auto
+      "tabs" auto / minmax(0, 1fr);
+  }
+  .rail,
+  .project .muted,
+  .project > svg:first-child,
+  .find kbd,
+  .status-time {
+    display: none;
+  }
+  .tabbar {
+    grid-area: tabs;
+    display: flex;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .tabbar > button {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    min-height: 3.5rem;
+    padding: 0;
+    border-radius: 0;
+    font-size: 0.8rem;
+  }
+  .tabbar-current {
+    background: var(--soft);
+    font-weight: 600;
+  }
+  .project {
+    flex: none;
+    padding-inline: var(--s2);
+  }
+  .project strong {
+    max-width: 5.5rem;
+  }
+  .find {
+    flex-basis: 4rem;
+  }
+  .top {
+    gap: var(--s1);
+    padding-inline: var(--s2);
+  }
+}
+@media (max-width: 600px) and (max-height: 420px) {
+  .tabbar > button {
+    min-height: 2.2rem;
+  }
+  .tabbar > button > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

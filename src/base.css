@@ -1,0 +1,430 @@
+/* Shared controls and text. Screens add layout only. */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  accent-color: var(--action);
+  scrollbar-color: var(--border) transparent;
+}
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  line-height: 1.25;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+h1 {
+  font-size: var(--t-xl);
+}
+h2 {
+  font-size: var(--t-l);
+}
+h3,
+h4 {
+  font-size: var(--t-m);
+}
+h4 {
+  color: var(--sub);
+  font-weight: 500;
+}
+p {
+  margin: var(--s1) 0 var(--s3);
+  max-width: 72ch;
+}
+.muted,
+small {
+  color: var(--sub);
+}
+small {
+  font-size: var(--t-s);
+}
+code,
+pre,
+.mono {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-height: var(--control);
+  padding: 0 var(--s3);
+  max-width: 100%;
+}
+input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+  margin: 0;
+  flex: none;
+}
+textarea {
+  padding-block: var(--s2);
+  resize: vertical;
+  min-height: 5.5rem;
+}
+::placeholder {
+  color: var(--sub);
+  opacity: 1;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  cursor: pointer;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+button:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--hover);
+}
+button:is(:disabled, [aria-disabled="true"]),
+:is(input, select, textarea):disabled {
+  color: var(--sub);
+  border-style: dashed;
+  background: transparent;
+  cursor: default;
+}
+button.primary:not(:disabled) {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
+  font-weight: 600;
+}
+button.primary:hover:not(:disabled) {
+  background: var(--action-hover);
+}
+button.danger:not(:disabled) {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+button.danger.primary:not(:disabled) {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+button.quiet {
+  border-color: transparent;
+  background: transparent;
+}
+button.quiet:hover:not(:disabled) {
+  background: var(--hover);
+}
+button.icon {
+  width: var(--control);
+  padding: 0;
+  justify-content: center;
+}
+button.link {
+  min-height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+}
+button.link:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+}
+button:is([aria-pressed="true"], [aria-current]):not(.primary) {
+  background: var(--soft);
+  font-weight: 600;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+button.primary:focus-visible {
+  outline-offset: 2px;
+}
+summary {
+  cursor: pointer;
+  min-height: 1.85rem;
+  padding: var(--s1) 0;
+  overflow-wrap: anywhere;
+}
+label {
+  color: var(--text);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+th,
+td {
+  padding: var(--s1) var(--s3) var(--s1) 0;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: middle;
+}
+thead th {
+  color: var(--sub);
+  font-weight: 500;
+  font-size: var(--t-s);
+  white-space: nowrap;
+}
+tbody th {
+  font-weight: 400;
+}
+:is(th, td).num {
+  text-align: end;
+  white-space: nowrap;
+}
+:is(th, td):last-child {
+  padding-inline-end: 0;
+}
+mark {
+  background: var(--soft);
+  color: inherit;
+}
+dialog {
+  width: min(46rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: var(--s5);
+  overflow: auto;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shade);
+}
+dialog::backdrop {
+  background: var(--backdrop);
+}
+.row,
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.spacer {
+  flex: 1;
+}
+.path-name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s2);
+  min-width: 0;
+  max-width: 100%;
+}
+.path-name b {
+  flex: none;
+  max-width: 100%;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.path-name span {
+  color: var(--sub);
+  font-size: var(--t-s);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--t-s);
+  white-space: nowrap;
+  color: var(--sub);
+}
+.tag svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+.tag.observed {
+  color: var(--green);
+}
+.tag.unresolved,
+.tag.inferred,
+.tag.predicted {
+  color: var(--warn);
+}
+.caution {
+  display: flex;
+  gap: var(--s2);
+  margin: 0;
+  color: var(--sub);
+}
+.caution svg {
+  color: var(--warn);
+  margin-top: 0.15rem;
+}
+.caution b {
+  color: var(--text);
+  font-weight: 600;
+}
+.limit {
+  color: var(--warn);
+}
+.problem {
+  display: flex;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  margin-block: var(--s2);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+}
+.problem > svg {
+  color: var(--danger);
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.problem > div {
+  min-width: 0;
+}
+.problem p {
+  margin: var(--s1) 0 var(--s2);
+}
+.problem code {
+  display: block;
+}
+.empty {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: var(--s2);
+  max-width: 34rem;
+  margin: auto;
+  padding: var(--s5);
+}
+.page-title {
+  font-size: var(--t-xl);
+}
+.strata {
+  width: 8.5rem;
+  height: auto;
+  margin-bottom: var(--s2);
+}
+.strata .slab {
+  fill: var(--surface);
+  stroke: var(--border);
+}
+.strata .slab.on {
+  fill: var(--soft);
+  stroke: var(--accent);
+}
+.strata .trace {
+  fill: none;
+  stroke: var(--action);
+  stroke-width: 2;
+}
+.strata circle {
+  fill: var(--action);
+}
+.empty p {
+  margin: 0;
+  color: var(--sub);
+}
+.skip-workspace {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 20;
+  padding: var(--s3);
+  background: var(--raised);
+  color: var(--accent);
+  transform: translateY(-120%);
+}
+.skip-workspace:focus {
+  transform: none;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Panels that open on request arrive from just below, and never delay a click. */
+dialog[open],
+[popover]:popover-open {
+  transition:
+    opacity 140ms ease-out,
+    translate 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@starting-style {
+  dialog[open],
+  [popover]:popover-open {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+label:has(> [type="checkbox"]) {
+  min-height: 1.75rem;
+}
+/* Fingers need room. A mouse keeps the compact sizes. */
+@media (pointer: coarse) {
+  :root {
+    --control: 44px;
+    --row: 44px;
+  }
+  :is(button, summary, select, input):not(
+    .treemap *,
+    [type="checkbox"],
+    [type="radio"],
+    #fits
+  ) {
+    min-height: 44px;
+  }
+  button.icon:not(#fits) {
+    min-width: 44px;
+  }
+  label:has(> [type="checkbox"]) {
+    min-height: 44px;
+  }
+  summary {
+    align-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  button:is([aria-current], [aria-pressed="true"]) {
+    border-color: Highlight;
+  }
+  :focus-visible {
+    outline-color: Highlight;
+  }
+  .hatch,
+  button.primary:not(:disabled) {
+    forced-color-adjust: none;
+  }
+}

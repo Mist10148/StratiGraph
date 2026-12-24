@@ -306,7 +306,7 @@ See the [expanded model card](../docs/M5_HOLDOUT.md) for the new lineage holdout
 
 ## Repository workbench
 
-**Goal** — Help a developer trace a feature, review a revision, and inspect a metric in the same repository workspace. See the [workbench plan](../docs/WORKBENCH_PLAN.md) for research and [desktop guide](../docs/UI_UX.md#planned-repository-workbench) for interaction details.
+**Goal** — Help a developer trace a feature, review a revision, and inspect a metric in the same repository workspace. See the [workbench plan](../docs/WORKBENCH_PLAN.md) for research and [desktop guide](../docs/UI_UX.md#the-screens) for interaction details.
 
 Use the [side-by-side product screenshots](https://chatgpt.com/space/page_aa12feaa28f48191b914ce9c6cab0da5) to review the planned views. The three telemetry categories are reference examples. This phase schedules repository statistics and Git visualizations.
 
@@ -314,7 +314,7 @@ Use the [side-by-side product screenshots](https://chatgpt.com/space/page_aa12fe
 
 - [x] Use the existing Wiki, Explorer and Architecture views to preserve repository, snapshot, selected symbol or file, and source context. Verify repo switching, refresh during inspection, and returning from the evidence panel.
 - [x] Add bounded path, symbol kind, and language filters. Distinguish exact indexed definitions and resolved references from text matches. Verify keyboard-only selection, narrow-window layout, focus return, and both themes.
-- [x] Apply shared [pink claymorphism styles](../docs/UI_UX.md#pink-claymorphism) to the desktop shell, existing views, Settings, dialogs, and workflow states. Reuse them in new workbench views as they land. Verify control and text contrast, visible keyboard focus, disabled and selected states, and text scaling in both themes.
+- [x] Apply shared pink claymorphism styles, since replaced by the [quiet editor style](../docs/UI_UX.md#quiet-editor-style), to the desktop shell, existing views, Settings, dialogs, and workflow states. Reuse them in new workbench views as they land. Verify control and text contrast, visible keyboard focus, disabled and selected states, and text scaling in both themes.
 - [ ] Review the Google Code Wiki and DeepWiki reference screens for guide navigation and the GitDiagram and Windsurf Codemaps screens for map-to-source navigation. Test that someone can switch from a guide to the relevant map and return to the same source selection.
 
 ### WB.02 Rust entry-point walkthroughs
@@ -454,6 +454,17 @@ DX.01–DX.04 cover FR-06, FR-09 and FR-31–33. The code under test ended at `3
 - `npm run tauri build -- --no-bundle` passed with a separate Cargo target directory. The standalone WebView2 window exercised both themes, exact source selection, plain wheel and Ctrl + wheel behavior, keyboard zoom and reset, wiki links, types and call paths, a local edit that published a new wiki, and a Gemini preview discarded before sending.
 - `cargo test -p strata github::tests::public_github_end_to_end -- --ignored` passed on the public `rust-lang/log` repository. The Windows window also opened and indexed that default branch, displayed the pinned commit and opened cached source. An unexpected GitHub URL host was rejected and the window recovered. The public test connection and cache were removed afterward.
 - A live private GitHub repository and an approved live Gemini response were unavailable for verification. Remote branch advances and live credential revocation remain unverified. Local refresh and cancellation used labeled fixtures.
+
+### Interface redesign
+
+The redesign covers the desktop side of FR-06, FR-09 and FR-31 to FR-39. It changes no engine behavior, commands or stored data. One expression was reworded and one test module moved in the engine to satisfy a newer Clippy. No task above was newly ticked. Checked on 2026-12-25 on Windows x64 (build 26300) with a debug build of the desktop app, under a separate app identifier, on a clone of this repository and four small synthetic projects.
+
+- `npm test` (22 tests), `npm run build`, `git diff --check`, `cargo fmt --all -- --check`, `cargo check --workspace --locked`, `cargo clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked` (54 passed, 1 ignored because it needs the network) passed.
+- Six flows worked with real mouse events, then with keyboard events only: cancel a rescan and keep using the old results, find a symbol and return from its evidence to the same place, trace a file and compare two commits, open a file from Metrics, write, link and delete a note, and warn about a changed file without highlighting it.
+- All ten screens were measured at 320, 373 × 255, 390 (touch), 760 × 520, 768 (touch) and 1190 × 780, and looked at in 1440 × 900 and 1920 × 1080. No page scrolled sideways, no target was under 24 px, and none under 44 px with touch. Text contrast on solid backgrounds was at least 4.70:1 in both themes. High contrast and reduced motion were emulated.
+- The built app loaded both bundled fonts and blocked an outside image. Its JavaScript grew from 384 kB to 441 kB (119 to 137 kB compressed) and its CSS from 26 kB to 37 kB (7 to 9 kB compressed). New parts include the command palette, resizable panels and the named map. `d3-force` was removed.
+- [Screens and states](../docs/design/SCREENS.md) says which states were real and which were simulated.
+- Not checked: a screen reader, real touch hardware, Windows display scaling and real high contrast mode, native file windows, a live GitHub project, a trained model, and a sent Gemini request.
 
 ### Template
 

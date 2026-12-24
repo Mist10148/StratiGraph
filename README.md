@@ -30,34 +30,32 @@ The unsigned NSIS preview uses the installed WebView2 Runtime or downloads it du
 
 1. Choose **Open folder** and select a local folder containing supported source files. Review the scan limits and excluded names in **Settings**.
 2. Select **Start scan**. Overview reports indexed files, declarations, skipped entries and syntax diagnostics.
-3. Open **Explorer**. Use Names, Paths, or Resolved references. Search by relative path or qualified name, such as `Store::source` in this repository. Filter by path, language, or declaration kind. Select a result to see its source or exact indexed span.
-4. StratiGraph refreshes an indexed local project after changes while it is selected. Use **Refresh** to check immediately or **Rescan** for a full build. Cancelling leaves the previous snapshot searchable. Reopen the same folder after restart to load its index.
-5. Select **File graph** from a result or open **Architecture**. Choose a node, adjust direction and link type, then expand. Zoom with Ctrl + scroll or focus the map and press `+` or `-`. Press `0` to reset. Choose **All matching results** to page through files and resolved links beyond the visible graph and open their source evidence.
-6. Open **Analysis** to inspect cycle paths and unresolved calls. Filter by path, rule, severity or certainty. Confirm the finding scope and enter a reason to suppress it. Choose **Include suppressed** to restore it. New suppressions expire if the rule or its evidence changes. Review similarity candidates using both file links and the Jaccard score.
+3. Open **Explorer** or press **Ctrl + K**. Search names, files or references by relative path or qualified name, such as `Store::source` in this repository, and filter by path, language or kind. Selecting a result shows its exact source, with **What depends on this** beside it. Direct and further users are listed separately, and each opens the line that proves it. **Trace options** changes the snapshot, number of steps and result limit. Files that often change together have their own section.
+4. StratiGraph refreshes an indexed local project after changes while it is selected. Use **Refresh** in the scan menu to check immediately or **Rescan** for a full build. Cancelling leaves the previous snapshot searchable. Reopen the same folder after restart to load its index.
+5. Select **Show on map** or open **Architecture**. The map puts files on the left that use files on the right. **Around one file** shows what uses a file and what it uses, one step at a time. **List** pages through every matching file and link. Zoom with Ctrl + scroll or the `+` and `-` keys, and press `0` to fit.
+6. Open **Findings** for import loops and similar Rust code. Uses that the scan could not follow are listed separately, as limits of the scan. Filter by path, severity or how a finding is known. **Hide this finding** asks for a reason, and **Show hidden ones** brings it back. A hidden finding returns if its rule or evidence changes.
+7. Open **History** to read a bounded Git history, index commits and compare two of them. Review coverage, files, declarations, links, import loops and size changes. Source opened from a commit shows that commit's bytes.
 
-7. Open **Impact** or use the button beside a file in Explorer. Choose an indexed snapshot and trace direct and transitive consumers. Expand a path to open its source evidence. Historical co-change has its own list.
-8. Open **Evolution** to inspect a bounded Git history and index two commits for comparison. Select the base and head snapshots to review coverage, files, declarations, edges, cycles and metric changes. Historical evidence opens the indexed commit's bytes.
-
-Older indexes preserve search. Rescan after upgrading to create current structural data. The current workbench upgrades indexes to schema 6. Use a schema 6 build after upgrade. Indexes live under `%LOCALAPPDATA%\app.stratigraph.desktop\indexes`. Settings → **Remove index** deletes that project's snapshot records while retaining settings, investigation notes, and source. Removed snapshots can leave saved citations unavailable. The database can retain allocated space. For test commands see [Contributing](CONTRIBUTING.md).
+Older indexes preserve search. Rescan after upgrading to create current structural data. The current workbench upgrades indexes to schema 6. Use a schema 6 build after upgrade. Indexes live under `%LOCALAPPDATA%\app.stratigraph.desktop\indexes`. Settings → **Remove saved results** deletes that project's snapshot records while retaining settings, notes, and source. Removed snapshots can leave saved citations unavailable. The database can retain allocated space. For test commands see [Contributing](CONTRIBUTING.md).
 
 ## Repository wiki and GitHub tracking
 
 Open **Wiki** after indexing to browse a repository guide, file references, declared types, and static call paths. Follow source links to the indexed lines or open the Architecture map for a selected file. The wiki shows its snapshot and updates when a replacement index completes. Ask the wiki to find local evidence by file or symbol name.
 
-To follow a GitHub repository, choose **Open GitHub**, paste its `https://github.com/owner/repository` URL, and enter a branch or leave it blank to use the default branch. A private repository requires a fine-grained GitHub token with read access to that repository’s contents. StratiGraph checks the tracked branch while it is selected and links remote citations to the indexed commit on GitHub. The last complete wiki is available offline. Use **Settings** to disconnect or remove the cached index and source.
+To follow a GitHub repository, choose **Track a GitHub repository** in the project menu, paste its `https://github.com/owner/repository` URL, and enter a branch or leave it blank to use the default branch. A private repository requires a fine-grained GitHub token with read access to that repository’s contents. StratiGraph checks the tracked branch while it is selected and links remote citations to the indexed commit on GitHub. The last complete wiki is available offline. Use **Settings** to disconnect or remove the cached index and source.
 
 Optional Gemini answers use `STRATIGRAPH_GEMINI_API_KEY` from the environment that launches StratiGraph. Set `STRATIGRAPH_GEMINI_MODEL` to choose another Gemini model. Use **Preview Gemini request** after finding local evidence and review the destination and exact payload before approving. [Privacy and local data](docs/PRIVACY.md#repository-wiki-and-github).
 
 ## Repository workbench
 
-The top navigation keeps the repository and active snapshot visible. Open a file or declaration from Explorer, follow it through Wiki and Architecture, and return to source. Refresh resolves the selection in the replacement snapshot. If a declaration or file disappears, the app reports the missing selection.
+The header keeps the repository and active snapshot visible, and the side menu groups the screens. Open a file or declaration from Explorer, follow it through Wiki and Architecture, and return to source. Refresh resolves the selection in the replacement snapshot. If a declaration or file disappears, the app reports the missing selection.
 
 - **Wiki walkthroughs.** Choose a Rust declaration and open **Walkthrough**. Select a call path and follow each exact call site and resolved target. The static view identifies branches, cycles, unresolved targets, and limits. Preview the selected path as plain text before saving a new file outside the analyzed repository.
-- **Evolution.** Index two local commits and select base and head. The change story groups indexed changes by module and links back to each revision. Scoped dependency impact and historical co-change have separate views.
-- **Metrics.** Rank a folder or file scope by physical lines or approximate complexity. The treemap uses physical lines for area and complexity for color. The table offers keyboard access to the same files. The trend shows retained revisions in indexing order and identifies incompatible or missing measurements.
-- **Investigations.** Save local questions, findings, and open questions with pinned source citations. Link notes and follow backlinks or find notes that cite the active file. A citation stays with its original snapshot even after refresh. Open the local recap to review your findings, open questions, and which citations still resolve to the indexed source.
+- **History.** Index two local commits and choose which to compare. Changes are grouped by folder and link back to each commit.
+- **Metrics.** Rank a folder or file scope by physical lines or approximate complexity. The treemap uses physical lines for area and complexity for color. Arrow keys move between its tiles. The trend shows retained revisions in indexing order and identifies incompatible or missing measurements.
+- **Notes.** Save questions, findings, and open questions with exact source from one snapshot. **Add to note** in Explorer starts one about the selection. Link notes, find the ones about the selected file, and check whether their sources still read the same.
 
-Switch between light and dark pink claymorphism themes in the workbench header. The [verification record](docs/WORKBENCH_RESULTS.md) lists tested workflows and remaining release gates.
+Switch between the light and dark themes in the header. Settings has a compact and a roomier spacing. The [verification record](docs/WORKBENCH_RESULTS.md) lists tested workflows and remaining release gates.
 
 ## Windows CLI
 
@@ -85,9 +83,9 @@ Suppose two modules define `parse`. The explorer should show both definitions wi
 
 ## Local ranking and ML Lab
 
-Use **Evolution → Index revision** on a local Git repository. In **Impact**, select that revision and enter an indexed Rust path. The separate co-change list ranks other Rust files by prior changes. A working-tree scan or GitHub archive alone lacks the pinned history this needs. Static paths remain available independently.
+Use **Index** beside a commit in **History** on a local Git repository. In **Explorer**, select a Rust file and choose that snapshot under **Trace options**. The separate co-change list ranks other Rust files by prior changes. A working-tree scan or GitHub archive alone lacks the pinned history this needs. Static paths remain available independently.
 
-In **ML Lab**, train from a trusted temporal dataset JSON or import an experiment report. Review the held-out comparison before selecting a model. Training leaves selection unchanged. Disable the selected model to restore frequency ranking. Export to a new JSON file outside the project. Use only trusted inputs. A checksum detects changes but cannot establish authorship.
+In **ML Lab**, train from a trusted temporal dataset JSON or import an experiment report. Review the held-out comparison before selecting a model. Training leaves selection unchanged. Choose **Stop using the model** to restore frequency ranking. Export to a new JSON file outside the project. Use only trusted inputs. A checksum detects changes but cannot establish authorship.
 
 Frequency led the fresh transfer comparison. The [model card and reproduction commands](docs/M5_HOLDOUT.md) include the CPU Burn experiment. Core analysis requires no weights, account, API key or network connection.
 

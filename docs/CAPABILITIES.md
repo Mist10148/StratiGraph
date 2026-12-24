@@ -29,13 +29,13 @@ The [resolver fixture](../engine/tests/resolution.rs) and [graph fixture](../eng
 | Imports | Simple crate, self and single super paths, grouped leaves and aliases for functions, structs, traits and enums. Root-relative names require a supported local declaration. A grouped leaf span selects its binding, and the recorded name includes its prefix. |
 | Calls through imports | An explicit unique binding can resolve a free function. Constructors and dynamic method dispatch stay unresolved. |
 | Partial information | Unsupported syntax, ambiguous declarations, conditional targets, opaque macro scopes and uncertain visibility can prevent resolution. No type checking or inference of build configuration. Reference extraction covers imports, call targets and macro invocations. |
-| Projections | File endpoints, directed from consumer to provider. Distinct resolved imports alone count for fan-in, fan-out and cycles, including self-imports. Calls appear on the map. Unresolved sites appear in Analysis. Package labels approximate directories preceding src. |
+| Projections | File endpoints, directed from consumer to provider. Distinct resolved imports alone count for fan-in, fan-out and cycles, including self-imports. Calls appear on the map. Unresolved sites appear in Findings. Package labels approximate directories preceding src. |
 
 An SCC yields one witness, with evidence IDs in traversal order. Its first member by file ID anchors the finding. Import cycles are derived and medium severity. Unresolved sites are informational. M2 suppressions are snapshot-local. New decisions survive replacement only when the versioned rule, grammar, affected paths, content hashes, summary and supporting sites match. Changed or deleted evidence drops the decision. A rescan discards the previous snapshot.
 
 The scan accepts up to 20,000 sites per file, 250,000 per snapshot and 50,000 shadow entries per file. Site and declaration metadata are retained in memory during resolution. Queries rebuild the full analysis from SQLite before returning bounded results. Large snapshots can be slow and memory intensive.
 
-The desktop repository map samples up to 80 files and 150 resolved sites. Its **All matching results** lists page through the same filtered scope at 25 rows per page. A link is eligible when both endpoint files match the path and package filters and its kind matches the link filter. Each row retains its snapshot and source evidence.
+The desktop repository map samples up to 80 files and 150 resolved sites. Its **List** view pages through the same filtered scope at 25 rows per page. A link is eligible when both endpoint files match the path and package filters and its kind matches the link filter. Each row retains its snapshot and source evidence.
 
 ## Repository wiki coverage
 
@@ -48,9 +48,9 @@ GitHub tracking indexes the supported regular files available in a pinned commit
 | View | Supported workflow | Evidence limits |
 |---|---|---|
 | Wiki and Explorer | Narrow names, paths, or resolved references by scope. Open a Rust declaration walkthrough and inspect its call sites. | Selection rebinds by relative path and declaration identity after refresh. A walkthrough follows up to 12 entry calls and four steps per path. |
-| Architecture and Evolution | Inspect resolved file edges, compare two pinned revisions, and trace scoped consumers. | Direction comes from the indexed dependency. Revision comparisons with different producers or scan settings withhold deltas. |
+| Architecture and History | Inspect resolved file edges, compare two pinned revisions, and trace scoped consumers. | Direction comes from the indexed dependency. Revision comparisons with different producers or scan settings withhold deltas. |
 | Metrics | Rank files, inspect the treemap, and open comparable retained revision measurements. | Area uses physical lines. Fill uses approximate complexity. Unavailable measures stay separate from measured zero, and the trend follows indexing order. |
-| Investigations | Reopen local notes and backlinks, review authored findings and open questions, and check source citations in the pinned snapshot. | Citation checks verify indexed source bytes and span bounds. Claims in the notes are user-authored. Missing, changed, or expired source is reported as unavailable. |
+| Notes | Reopen local notes and backlinks, review authored findings and open questions, and check source citations in the pinned snapshot. | Citation checks verify indexed source bytes and span bounds. Claims in the notes are user-authored. Missing, changed, or expired source is reported as unavailable. |
 | Walkthrough export | Preview and save selected call steps as a new plain-text file outside the analyzed repository. | The export includes relative paths, coordinates, versions, coverage, and stop reasons. It contains no source excerpts. |
 
 The [Windows verification record](WORKBENCH_RESULTS.md) lists the tested desktop and CLI flows. Optional narration, semantic import, local encoders, and system-wide accessibility and installation acceptance are pending.
@@ -121,7 +121,7 @@ SCC means strongly connected component. BFS means breadth-first search. Record t
 
 M4 history follows first parents over a pinned commit window. It records merge, bulk and shallow exclusions and uses exact unique blob matches for rename candidates. Historical co-change reports support and Jaccard over commits touching either path. Static Impact follows only resolved dependency sites and returns a single shortest path per consumer. Import cycles and fan counts continue to use the resolved import projection.
 
-Evolution matches file identity by exact relative path and declarations by path, kind, qualified name and occurrence order. Distinct relationships match by source path, target path and relationship type. Import cycles match by their sorted member paths and include witness edges. A unique exact-content match among removed and added paths is a possible move. Coverage flags qualify observed deltas and incompatible versions or scan policies suppress comparison output. [M4 history policies and verification](M4_RESULTS.md).
+History matches file identity by exact relative path and declarations by path, kind, qualified name and occurrence order. Distinct relationships match by source path, target path and relationship type. Import cycles match by their sorted member paths and include witness edges. A unique exact-content match among removed and added paths is a possible move. Coverage flags qualify observed deltas and incompatible versions or scan policies suppress comparison output. [M4 history policies and verification](M4_RESULTS.md).
 
 Report discovered, indexed, skipped and failed files separately. Count unsupported constructs and unresolved sites. A measured zero requires a supported calculation over a known scope. If the calculation cannot run, show the reason.
 

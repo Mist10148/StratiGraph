@@ -1,60 +1,7 @@
 import { useState } from "react";
-import { BarChart, DonutChart, LineChart } from "./charts";
-import type { Report } from "./main";
-import type { Context } from "./structure";
+import { LineChart } from "./charts";
+import { count, type Context } from "./core";
 import { useTimings, type GraphMode, type Timing } from "./telemetry";
-
-export function ScanCharts({ report }: { report: Report }) {
-  const [language, setLanguage] = useState<string>();
-  const coverage = language ? report.languages?.[language] : undefined;
-  const skips = Object.entries(report.skipped).sort((a, b) => b[1] - a[1]);
-  return (
-    <div className="dashboard-charts">
-      <section className="evidence-group">
-        <h2>Indexed files by language</h2>
-        <DonutChart
-          items={Object.entries(report.languages ?? {}).map(
-            ([label, entry]) => ({
-              label,
-              value: entry.files,
-            }),
-          )}
-          unit="files"
-          selected={language}
-          select={(label) =>
-            setLanguage(language === label ? undefined : label)
-          }
-        />
-        {coverage && (
-          <p role="status">
-            {language} · {coverage.symbols} declarations ·{" "}
-            {coverage.syntax_errors} syntax errors ·{" "}
-            {coverage.unsupported_sites} unsupported sites · {coverage.failed}{" "}
-            failed
-          </p>
-        )}
-      </section>
-      <section className="evidence-group">
-        <h2>Scan outcomes</h2>
-        <p>
-          {report.discovered.toLocaleString()} discovered entries ·{" "}
-          {report.elapsed_ms.toLocaleString()} ms scan time
-        </p>
-        <BarChart
-          unit="Recorded outcomes by category"
-          items={[
-            { label: "Indexed files", value: report.indexed },
-            { label: "Failed files", value: report.failed },
-            ...skips.map(([label, value]) => ({
-              label: `Skipped · ${label}`,
-              value,
-            })),
-          ]}
-        />
-      </section>
-    </div>
-  );
-}
 
 export function GraphPerformance(ctx: Context) {
   const [mode, setMode] = useState<GraphMode>("Repository");
@@ -67,11 +14,10 @@ export function GraphPerformance(ctx: Context) {
     (sample) => sample.outcome === "Completed",
   ).length;
   return (
-    <section className="evidence-group">
-      <h2>Local graph performance</h2>
-      <div className="tools">
-        <label>
-          Graph
+    <>
+      <div className="row">
+        <label className="row">
+          View
           <select
             value={mode}
             onChange={(event) =>
@@ -82,12 +28,12 @@ export function GraphPerformance(ctx: Context) {
               )
             }
           >
-            <option>Repository</option>
-            <option>Neighborhood</option>
+            <option value="Repository">Map</option>
+            <option value="Neighborhood">Around one file</option>
           </select>
         </label>
-        <label>
-          Measurement
+        <label className="row">
+          Time to
           <select
             value={stage}
             onChange={(event) =>
@@ -98,23 +44,19 @@ export function GraphPerformance(ctx: Context) {
               )
             }
           >
-            <option>Graph load</option>
-            <option>Graph layout</option>
+            <option value="Graph load">Load the data</option>
+            <option value="Graph layout">Arrange the files</option>
           </select>
         </label>
       </div>
-      <p>
-        Snapshot #{ctx.snapshot} · this app session · milliseconds ·{" "}
-        {stage === "Graph load"
-          ? "Desktop request round trip"
-          : "Position calculation inside the layout worker"}
+      <p className="muted">
+        Measured in milliseconds on this computer since the app was opened, for
+        snapshot #{ctx.snapshot}.{" "}
+        {recent.length > 0 &&
+          `${count(recent.length)} recent samples, ${recent.length - success} failed.`}
       </p>
       {recent.length ? (
         <>
-          <p>
-            {recent.length} recent samples · {success} completed ·{" "}
-            {recent.length - success} failed
-          </p>
           <LineChart
             unit="ms"
             items={recent.map((sample) => ({
@@ -123,8 +65,8 @@ export function GraphPerformance(ctx: Context) {
             }))}
           />
           <details>
-            <summary>Timing samples</summary>
-            <div className="history-table">
+            <summary>All samples</summary>
+            <div className="table-scroll">
               <table>
                 <thead>
                   <tr>
@@ -151,11 +93,12 @@ export function GraphPerformance(ctx: Context) {
           </details>
         </>
       ) : (
-        <p>
-          Open this graph in Architecture to collect samples for the selected
-          measurement.
+        <p className="muted">
+          {mode === "Neighborhood" && stage === "Graph layout"
+            ? "The view around one file is a plain list, so there is nothing to arrange."
+            : "Nothing measured yet. Open this view in Architecture first."}
         </p>
       )}
-    </section>
+    </>
   );
 }
