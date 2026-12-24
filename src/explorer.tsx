@@ -98,6 +98,7 @@ export function Explorer({
     rows?: SearchResult[];
     error?: string;
   }>();
+  const [attempt, retry] = useState(0);
   useEffect(() => {
     let live = true;
     const asked = JSON.parse(request);
@@ -117,7 +118,7 @@ export function Explorer({
       live = false;
       clearTimeout(timer);
     };
-  }, [repo, snapshot, request]);
+  }, [repo, snapshot, request, attempt]);
   const current = answer?.request === request;
   // Earlier results stay in place while the next ones load.
   const rows = answer?.rows?.slice(0, 25) ?? [];
@@ -217,7 +218,9 @@ export function Explorer({
         </p>
         <div className="found" ref={list} aria-busy={!current}>
           {current && answer.error ? (
-            <Problem error={answer.error} />
+            <Problem error={answer.error}>
+              <button onClick={() => retry((n) => n + 1)}>Try again</button>
+            </Problem>
           ) : current && !rows.length ? (
             <div className="none">
               <strong>No matches</strong>

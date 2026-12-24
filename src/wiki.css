@@ -209,3 +209,6 @@
 .export-dialog pre {
   max-height: min(24rem, 50vh);
 }
+.wiki-page > .problem {
+  margin: 0 0 var(--s4);
+}

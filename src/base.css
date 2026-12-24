@@ -308,6 +308,27 @@ dialog::backdrop {
   margin: auto;
   padding: var(--s5);
 }
+.strata {
+  width: 8.5rem;
+  height: auto;
+  margin-bottom: var(--s2);
+}
+.strata .slab {
+  fill: var(--surface);
+  stroke: var(--border);
+}
+.strata .slab.on {
+  fill: var(--soft);
+  stroke: var(--accent);
+}
+.strata .trace {
+  fill: none;
+  stroke: var(--action);
+  stroke-width: 2;
+}
+.strata circle {
+  fill: var(--action);
+}
 .empty p {
   margin: 0;
   color: var(--sub);
@@ -339,6 +360,47 @@ dialog::backdrop {
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+/* Panels that open on request arrive from just below, and never delay a click. */
+dialog[open],
+[popover]:popover-open {
+  transition:
+    opacity 140ms ease-out,
+    translate 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@starting-style {
+  dialog[open],
+  [popover]:popover-open {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+label:has(> [type="checkbox"]) {
+  min-height: 1.75rem;
+}
+/* Fingers need room. A mouse keeps the compact sizes. */
+@media (pointer: coarse) {
+  :root {
+    --control: 44px;
+    --row: 44px;
+  }
+  :is(button, summary, select, input):not(
+    .treemap *,
+    [type="checkbox"],
+    [type="radio"],
+    #fits
+  ) {
+    min-height: 44px;
+  }
+  button.icon:not(#fits) {
+    min-width: 44px;
+  }
+  label:has(> [type="checkbox"]) {
+    min-height: 44px;
+  }
+  summary {
+    align-content: center;
   }
 }
 @media (prefers-reduced-motion: reduce) {

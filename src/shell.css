@@ -264,10 +264,6 @@ kbd {
   font-size: var(--t-s);
   border-top: 1px solid var(--line);
 }
-.welcome .logo {
-  width: 3.4rem;
-  height: 3.4rem;
-}
 dialog.narrow {
   width: min(32rem, calc(100vw - 2rem));
 }

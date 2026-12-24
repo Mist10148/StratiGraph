@@ -67,9 +67,11 @@ export function StackedBar({
 export function BarCell({
   value,
   most,
+  digits,
 }: {
   value: number | null;
   most: number;
+  digits?: number;
 }) {
   return (
     <span className="bar-cell">
@@ -83,7 +85,9 @@ export function BarCell({
           } as CSSProperties
         }
       />
-      <span>{measured(value)}</span>
+      <span>
+        {digits && value !== null ? value.toFixed(digits) : measured(value)}
+      </span>
     </span>
   );
 }

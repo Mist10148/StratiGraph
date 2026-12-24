@@ -38,7 +38,6 @@ import { Wiki } from "./wiki";
 import "./theme.css";
 import "./base.css";
 import "./shell.css";
-import "./style.css";
 
 /** Everything opened in one snapshot, so Back returns to the same place. */
 type Trail = { repo: string; snapshot: number; items: Hit[]; at: number };

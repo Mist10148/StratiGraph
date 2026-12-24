@@ -1,5 +1,18 @@
 /* The source viewer. The 23px line height must equal LINE in source.tsx. */
+@property --picked {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+/* Shows once where the selection landed, then settles. */
+@keyframes arrive {
+  from {
+    --picked: color-mix(in srgb, var(--accent) 45%, var(--soft));
+  }
+}
 .code {
+  --picked: var(--soft);
+  animation: arrive 900ms cubic-bezier(0.16, 1, 0.3, 1);
   overflow: auto;
   background: var(--raised);
   font: 0.93rem/23px var(--mono);
@@ -41,7 +54,7 @@
   font-style: italic;
 }
 .picked {
-  background: var(--soft);
+  background: var(--picked);
 }
 .code mark {
   color: inherit;

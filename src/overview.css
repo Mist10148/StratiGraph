@@ -41,6 +41,10 @@
   margin-bottom: var(--s5);
   min-width: 0;
 }
+.page > .row + section,
+.page > p + section {
+  margin-top: var(--s4);
+}
 .page section > h2 {
   margin-bottom: var(--s1);
 }
