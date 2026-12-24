@@ -4,30 +4,28 @@
 
 ## Current stage
 
-Direction chosen, build plan waiting for approval. No app code has changed.
+Built and checked on `design_prototype`. Waiting for the owner to say whether it goes into `main`.
 
 ## Branches
 
-| Branch | State |
+Each one was tested and merged into `design_prototype` with `--no-ff`, in this order.
+
+| Branch | What it brought |
 |---|---|
-| `design_prototype` | Final branch, created from `main` at `afa5fc7`. Holds the design documents only. Not pushed |
+| `design/foundation` | Colors, fonts, spacing, shared controls and plain error messages |
+| `design/shell` | Side menu, header, status bar, command palette, logo |
+| `design/explorer` | Results, source and dependents on one screen |
+| `design/graph` | The map, the view around one file, and Findings |
+| `design/overview` | Overview and Metrics |
+| `design/wiki` | The five wiki pages and Ask the wiki |
+| `design/history` | Commits, comparison, most changed files |
+| `design/notes-and-lab` | Notes, ML Lab, Settings |
+| `design/polish` | Touch sizes, motion, illustration, high contrast, documents |
+| `design/last-fixes`, `design/menu-focus` | Problems found by the final checks |
 
-## Next step
+## Final checks
 
-The owner chose direction A with the focus view from D. The [build plan](BUILD_PLAN.md) covers every item in [Screens](SCREENS.md) and waits for approval. No app code changes before that. After approval, start with `design/foundation`.
-
-## Preview checks
-
-The previews use results from a test scan of this repository. They stay outside git. Checked on 2026-12-25 in headless Edge, in both themes:
-
-| Check | Result |
-|---|---|
-| Layout at 1190 × 780, 760 × 520, 820 × 1180 and 390 × 844 | No clipped controls. Buttons are at least 24 px, or 43 px at phone width |
-| Contrast of theme colors | Text at least 4.70:1. Field borders at least 3.20:1 |
-| Language colors on each panel color | No failures. Green is 2.88:1 and 2.95:1 on the light panels of C and D, so it needs its visible labels |
-| Clicking every control | 571 clicks, no blank screen and no script error |
-
-Phone and tablet views are emulated. The keyboard, a screen reader and Windows scaling have not been tested on the previews. The fonts are ones already installed on Windows, so the bundled open-license fonts still have to be chosen and approved.
+The [completion record](../../tasks/phase_tasks.md#interface-redesign) lists commands, results and what could not be checked.
 
 ## Run the test app
 

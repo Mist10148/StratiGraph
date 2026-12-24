@@ -455,6 +455,17 @@ DX.01–DX.04 cover FR-06, FR-09 and FR-31–33. The code under test ended at `3
 - `cargo test -p strata github::tests::public_github_end_to_end -- --ignored` passed on the public `rust-lang/log` repository. The Windows window also opened and indexed that default branch, displayed the pinned commit and opened cached source. An unexpected GitHub URL host was rejected and the window recovered. The public test connection and cache were removed afterward.
 - A live private GitHub repository and an approved live Gemini response were unavailable for verification. Remote branch advances and live credential revocation remain unverified. Local refresh and cancellation used labeled fixtures.
 
+### Interface redesign
+
+The redesign covers the desktop side of FR-06, FR-09 and FR-31 to FR-39. It changes no engine code, commands or stored data. No task above was newly ticked. Checked on 2026-12-25 on Windows x64 (build 26300) with a debug build of the desktop app, under a separate app identifier, on a clone of this repository and four small synthetic projects.
+
+- `npm test` (22 tests), `npm run build`, `git diff --check`, `cargo fmt --all -- --check`, `cargo check --workspace --locked`, `cargo clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked` (54 passed, 1 ignored because it needs the network) passed.
+- Six flows worked with real mouse events, then with keyboard events only: cancel a rescan and keep using the old results, find a symbol and return from its evidence to the same place, trace a file and compare two commits, open a file from Metrics, write, link and delete a note, and warn about a changed file without highlighting it.
+- All ten screens were measured at 320, 373 × 255, 390 (touch), 760 × 520, 768 (touch) and 1190 × 780, and looked at in 1440 × 900 and 1920 × 1080. No page scrolled sideways, no target was under 24 px, and none under 44 px with touch. Text contrast on solid backgrounds was at least 4.70:1 in both themes. High contrast and reduced motion were emulated.
+- The built app loaded both bundled fonts and blocked an outside image. Its JavaScript grew from 384 kB to 441 kB (119 to 137 kB compressed) and its CSS from 26 kB to 37 kB (7 to 9 kB compressed). New parts include the command palette, resizable panels and the named map. `d3-force` was removed.
+- [Screens and states](../docs/design/SCREENS.md) says which states were real and which were simulated.
+- Not checked: a screen reader, real touch hardware, Windows display scaling and real high contrast mode, native file windows, a live GitHub project, a trained model, and a sent Gemini request.
+
 ### Template
 
 Copy this template into the relevant review, issue or release notes. Use sanitized fixture references so another contributor can repeat the check.
