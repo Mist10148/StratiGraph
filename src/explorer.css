@@ -267,6 +267,10 @@ summary {
     display: none;
   }
 }
+.outline button .muted {
+  flex: none;
+  overflow-wrap: normal;
+}
 /* Very short windows: the lists scroll together instead of separately. */
 @media (max-height: 560px) {
   .results {

@@ -122,6 +122,7 @@ export function Explorer({
   const current = answer?.request === request;
   // Earlier results stay in place while the next ones load.
   const rows = answer?.rows?.slice(0, 25) ?? [];
+  const asked = answer && JSON.parse(answer.request).query.trim();
   const more = (answer?.rows?.length ?? 0) > 25;
   const list = useKeptScroll<HTMLDivElement>("results:" + repo, !!answer);
   const filters = Object.values(filter).filter(Boolean).length;
@@ -242,7 +243,8 @@ export function Explorer({
                 <div
                   key={`${row.category}${result.file}:${result.entity ?? result.reference?.id ?? "file"}`}
                 >
-                  {rows[i - 1]?.category !== row.category && (
+                  {/* Without a search, results are listed file by file. */}
+                  {!!asked && rows[i - 1]?.category !== row.category && (
                     <h2>{headings[row.category]}</h2>
                   )}
                   <button
