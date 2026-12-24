@@ -27,6 +27,7 @@ All answered on 2026-12-25.
 | O15 | Ask before each engine or command change | |
 | O16 | Four kinds of numbers matter: dependents, scan coverage, size and complexity, change over time | |
 | O17 | The stage plan was approved: study, previews, then stop for a choice | A separate branch plan needs its own approval |
+| O18 | Build direction A, Quiet editor, and add the focus view from D as a second map mode | Chosen from the four previews |
 
 ## Designer decisions
 
@@ -38,6 +39,8 @@ All answered on 2026-12-25.
 | D4 | Use the branch name `design_prototype` | The default in the redesign prompt |
 | D5 | Add no packages. Build the palette, panels and motion in the existing React and CSS | The prompt assumes no new packages |
 | D6 | Check phone and tablet at emulated sizes with 44 px targets | There is no phone or tablet build |
+| D7 | Use a left-to-right map with named files, and keep the force layout only if something still needs it | Names and direction are readable at a glance |
+| D8 | Propose Source Sans 3 and Cascadia Mono as the bundled fonts | Both are open license. Cascadia Mono is the code font shown in preview A. Waiting for approval |
 
 ## Research
 

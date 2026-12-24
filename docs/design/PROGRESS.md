@@ -1,10 +1,10 @@
 # Redesign progress
 
-[StratiGraph](../../README.md) / [Decisions](DECISIONS.md) / [Screens](SCREENS.md) / [Charts](CHARTS.md)
+[StratiGraph](../../README.md) / [Decisions](DECISIONS.md) / [Screens](SCREENS.md) / [Charts](CHARTS.md) / [Build plan](BUILD_PLAN.md)
 
 ## Current stage
 
-Previews ready for a decision. No app code has changed.
+Direction chosen, build plan waiting for approval. No app code has changed.
 
 ## Branches
 
@@ -14,7 +14,7 @@ Previews ready for a decision. No app code has changed.
 
 ## Next step
 
-The review and the four previews are finished. The owner now picks or mixes a direction. After that, write a branch plan covering every item in [Screens](SCREENS.md) and wait for approval before changing app code.
+The owner chose direction A with the focus view from D. The [build plan](BUILD_PLAN.md) covers every item in [Screens](SCREENS.md) and waits for approval. No app code changes before that. After approval, start with `design/foundation`.
 
 ## Preview checks
 
