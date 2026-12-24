@@ -146,9 +146,11 @@ export function Menu({
           setOpen(e.newState === "open");
           if (e.newState === "open") place();
         }}
-        onClick={(e) => {
-          if ((e.target as Element).closest("button"))
-            panel.current?.hidePopover();
+        // Closes first, so a dialog opened here returns focus to the menu button.
+        onClickCapture={(e) => {
+          if (!(e.target as Element).closest("button")) return;
+          panel.current?.hidePopover();
+          button.current?.focus();
         }}
       >
         {children}
