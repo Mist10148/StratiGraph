@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { explain, languageClass, measured } from "./core";
+import { explain, languageClass, measured, percent } from "./core";
 
 describe("error messages", () => {
   test.each([
@@ -22,4 +22,10 @@ test("a missing value is never shown as zero", () => {
 test("a language keeps its color whatever the order", () => {
   expect(languageClass("Rust")).toBe("lang-rust");
   expect(languageClass("COBOL")).toBe("lang-other");
+});
+
+test("a small share never rounds down to nothing", () => {
+  expect(percent(1, 1000)).toBe("under 1%");
+  expect(percent(0, 1000)).toBe("0%");
+  expect(percent(48, 68)).toBe("71%");
 });

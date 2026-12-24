@@ -100,6 +100,10 @@ export function api<T>(
 
 export const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 export const count = (value: number) => value.toLocaleString("en-US");
+export const percent = (part: number, whole: number) => {
+  const share = (100 * part) / whole;
+  return share > 0 && share < 1 ? "under 1%" : `${Math.round(share)}%`;
+};
 export const plural = (value: number, one: string, many = one + "s") =>
   `${count(value)} ${value === 1 ? one : many}`;
 /** A missing measurement is a word, never a zero. */
@@ -253,6 +257,13 @@ export function useRequest<T>(
     loading: key !== null && !current,
     reload: () => retryRequest((n) => n + 1),
   };
+}
+
+/** The last loaded value, so a screen does not go blank while it reloads. */
+export function useLatest<T>(value: T | undefined, scope: string) {
+  const last = useRef<{ scope: string; value: T }>(undefined);
+  if (value !== undefined) last.current = { scope, value };
+  return value ?? (last.current?.scope === scope ? last.current.value : value);
 }
 
 /** Screen state that survives leaving the screen, for this app session. */
