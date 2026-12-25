@@ -4,7 +4,7 @@
 
 ## Current stage
 
-Built and checked on `design_prototype`. Waiting for the owner to say whether it goes into `main`.
+Built, checked and merged into `main` on 2026-12-25 (`de46cc2`). GitHub's build of that commit passed.
 
 ## Branches
 
